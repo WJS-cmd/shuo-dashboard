@@ -332,6 +332,22 @@ a.link{color:var(--accent);text-decoration:none;word-break:break-all;font-size:1
   .page.on > .card.wide{grid-column:1 / -1}
 }
 
+/* ==== 侧栏月历（仅桌面端，底部常驻） ==== */
+.side-cal{margin-top:auto;padding-top:16px;flex-shrink:0}
+.side-cal .sc-head{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px;font-weight:600;color:var(--sidebar-text);margin-bottom:6px;padding:0 2px}
+.side-cal .sc-head button{border:none;background:transparent;color:inherit;font-size:16px;line-height:1;padding:4px 7px;border-radius:8px;cursor:pointer;opacity:.85}
+.side-cal .sc-head button:hover{background:rgba(255,255,255,.16);opacity:1}
+.side-cal .sc-week,.side-cal .sc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.side-cal .sc-week span{font-size:10px;opacity:.62;line-height:1.5;padding-bottom:2px}
+.sc-d,.sc-empty{height:24px;display:flex;align-items:center;justify-content:center;border:none;background:transparent;padding:0;border-radius:8px;font-family:inherit;font-size:11px;color:var(--sidebar-text);line-height:1;position:relative}
+.sc-d{cursor:pointer;opacity:.9}
+.sc-d:hover{background:rgba(255,255,255,.16)}
+.sc-d.has::after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#f2c36b}
+.sc-d.today{background:var(--sidebar-active);color:var(--ontext);font-weight:700;opacity:1}
+.sc-d.today.has::after{background:#b5532a}
+@media (max-width:699.98px){.side-cal{display:none}}
+@media (max-height:700px){.side-cal{display:none}}
+
 /* 超宽屏限制内容宽度并居中 */
 @media (min-width:1700px){
   .main > .page.on{max-width:1400px;margin:0 auto}
@@ -347,6 +363,8 @@ a.link{color:var(--accent);text-decoration:none;word-break:break-all;font-size:1
 .rc-btn:active{transform:scale(.96)}
 .rc-btn:disabled{opacity:.5;cursor:default}
 .rc-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.rc-note{font-size:11px;color:var(--text-dim);white-space:nowrap}
+.en-foot{margin-top:9px;padding-top:8px;border-top:1px dashed rgba(128,128,128,.22)}
 body.dark .rc-btn.on{color:#14220f}
 .rail .empty{padding:8px 0;text-align:left;line-height:1.7}
 .rail .empty a{color:var(--accent)}
@@ -447,6 +465,7 @@ body.dark .btn.danger{color:#fff}
     <nav class="nav" id="nav">
       <!-- 由 App.routes 自动渲染 -->
     </nav>
+    <div class="side-cal" id="sideCal" aria-label="本月日历"></div>
   </aside>
   <!-- ==== 侧边栏 END ==== -->
 
@@ -879,6 +898,13 @@ body.dark .btn.danger{color:#fff}
       <div id="enBody"></div>
     </div>
 
+    <div class="rail-card" id="railEnQuiz">
+      <div class="rc-h">🎯 单词巩固
+        <span class="rc-act"><span class="rc-note" id="enqCount"></span><button class="rc-btn" onclick="Rail.nextEnQuiz()">换一个</button></span>
+      </div>
+      <div id="enQuizBody"></div>
+    </div>
+
     <div class="rail-card" id="railHot">
       <div class="rc-h">🔥 今日热搜
         <span class="rc-act">
@@ -1029,6 +1055,7 @@ body.dark .btn.danger{color:#fff}
 
 <div class="toast" id="toast"></div>
 
+<script src="cet-words.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════
    Store · 存储抽象层
@@ -1927,15 +1954,20 @@ const Today = {
 /* ==== 功能：DDL START ==== */
 const DDL = {
   filter: '',
+  dateFocus: '',
   chips: [''],
   render(){
     const all = Store.list('ddls').slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const subjects = [...new Set(all.map(x => x.subject).filter(Boolean))];
     this.chips = [''].concat(subjects);
     if (this.filter && !subjects.includes(this.filter)) this.filter = '';
-    document.getElementById('ddlChips').innerHTML = this.chips.length > 1
+    const dateChip = this.dateFocus
+      ? '<button class="chip on" onclick="DDL.clearDate()" title="清除日期筛选">📅 ' + Util.esc(this.dateFocus) + ' ✕</button>'
+      : '';
+    const subjChips = this.chips.length > 1
       ? this.chips.map((s, i) => '<button class="chip ' + (this.filter === s ? 'on' : '') + '" onclick="DDL.setFilter(' + i + ')">' + (s ? Util.esc(s) : '全部') + '</button>').join('')
       : '';
+    document.getElementById('ddlChips').innerHTML = (dateChip || subjChips) ? dateChip + subjChips : '';
 
     const upcoming = all.filter(x => Util.daysUntil(x.date) >= 0);
     const heroBox = document.getElementById('ddlHero');
@@ -1951,7 +1983,8 @@ const DDL = {
     }
 
     document.getElementById('ddlCount').textContent = all.length + ' 个';
-    const list = this.filter ? all.filter(x => x.subject === this.filter) : all;
+    const list = (this.filter ? all.filter(x => x.subject === this.filter) : all)
+      .filter(x => !this.dateFocus || x.date === this.dateFocus);
     document.getElementById('ddlList').innerHTML = list.length ? list.map(x => {
       const d = Util.daysUntil(x.date);
       const label = d === null ? '' : d < 0 ? '已过 ' + (-d) + ' 天' : d === 0 ? '今天截止' : '还有 ' + d + ' 天';
@@ -1964,9 +1997,11 @@ const DDL = {
           (x.subject ? '<span class="tag">' + Util.esc(x.subject) + '</span>' : '') +
         '</div></div>' +
         '<button class="del" onclick="DDL.del(\'' + x.id + '\')" aria-label="删除">✕</button></div>';
-    }).join('') : '<div class="empty">还没有 DDL，把最近的作业和考试截止日加进来吧</div>';
+    }).join('') : '<div class="empty">' + (this.dateFocus ? '这天没有 DDL，点上面的日期标签可以取消筛选' : '还没有 DDL，把最近的作业和考试截止日加进来吧') + '</div>';
   },
   setFilter(i){ this.filter = this.chips[i] || ''; this.render(); },
+  focusDate(ds){ this.dateFocus = ds; this.filter = ''; this.render(); },
+  clearDate(){ this.dateFocus = ''; this.render(); },
   add(){
     const title = document.getElementById('ddlTitle').value.trim();
     const subject = document.getElementById('ddlSubject').value.trim();
@@ -1978,8 +2013,9 @@ const DDL = {
     document.getElementById('ddlSubject').value = '';
     document.getElementById('ddlDate').value = '';
     this.render();
+    if (typeof SideCal !== 'undefined') SideCal.render();
   },
-  del(id){ Store.softDelete('ddls', id); this.render(); }
+  del(id){ Store.softDelete('ddls', id); this.render(); if (typeof SideCal !== 'undefined') SideCal.render(); }
 };
 /* ==== 功能：DDL END ==== */
 
@@ -2880,14 +2916,34 @@ const Rail = {
     if (!document.getElementById('rail')) return;
     this._rollDay();
     this.renderEn();
+    this.renderEnQuiz();
     this.renderHot();
     this.renderQuiz();
     this.paintCalc();
     this.renderTt();
   },
 
-  /* ── 英语单词卡（导入了自己的词就只用导入的） ── */
-  _enPool(){ const c = Store.list('rail_en'); return c.length ? c : this.EN; },
+  /* ── 英语单词卡（导入了自己的词就只用导入的；否则用四六级词库） ── */
+  _cetAll(){
+    if (!this._cetCache) {
+      const raw = (typeof window !== 'undefined' && window.CET_WORDS) || [];
+      this._cetCache = raw.map(x => ({ w: x[0], ph: x[1] ? '/' + x[1] + '/' : '', pos: '', cn: x[2], ex: '', exCn: '' }));
+    }
+    return this._cetCache.concat(this.EN);
+  },
+  _enPool(){
+    const c = Store.list('rail_en');
+    if (c.length) return c;
+    if (!this._cetPool) {
+      const seen = new Set();
+      this._cetPool = this._cetAll().filter(x => {
+        const k = String(x.w).toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k); return true;
+      });
+    }
+    return this._cetPool;
+  },
   _quizPool(){ const c = Store.list('rail_quiz'); return c.length ? c : this.QUIZ; },
   _quizItem(){
     const p = this._quizPool();
@@ -2909,7 +2965,105 @@ const Rail = {
     if (meta) h += '<div class="en-ph">' + meta + '</div>';
     h += '<div class="en-cn">' + Util.esc(w.cn) + '</div>';
     if (w.ex || w.exCn) h += '<div class="en-ex"><b>' + Util.esc(w.ex || '') + '</b>' + Util.esc(w.exCn || '') + '</div>';
+    const learned = this._isLearned(w.w);
+    h += '<div class="en-foot"><button class="rc-btn' + (learned ? ' on' : '') + '" onclick="Rail.toggleLearned()">' +
+      (learned ? '✓ 已记住 · 点此取消' : '✓ 记住了，考考我') + '</button></div>';
     box.innerHTML = h;
+  },
+  _learnedId(w){ return 'w:' + String(w || '').toLowerCase(); },
+  _isLearned(w){ return Store.list('en_learned').some(x => x.id === this._learnedId(w)); },
+  toggleLearned(){
+    const w = this._word();
+    const id = this._learnedId(w.w);
+    if (Store.list('en_learned').some(x => x.id === id)) {
+      Store.softDelete('en_learned', id);
+      UI.toast('已取消记住');
+    } else {
+      Store.upsert('en_learned', { id: id, w: w.w, cn: w.cn, ph: w.ph || '', at: Date.now() });
+      UI.toast('记住了，下面「单词巩固」会考你');
+    }
+    this.renderEn();
+    this.renderEnQuiz();
+  },
+
+  /* ── 单词巩固：从记过的词里随机出题，选中文释义 ── */
+  _shortCn(cn){
+    const s = String(cn || '').split(/[；;]/).map(x => x.trim()).filter(Boolean).slice(0, 2).join('；');
+    return s.length > 24 ? s.slice(0, 24) + '…' : s;
+  },
+  _buildEnQuiz(avoid){
+    const learned = Store.list('en_learned');
+    if (!learned.length) { this.enq = null; return; }
+    const skip = avoid || (this.enq && this.enq.w);
+    let t = learned[Math.floor(Math.random() * learned.length)];
+    if (learned.length > 1 && skip && t.w === skip) {
+      const others = learned.filter(x => x.w !== skip);
+      t = others[Math.floor(Math.random() * others.length)];
+    }
+    const correct = this._shortCn(t.cn);
+    const pool = this._cetAll();
+    const taken = new Set([correct]);
+    const opts = [correct];
+    let guard = 0;
+    while (opts.length < 4 && guard++ < 100) {
+      const c = pool[Math.floor(Math.random() * pool.length)];
+      if (!c || String(c.w).toLowerCase() === String(t.w).toLowerCase()) continue;
+      const sc = this._shortCn(c.cn);
+      if (!sc || taken.has(sc)) continue;
+      taken.add(sc); opts.push(sc);
+    }
+    for (let i = opts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = opts[i]; opts[i] = opts[j]; opts[j] = tmp;
+    }
+    this.enq = { w: t.w, cn: t.cn, ph: t.ph || '', opts: opts, ans: opts.indexOf(correct), picked: null };
+  },
+  renderEnQuiz(){
+    const box = document.getElementById('enQuizBody');
+    if (!box) return;
+    const cnt = document.getElementById('enqCount');
+    const learned = Store.list('en_learned');
+    if (cnt) cnt.textContent = learned.length ? ('已记 ' + learned.length + ' 词') : '';
+    if (!learned.length) {
+      this.enq = null;
+      box.innerHTML = '<p class="hint" style="margin:0">还没有记住的词。在上面单词卡点「✓ 记住了，考考我」，这里就会出题考你。</p>';
+      return;
+    }
+    if (!this.enq || !learned.some(x => x.w === this.enq.w)) this._buildEnQuiz();
+    const q = this.enq;
+    const L = ['A', 'B', 'C', 'D'];
+    let h = '<div class="qz-meta"><span class="tag">选中文释义</span>' +
+      (q.ph ? '<span>' + Util.esc(q.ph) + '</span>' : '') + '</div>' +
+      '<div class="en-w" style="margin-bottom:9px">' + Util.esc(q.w) + '</div>';
+    q.opts.forEach((o, i) => {
+      let cls = 'qz-opt', dis = '';
+      if (q.picked !== null) {
+        dis = ' disabled';
+        if (i === q.ans) cls += ' ok';
+        else if (i === q.picked) cls += ' bad';
+        else cls += ' dim';
+      }
+      h += '<button type="button" class="' + cls + '"' + dis + ' onclick="Rail.pickEnQuiz(' + i + ')">' +
+        L[i] + '. ' + Util.esc(o) + '</button>';
+    });
+    if (q.picked !== null) {
+      h += '<div class="qz-exp">' + (q.picked === q.ans ? '✅ 答对了' : '❌ 正确答案是 ' + L[q.ans]) +
+        '：' + Util.esc(this._shortCn(q.cn)) + '</div>';
+      h += '<div class="qz-foot"><button class="rc-btn" onclick="Rail.nextEnQuiz()">下一词</button></div>';
+    }
+    box.innerHTML = h;
+  },
+  pickEnQuiz(i){
+    if (!this.enq || this.enq.picked !== null) return;
+    if (i < 0 || i >= this.enq.opts.length) return;
+    this.enq.picked = i;
+    this.renderEnQuiz();
+  },
+  nextEnQuiz(){
+    const last = this.enq && this.enq.w;
+    this.enq = null;
+    if (Store.list('en_learned').length) this._buildEnQuiz(last);
+    this.renderEnQuiz();
   },
   nextWord(){ this.enOff++; this.renderEn(); },
   speakEn(){
@@ -3070,7 +3224,7 @@ const Rail = {
     const isEn = this.impType === 'en';
     document.getElementById('impTitle').textContent = isEn ? '📥 导入自己的单词' : '📥 导入自己的题目';
     document.getElementById('impHint').innerHTML = isEn
-      ? '每行一个词，用竖线分隔：<b>单词 | 释义 | 音标(可空) | 词性(可空) | 例句(可空) | 例句翻译(可空)</b>；只写「单词 释义」也认。导入后右栏只用你导入的词，删光后恢复内置 20 词。'
+      ? '每行一个词，用竖线分隔：<b>单词 | 释义 | 音标(可空) | 词性(可空) | 例句(可空) | 例句翻译(可空)</b>；只写「单词 释义」也认。导入后右栏只用你导入的词，删光后恢复内置四六级词库。'
       : '每行一道选择题，用竖线分隔：<b>题目 | 选项A | 选项B | 选项C | 选项D | 答案(A/B/C/D) | 解析(可空) | 科目(可空)</b>。导入后右栏只用你导入的题，删光后恢复内置题。';
     document.getElementById('impText').value = '';
     document.getElementById('impMsg').textContent = '';
@@ -3145,7 +3299,7 @@ const Rail = {
     const isEn = this.impType === 'en';
     const list = Store.list(isEn ? 'rail_en' : 'rail_quiz');
     if (!list.length) {
-      box.innerHTML = '<p class="hint">还没有导入内容，现在用的是内置' + (isEn ? ' 20 词。' : '题库。') + '</p>';
+      box.innerHTML = '<p class="hint">还没有导入内容，现在用的是内置' + (isEn ? '四六级词库。' : '题库。') + '</p>';
       return;
     }
     box.innerHTML = '<div class="hint" style="margin-bottom:2px">我的' + (isEn ? '单词' : '题目') + ' · ' + list.length + ' 条</div>' +
@@ -3384,6 +3538,53 @@ const Rail = {
 
 
 /* ═══════════════════════════════════════════════════════════
+   SideCal · 侧栏月历（有 DDL 的日期打点，点日期跳到 DDL 并按天筛选）
+   ═══════════════════════════════════════════════════════════ */
+const SideCal = {
+  ym: null,
+  render(){
+    const box = document.getElementById('sideCal');
+    if (!box) return;
+    const now = new Date();
+    if (!this.ym) this.ym = { y: now.getFullYear(), m: now.getMonth() };
+    const y = this.ym.y, m = this.ym.m;
+    const startDow = (new Date(y, m, 1).getDay() + 6) % 7;
+    const daysIn = new Date(y, m + 1, 0).getDate();
+    const todayStr = Util.today();
+    const has = {};
+    Store.list('ddls').forEach(d => { if (d && d.date) has[d.date] = (has[d.date] || 0) + 1; });
+    let cells = '';
+    for (let i = 0; i < startDow; i++) cells += '<span class="sc-empty"></span>';
+    for (let d = 1; d <= daysIn; d++) {
+      const ds = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+      const cls = ['sc-d'];
+      if (ds === todayStr) cls.push('today');
+      if (has[ds]) cls.push('has');
+      cells += '<button class="' + cls.join(' ') + '" onclick="SideCal.pick(\'' + ds + '\')"' +
+        (has[ds] ? ' title="' + has[ds] + ' 个 DDL"' : '') + '>' + d + '</button>';
+    }
+    box.innerHTML =
+      '<div class="sc-head"><button onclick="SideCal.step(-1)" aria-label="上个月">‹</button>' +
+      '<span>' + y + ' 年 ' + (m + 1) + ' 月</span>' +
+      '<button onclick="SideCal.step(1)" aria-label="下个月">›</button></div>' +
+      '<div class="sc-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>' +
+      '<div class="sc-grid">' + cells + '</div>';
+  },
+  step(n){
+    const base = this.ym || { y: new Date().getFullYear(), m: new Date().getMonth() };
+    const d = new Date(base.y, base.m + n, 1);
+    this.ym = { y: d.getFullYear(), m: d.getMonth() };
+    this.render();
+  },
+  pick(ds){
+    const n = Store.list('ddls').filter(x => x && x.date === ds).length;
+    if (!n) { UI.toast(ds + ' 这天没有 DDL'); return; }
+    App.go('ddl');
+    DDL.focusDate(ds);
+  }
+};
+
+/* ═══════════════════════════════════════════════════════════
    App · 路由与启动
    ═══════════════════════════════════════════════════════════ */
 const App = {
@@ -3421,6 +3622,7 @@ const App = {
     this.go(this.routes.some(r => r.id === last) ? last : this.routes[0].id);
 
     Photos.start();
+    SideCal.render();
     if (typeof Rail !== 'undefined') Rail.init();
     this.checkBackup();
     if (typeof Sync !== 'undefined') Sync.init();
@@ -3428,6 +3630,7 @@ const App = {
 
   refresh(){
     if (typeof Photos !== 'undefined') Photos.reload();
+    if (typeof SideCal !== 'undefined') SideCal.render();
     if (typeof Rail !== 'undefined') Rail.refresh();
     const cur = document.querySelector('.page.on');
     if (!cur) return;
