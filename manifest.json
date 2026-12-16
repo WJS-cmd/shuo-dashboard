@@ -1,0 +1,19 @@
+{
+  "name": "shuo的工作台",
+  "short_name": "shuo",
+  "description": "shuo 的学习备考与音乐工作台",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2e6",
+  "theme_color": "#7d9471",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

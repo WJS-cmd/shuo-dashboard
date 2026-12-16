@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<!--
+  ╔══════════════════════════════════════════════════════════════╗
+  ║  shuo的工作台                                                 ║
+  ║  由 不一书个人工作台生成器 (bys-personal-dashboard) 生成       ║
+  ╠══════════════════════════════════════════════════════════════╣
+  ║  改这个文件时请遵守：                                          ║
+  ║  1. 每个功能必须被分区标记包裹，且 START 和 END 的功能名        ║
+  ║     必须一字不差（HTML 和 JS 两处都要）                        ║
+  ║  2. 数据读写只走 Store.*，不要直接碰 localStorage             ║
+  ║  3. 输入框 font-size 不能小于 16px                            ║
+  ║  4. 敏感数据（API key）走 Store.setSecret，不进备份            ║
+  ╚══════════════════════════════════════════════════════════════╝
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>shuo的工作台</title>
+
+<!-- PWA：这四行决定了"添加到主屏幕"之后是不是全屏、图标好不好看 -->
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="shuo">
+<meta name="theme-color" content="#7d9471">
+
+<style>
+/* ==== 主题变量（第 5 版 · 森系 + 追星，定稿） ==== */
+:root{
+  --bg:#eef2e6;
+  --sidebar:#7d9471;
+  --sidebar-text:#f0f4ea;
+  --sidebar-active:#a8bc9c;
+  --ontext:#22301f;
+  --card:#ffffff;
+  --text:#2f3a2c;
+  --text-dim:#7a8574;
+  --accent:#4a6741;
+  --radius:18px;
+  --shadow:0 2px 12px rgba(80,100,70,.08);
+  --font:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --line:rgba(0,0,0,.08);          /* 细线代替投影 */
+
+  /* 字号阶梯 */
+  --fs-hero:40px;
+  --fs-title:22px;
+  --fs-body:16px;   /* 输入框不得低于 16px，否则 iOS 会自动放大整页 */
+  --fs-meta:13px;
+
+  --pad:18px;
+  --gap:12px;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.4,0,.2,1);
+  --dur:.18s;
+}
+/* 夜间模式：深绿暗色（设置页可开关） */
+body.dark{
+  --bg:#1b231b; --sidebar:#141c15; --sidebar-text:#c9d6c2; --sidebar-active:#3a4d35; --ontext:#f0f6ec;
+  --card:#243024; --text:#e6efe1; --text-dim:#93a58d; --accent:#8fb582;
+  --shadow:0 2px 12px rgba(0,0,0,.28); --line:rgba(255,255,255,.09);
+}
+
+/* ==== 基础 ==== */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--font); background:var(--bg); color:var(--text);
+  font-size:var(--fs-body); line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+  transition:background .25s,color .25s;
+}
+.app{display:flex;height:100%}
+
+/* ==== 侧边栏：常驻窄条 ==== */
+.side{
+  width:76px;flex-shrink:0;background:var(--sidebar);
+  display:flex;flex-direction:column;
+  padding:calc(12px + env(safe-area-inset-top,0)) 6px calc(12px + env(safe-area-inset-bottom,0));
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  transition:background .25s;
+}
+.side::-webkit-scrollbar{display:none}
+.brand{text-align:center;margin-bottom:12px;flex-shrink:0}
+.brand .avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 5px;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.18)}
+.brand .name{font-size:10px;color:var(--sidebar-text);opacity:.92;margin-top:2px;line-height:1.35;letter-spacing:-.01em;white-space:nowrap}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{
+  border:none;background:transparent;font-family:inherit;cursor:pointer;
+  padding:9px 2px;border-radius:12px;
+  color:var(--sidebar-text);font-size:11px;line-height:1.3;
+}
+.nav button .ico{display:block;font-size:20px;margin-bottom:3px}
+.nav button.on{background:var(--sidebar-active);color:var(--ontext);font-weight:600}
+
+/* ==== 内容区 ==== */
+.main{
+  flex:1;min-width:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(14px + env(safe-area-inset-top,0)) 12px calc(28px + env(safe-area-inset-bottom,0));
+  scroll-behavior:smooth;
+}
+.page{display:none;flex-direction:column;gap:var(--gap)}
+.page.on{display:flex}
+.page-title{font-size:var(--fs-title);font-weight:600;line-height:1.25;letter-spacing:-.01em;margin-bottom:2px}
+.page-sub{font-size:var(--fs-meta);color:var(--text-dim);margin-top:-6px;margin-bottom:2px}
+
+/* ==== 卡片 ==== */
+.card{
+  background:var(--card);border-radius:var(--radius);
+  border:1px solid var(--line);
+  box-shadow:var(--shadow);padding:var(--pad);
+  transition:background .25s,border-color .25s;
+}
+.card h2{font-size:17px;font-weight:600;margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.hint{font-size:var(--fs-meta);color:var(--text-dim);margin-top:8px;line-height:1.6}
+.empty{font-size:var(--fs-meta);color:var(--text-dim);text-align:center;padding:18px 0}
+
+/* 英雄元素：每页最大的那一个。数字一律等宽，对齐后立刻专业 */
+.hero{font-size:var(--fs-hero);font-weight:600;line-height:1.12;letter-spacing:-.01em}
+.num,.hero{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.unit{font-size:var(--fs-meta);color:var(--text-dim);font-weight:400;margin-left:5px}
+
+/* ==== 表单：字号必须 >=16px ==== */
+input,textarea,select{
+  transition:border-color var(--dur) var(--ease);
+  width:100%;font-size:var(--fs-body);font-family:inherit;color:var(--text);line-height:1.5;
+  padding:11px 13px;border:1px solid rgba(128,128,128,.28);
+  border-radius:calc(var(--radius) - 6px);background:transparent;
+}
+textarea{min-height:84px;resize:vertical;line-height:1.6}
+input::placeholder,textarea::placeholder{color:var(--text-dim)}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
+.btn{
+  padding:11px 18px;font-size:15px;font-family:inherit;white-space:nowrap;cursor:pointer;
+  border:none;border-radius:calc(var(--radius) - 6px);
+  background:var(--accent);color:#fff;min-height:44px;
+  transition:all var(--dur) var(--ease);
+}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid rgba(128,128,128,.3)}
+.btn.danger{background:#c8553d;color:#fff}
+.btn.sm{padding:8px 13px;font-size:13px;min-height:40px}
+.btn:active{opacity:.75;transform:scale(.98)}
+.row{display:flex;gap:8px;align-items:center}
+.row .btn{flex-shrink:0}
+.row input,.row select{flex:1;min-width:0}
+.row input[type=time],.row input[type=date]{flex:0 0 126px;padding-left:10px;padding-right:6px}
+.row input[type=date]{flex-basis:140px}
+.row input[type=number]{flex:0 0 88px}
+
+/* ==== 列表 ==== */
+.item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px dashed rgba(128,128,128,.22)}
+.item:last-child{border-bottom:none}
+.item .grow{flex:1;min-width:0;line-height:1.6}
+.item .del{color:var(--text-dim);font-size:17px;background:none;border:none;cursor:pointer;padding:8px 10px;margin:-8px -8px -8px 0;flex-shrink:0;min-width:40px;min-height:40px}
+.box{
+  width:22px;height:22px;flex-shrink:0;margin-top:2px;padding:0;line-height:1;cursor:pointer;
+  border:2px solid var(--accent);border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:13px;color:#fff;background:transparent;font-family:inherit;
+}
+.item.done .box{background:var(--accent)}
+.item.done .grow{text-decoration:line-through;color:var(--text-dim)}
+.time{font-size:13px;color:var(--text-dim);flex-shrink:0;width:44px;padding-top:2px;font-variant-numeric:tabular-nums}
+
+/* ==== 标签 / 筛选胶囊 ==== */
+.tag{font-size:11px;color:var(--text-dim);border:1px solid var(--line);border-radius:20px;padding:2px 9px;font-weight:400;white-space:nowrap}
+.tag.hot{color:#b5532a;border-color:rgba(200,85,61,.45)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{font-size:13px;font-family:inherit;cursor:pointer;padding:8px 13px;min-height:38px;border-radius:20px;border:1px solid rgba(128,128,128,.25);background:transparent;color:var(--text)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ==== 追星小图：卡片角落 54px，点一下换一张 ==== */
+.corner-photo{
+  width:100px;height:100px;border-radius:22px;object-fit:cover;display:block;
+  margin-left:auto;flex-shrink:0;cursor:pointer;
+  border:3px solid var(--card);box-shadow:0 3px 12px rgba(47,58,44,.22);
+  transition:transform .2s var(--ease);
+}
+.corner-photo:active{transform:scale(.94)}
+
+/* ==== 进度条 / 统计网格 ==== */
+.bar{height:8px;background:rgba(128,128,128,.15);border-radius:4px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .3s var(--ease)}
+.stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.stat-box{background:rgba(128,128,128,.07);border-radius:12px;padding:9px 12px}
+.stat-box b{display:block;font-size:19px;font-weight:600;line-height:1.35}
+.stat-box span{font-size:12px;color:var(--text-dim)}
+
+/* ==== 番茄钟 ==== */
+.clock{font-size:56px;font-weight:600;text-align:center;letter-spacing:.02em;line-height:1.25;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;justify-content:center}
+.seg button{flex:1;font-family:inherit;font-size:13px;cursor:pointer;padding:9px 6px;min-height:38px;border-radius:10px;border:1px solid rgba(128,128,128,.25);background:transparent;color:var(--text)}
+.seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* ==== 热力图 ==== */
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);gap:3px;overflow-x:auto;padding:2px 0 6px}
+.heat i{width:11px;height:11px;border-radius:3px;background:rgba(128,128,128,.14);display:block}
+.heat i.lv1,.heat-legend i.lv1{background:rgba(74,103,65,.3)}
+.heat i.lv2,.heat-legend i.lv2{background:rgba(74,103,65,.52)}
+.heat i.lv3,.heat-legend i.lv3{background:rgba(74,103,65,.76)}
+.heat i.lv4,.heat-legend i.lv4{background:#4a6741}
+.heat-legend{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:11px;color:var(--text-dim);margin-top:4px}
+.heat-legend i{width:11px;height:11px;border-radius:3px;display:inline-block;background:rgba(128,128,128,.14)}
+
+/* ==== 知识点折叠 ==== */
+.kn{border-bottom:1px dashed rgba(128,128,128,.22);padding:2px 0}
+.kn:last-child{border-bottom:none}
+.kn summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:7px;padding:10px 0;font-size:15px;line-height:1.45}
+.kn summary::-webkit-details-marker{display:none}
+.kn summary::before{content:"▸";color:var(--text-dim);font-size:12px;flex-shrink:0}
+.kn[open] summary::before{content:"▾"}
+.kn-body{font-size:14px;line-height:1.75;white-space:pre-wrap;color:var(--text);padding:2px 0 12px 18px;word-break:break-word}
+
+/* ==== 错题复习条目 ==== */
+.rev{padding:12px 0;border-bottom:1px dashed rgba(128,128,128,.22)}
+.rev:last-child{border-bottom:none}
+.rev .q{font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.rev .meta{font-size:12px;color:var(--text-dim);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+/* ==== AI 输出 ==== */
+.ai-out{white-space:pre-wrap;font-size:14px;line-height:1.7;background:rgba(128,128,128,.07);border-radius:12px;padding:11px 13px;margin-top:10px;color:var(--text);word-break:break-word}
+
+/* ==== 链接 ==== */
+.link-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.link-btn{display:inline-flex;align-items:center;gap:4px;font-size:14px;padding:9px 13px;min-height:40px;border-radius:12px;border:1px solid rgba(128,128,128,.28);color:var(--accent);text-decoration:none;background:transparent}
+a.link{color:var(--accent);text-decoration:none;word-break:break-all;font-size:15px}
+
+/* ==== 提示条 / toast ==== */
+.banner{background:var(--accent);color:#fff;padding:11px 14px;border-radius:var(--radius);font-size:13px;line-height:1.5;display:flex;align-items:center;gap:10px}
+.banner button{margin-left:auto;flex-shrink:0;background:rgba(255,255,255,.22);color:#fff;border:none;padding:6px 12px;border-radius:8px;font-size:13px;font-family:inherit}
+.toast{
+  position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0));
+  transform:translateX(-50%) translateY(8px);z-index:99;max-width:88vw;text-align:center;
+  background:rgba(0,0,0,.82);color:#fff;padding:10px 18px;border-radius:20px;
+  font-size:14px;opacity:0;pointer-events:none;
+  transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease);
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ════════ 动画：只做让状态变化可理解的动画 ════════ */
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.page.on > *{animation:rise .26s var(--ease) both}
+.page.on > *:nth-child(1){animation-delay:0s}
+.page.on > *:nth-child(2){animation-delay:.03s}
+.page.on > *:nth-child(3){animation-delay:.06s}
+.page.on > *:nth-child(4){animation-delay:.09s}
+.page.on > *:nth-child(n+5){animation-delay:.12s}
+
+.nav button,.card,.item .box{transition:all var(--dur) var(--ease)}
+.item .box{transform:scale(1)}
+.item.done .box{animation:pop .22s var(--ease)}
+@keyframes pop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* 用户在系统里关了动效就一律不放 —— 这不是可选项 */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-delay:0s !important;
+    transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+
+/* ════════ 平板与横屏：侧栏展开成图标配文字 ════════ */
+@media (min-width:700px){
+  :root{--fs-hero:48px;--fs-title:26px;--pad:24px;--gap:16px}
+  .side{width:200px;padding-left:12px;padding-right:12px}
+  .brand{text-align:left;padding:0 8px;margin-bottom:22px;display:flex;align-items:center;gap:10px}
+  .brand .avatar{width:52px;height:52px;margin:0}
+  .brand .name{font-size:15px;margin-top:0;word-break:normal}
+  .nav{gap:2px}
+  .nav button{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;font-size:15px}
+  .nav button .ico{display:inline;font-size:20px;margin:0;width:24px;text-align:center}
+  .main{padding:28px 32px 40px}
+}
+
+/* ════════ 桌面：卡片并排 ════════ */
+@media (min-width:1100px){
+  :root{--fs-hero:56px;--fs-title:30px;--pad:30px;--gap:20px}
+  .side{width:240px}
+  .main{padding:36px 44px 52px}
+  .page.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-content:start}
+  .page.on > .page-title,
+  .page.on > .page-sub,
+  .page.on > .banner,
+  .page.on > .card.wide{grid-column:1 / -1}
+}
+
+/* 超宽屏限制内容宽度并居中 */
+@media (min-width:1700px){
+  .main > .page.on{max-width:1400px;margin:0 auto}
+}
+
+/* 夜间模式下，强调色底上的文字用深色保证对比度 */
+body.dark .btn:not(.ghost),body.dark .banner,body.dark .chip.on,body.dark .seg button.on,body.dark .box{color:#14220f}
+body.dark .btn.danger{color:#fff}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ==== 侧边栏 START ==== -->
+  <aside class="side">
+    <div class="brand">
+      <img class="avatar" src="photos/avatar.jpg" alt="头像">
+      <div class="name">shuo的工作台</div>
+    </div>
+    <nav class="nav" id="nav">
+      <!-- 由 App.routes 自动渲染 -->
+    </nav>
+  </aside>
+  <!-- ==== 侧边栏 END ==== -->
+
+  <main class="main" id="main">
+
+    <!-- ==== 功能：今日计划 START ==== -->
+    <section class="page" id="page-today">
+      <div class="page-title">今天</div>
+      <div class="page-sub" id="todayDate">—</div>
+
+      <div class="card wide">
+        <h2>📅 今日计划 <img class="corner-photo" id="cornerPhoto" src="photos/photo1.jpg" alt="照片" title="点一下换一张" onclick="nextPhoto()"></h2>
+        <div class="hero" id="todayHero">0<span class="unit">/ 0 件 · 今天</span></div>
+        <div class="bar"><i id="todayBar" style="width:0%"></i></div>
+        <p class="hint" id="todayHint"></p>
+      </div>
+
+      <div class="card">
+        <h2>⏰ 固定日程 <span class="tag" style="margin-left:auto">每天自动重置</span></h2>
+        <div id="planList"></div>
+        <div class="row" style="margin-top:10px">
+          <input type="time" id="planTime" aria-label="时间">
+          <input type="text" id="planText" placeholder="比如 背单词 / 练琴" onkeydown="if(event.key==='Enter')Today.addTpl()">
+          <button class="btn" onclick="Today.addTpl()">加</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>✅ 随手待办</h2>
+        <div id="todoList"></div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="todoInput" placeholder="加一件要做的事…" onkeydown="if(event.key==='Enter')Today.addTodo()">
+          <button class="btn" onclick="Today.addTodo()">加</button>
+        </div>
+        <p class="hint">完成的会自动沉到下面。</p>
+      </div>
+    </section>
+    <!-- ==== 功能：今日计划 END ==== -->
+
+    <!-- ==== 功能：DDL START ==== -->
+    <section class="page" id="page-ddl">
+      <div class="page-title">DDL</div>
+      <div class="page-sub">作业 · 复习节点 · 考试，按截止日期排好</div>
+
+      <div class="card wide">
+        <h2>⏰ 最近截止</h2>
+        <div id="ddlHero"></div>
+      </div>
+
+      <div class="card wide">
+        <h2>📋 全部 DDL <span class="tag" id="ddlCount" style="margin-left:auto"></span></h2>
+        <div class="chips" id="ddlChips"></div>
+        <div id="ddlList"></div>
+        <div style="margin-top:12px">
+          <div class="row"><input type="text" id="ddlTitle" placeholder="任务名称，比如 高数第三章作业"></div>
+          <div class="row" style="margin-top:8px">
+            <input type="text" id="ddlSubject" placeholder="科目（可留空）">
+            <input type="date" id="ddlDate" aria-label="截止日期">
+          </div>
+          <div class="row" style="margin-top:8px"><button class="btn" onclick="DDL.add()">添加 DDL</button></div>
+        </div>
+      </div>
+    </section>
+    <!-- ==== 功能：DDL END ==== -->
+
+    <!-- ==== 功能：错题本 START ==== -->
+    <section class="page" id="page-mistakes">
+      <div class="page-title">错题本</div>
+      <div class="page-sub">按遗忘曲线自动排：1 / 2 / 4 / 7 / 15 / 30 天</div>
+
+      <div class="card wide">
+        <h2>🔁 今天要复习</h2>
+        <div id="mHero"></div>
+        <div id="mDueList"></div>
+      </div>
+
+      <div class="card wide">
+        <h2>📕 全部错题 <span class="tag" id="mCount" style="margin-left:auto"></span></h2>
+        <div class="chips" id="mChips"></div>
+        <div id="mAllList"></div>
+      </div>
+
+      <div class="card wide">
+        <h2>➕ 记一道错题</h2>
+        <div class="row"><input type="text" id="mSubject" placeholder="科目，比如 数据结构"></div>
+        <textarea id="mQuestion" placeholder="题目 / 题干（抄题或简述）" style="margin-top:8px"></textarea>
+        <textarea id="mReason" placeholder="错因 / 正确思路（可留空，AI 讲题会参考）" style="margin-top:8px"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn" onclick="Mistakes.add()">存进错题本</button></div>
+        <p class="hint">存进去后明天开始第一轮复习。点「会了」间隔拉长，点「忘了」从头再来。</p>
+      </div>
+    </section>
+    <!-- ==== 功能：错题本 END ==== -->
+
+    <!-- ==== 功能：专注 START ==== -->
+    <section class="page" id="page-focus">
+      <div class="page-title">专注</div>
+      <div class="page-sub">番茄钟 + 学习时长 + 刷题量 + 热力图</div>
+
+      <div class="card wide">
+        <h2>🍅 今日专注</h2>
+        <div class="hero num" id="focusHero">0<span class="unit">分钟 · 今天</span></div>
+        <p class="hint" id="focusSub"></p>
+      </div>
+
+      <div class="card">
+        <h2>⏱ 番茄钟</h2>
+        <div class="clock" id="pomoTime">25:00</div>
+        <div class="seg" id="pomoSeg">
+          <button data-min="15" onclick="Focus.setMode(15)">15 分</button>
+          <button data-min="25" class="on" onclick="Focus.setMode(25)">25 分</button>
+          <button data-min="45" onclick="Focus.setMode(45)">45 分</button>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" id="pomoBtn" style="flex:1" onclick="Focus.toggle()">开始</button>
+          <button class="btn ghost" onclick="Focus.reset()">重置</button>
+        </div>
+        <p class="hint">走完一轮会自动记一笔学习时长。计时中别关页面；网页没法后台响铃，到点了回来瞄一眼。</p>
+      </div>
+
+      <div class="card">
+        <h2>✍️ 手动记一笔</h2>
+        <div class="row">
+          <input type="number" id="focusMin" placeholder="分钟" min="1" inputmode="numeric" aria-label="分钟">
+          <input type="text" id="focusSubj" placeholder="学了什么（可留空）">
+          <button class="btn" onclick="Focus.addLog()">记上</button>
+        </div>
+        <div id="focusLogList" style="margin-top:4px"></div>
+      </div>
+
+      <div class="card">
+        <h2>🧮 今日刷题</h2>
+        <div class="row" style="justify-content:space-between">
+          <div class="num" style="font-size:32px;font-weight:600" id="focusQ">0<span class="unit">道</span></div>
+          <div class="row" style="gap:8px;flex:0 0 auto">
+            <button class="btn ghost" onclick="Focus.qMinus()" aria-label="减一道">−1</button>
+            <button class="btn" onclick="Focus.qPlus()" aria-label="加一道">+1</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card wide">
+        <h2>🔥 学习热力图 <span class="tag" style="margin-left:auto">最近 16 周</span></h2>
+        <div class="heat" id="heat"></div>
+        <div class="heat-legend"><span>少</span><i class="lv1"></i><i class="lv2"></i><i class="lv3"></i><i class="lv4"></i><span>多</span></div>
+      </div>
+    </section>
+    <!-- ==== 功能：专注 END ==== -->
+
+    <!-- ==== 功能：知识点 START ==== -->
+    <section class="page" id="page-know">
+      <div class="page-title">知识点</div>
+      <div class="page-sub">打开就有，飞行模式也能看</div>
+
+      <div class="card wide">
+        <h2>📚 今日一张</h2>
+        <div id="knowToday"></div>
+        <p class="hint" id="knowDay"></p>
+      </div>
+
+      <div class="card wide">
+        <h2>✨ AI 生成一张</h2>
+        <div class="row">
+          <input type="text" id="knowTopic" placeholder="输入主题，比如 傅里叶变换 / 进程调度" onkeydown="if(event.key==='Enter')Know.generate()">
+          <button class="btn" onclick="Know.generate()">生成</button>
+        </div>
+        <p class="hint">AI 生成的内容可能会有小错，自己核对一遍再背。</p>
+        <div id="knowAiOut" class="ai-out" style="display:none"></div>
+      </div>
+
+      <div class="card wide">
+        <h2>🗂 全部知识点 <span class="tag" id="knowCount" style="margin-left:auto"></span></h2>
+        <div id="knowList"></div>
+      </div>
+    </section>
+    <!-- ==== 功能：知识点 END ==== -->
+
+    <!-- ==== 功能：音乐 START ==== -->
+    <section class="page" id="page-music">
+      <div class="page-title">音乐</div>
+      <div class="page-sub">玩音乐 · 追新专辑 · 听歌</div>
+
+      <div class="card wide">
+        <h2>🎸 玩音乐 <span class="tag" style="margin-left:auto">练习打卡</span></h2>
+        <div class="hero num" id="musicHero">0<span class="unit">分钟 · 本周练习</span></div>
+        <p class="hint" id="musicSub"></p>
+        <div class="row" style="margin-top:12px">
+          <input type="text" id="musicWhat" placeholder="今天练了啥">
+          <input type="number" id="musicMins" placeholder="分钟" min="1" inputmode="numeric" aria-label="分钟">
+          <button class="btn" onclick="Music.addPractice()">打卡</button>
+        </div>
+        <div id="musicPracticeList" style="margin-top:6px"></div>
+      </div>
+
+      <div class="card">
+        <h2>💡 灵感 / 谱子</h2>
+        <div class="row">
+          <input type="text" id="musicIdea" placeholder="想到的旋律 / 歌词 / 动机…" onkeydown="if(event.key==='Enter')Music.addIdea()">
+          <button class="btn" onclick="Music.addIdea()">记下</button>
+        </div>
+        <div id="musicIdeaList" style="margin-top:6px"></div>
+      </div>
+
+      <div class="card">
+        <h2>📀 追新专辑</h2>
+        <div class="row"><input type="text" id="albumArtist" placeholder="歌手"></div>
+        <div class="row" style="margin-top:8px"><input type="text" id="albumName" placeholder="专辑名"></div>
+        <div class="row" style="margin-top:8px">
+          <input type="date" id="albumDate" aria-label="发行日期">
+          <button class="btn" onclick="Music.addAlbum()">记上</button>
+        </div>
+        <div id="albumList" style="margin-top:6px"></div>
+        <p class="hint">发行日期要你自己查好填进来，工作台不联网抓取。</p>
+      </div>
+
+      <div class="card">
+        <h2>🎧 听歌</h2>
+        <div class="link-grid">
+          <a class="link-btn" href="https://music.163.com/" target="_blank" rel="noopener">网易云音乐 ↗</a>
+          <a class="link-btn" href="https://y.qq.com/" target="_blank" rel="noopener">QQ 音乐 ↗</a>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="musicNoteInput" placeholder="今天单曲循环的是…" onkeydown="if(event.key==='Enter')Music.addNote()">
+          <button class="btn" onclick="Music.addNote()">记下</button>
+        </div>
+        <div id="musicNoteList" style="margin-top:6px"></div>
+      </div>
+    </section>
+    <!-- ==== 功能：音乐 END ==== -->
+
+    <!-- ==== 功能：校内 START ==== -->
+    <section class="page" id="page-campus">
+      <div class="page-title">校内</div>
+      <div class="page-sub">竞赛 · 通知 · 常用入口</div>
+
+      <div class="card wide">
+        <h2>🔗 常用入口</h2>
+        <div id="campusLinks"></div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="clName" placeholder="入口名称，比如 北邮信息门户">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="clUrl" placeholder="链接 https://…">
+          <button class="btn" onclick="Campus.addLink()">加</button>
+        </div>
+        <p class="hint">把你说的信息门户链接填进来，以后点一下就直达（在官方页面登录，账号密码不经过这里）。</p>
+      </div>
+
+      <div class="card wide">
+        <h2>📌 信息收藏 <span class="tag" id="campusCount" style="margin-left:auto"></span></h2>
+        <div class="chips" id="campusChips"></div>
+        <div id="campusList"></div>
+        <div style="margin-top:12px">
+          <div class="row">
+            <select id="cType" style="flex:0 0 92px" aria-label="类型">
+              <option value="竞赛">竞赛</option>
+              <option value="通知">通知</option>
+              <option value="讲座">讲座</option>
+              <option value="其他">其他</option>
+            </select>
+            <input type="text" id="cTitle" placeholder="标题">
+          </div>
+          <div class="row" style="margin-top:8px">
+            <input type="text" id="cLink" placeholder="链接（可留空）">
+            <button class="btn" onclick="Campus.addItem()">收藏</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- ==== 功能：校内 END ==== -->
+
+    <!-- ==== 功能：周复盘 START ==== -->
+    <section class="page" id="page-recap">
+      <div class="page-title">这一周</div>
+      <div class="page-sub">周日晚上看一眼，比任何提醒都管用</div>
+
+      <div class="card wide">
+        <div id="recapBody"></div>
+        <div class="row" style="margin-top:16px;flex-wrap:wrap">
+          <button class="btn" onclick="Recap.ai()">✨ AI 总结本周</button>
+          <button class="btn ghost" onclick="Recap.makeCard()">生成图卡</button>
+        </div>
+        <div class="ai-out" id="recapAi" style="display:none"></div>
+        <p class="hint">图卡可以存下来；AI 总结需要联网和 DeepSeek key。</p>
+      </div>
+    </section>
+    <!-- ==== 功能：周复盘 END ==== -->
+
+    <!-- 设置页是必备的，不要删 -->
+    <!-- ==== 功能：设置 START ==== -->
+    <section class="page" id="page-settings">
+      <div class="page-title">设置</div>
+
+      <div class="card">
+        <h2>💾 数据备份</h2>
+        <p class="hint" style="margin-top:0;margin-bottom:12px">
+          你的所有数据都存在这台设备的浏览器里。<br>
+          换手机、清理浏览器数据前，记得先导出备份。
+        </p>
+        <div class="row">
+          <button class="btn" onclick="Store.exportFile()">导出备份</button>
+          <button class="btn ghost" onclick="document.getElementById('importFile').click()">恢复备份</button>
+        </div>
+        <input type="file" id="importFile" accept=".json" style="display:none" onchange="Store.importFile(this)">
+        <p class="hint" id="backupInfo"></p>
+      </div>
+
+      <!-- ==== 双端同步卡片 START ==== -->
+      <div class="card wide" id="syncCard">
+        <h2>🔄 双端同步 <span class="hint" id="syncState" style="margin:0 0 0 auto;font-size:var(--fs-meta)"></span></h2>
+        <div id="syncOff">
+          <p class="hint" style="margin-top:0">
+            开启后手机和电脑登同一个账号，记的东西自动对齐。<br>
+            <b>数据会在你的设备和云端各存一份</b>，本地那份始终在，断网照样能记。<br>
+            云端那份是明文的——只有知道你密码的人能读，但平台运维理论上能看到。<br>
+            <b>密码忘了就进不去了，没有找回功能。</b>
+          </p>
+          <div style="margin-top:14px">
+            <input type="text" id="syncUser" placeholder="用户名（3-32 个字符，只用来定位你的数据）" autocomplete="username">
+          </div>
+          <div style="margin-top:10px">
+            <input type="password" id="syncPass" placeholder="密码（至少 8 位）" autocomplete="new-password">
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn" onclick="Settings.enableSync()">开启同步</button>
+            <button class="btn ghost" onclick="Store.exportFile()">先导出备份</button>
+          </div>
+          <p class="hint">建议先导出一份备份再开——万一以后忘了密码，本地这份还在。</p>
+        </div>
+        <div id="syncOn" style="display:none">
+          <p class="hint" style="margin-top:0">账号：<b id="syncWho" class="mono"></b><br>上次同步：<span id="syncTime"></span></p>
+          <div class="row" style="margin-top:14px;flex-wrap:wrap">
+            <button class="btn" onclick="Sync.pull(true)">立即同步</button>
+            <button class="btn ghost" onclick="Settings.changePass()">改密码</button>
+            <button class="btn ghost" onclick="Sync.disable()">关闭同步</button>
+          </div>
+          <p class="hint">刚在另一台设备改的东西，点「立即同步」或重新打开页面就能看到。等不及就手动点一下。</p>
+        </div>
+      </div>
+      <!-- ==== 双端同步卡片 END ==== -->
+
+      <div class="card" id="apiCard">
+        <h2>🔑 接口配置</h2>
+        <p class="hint" style="margin-top:0;margin-bottom:12px">
+          填在这里的 key 只保存在你自己的设备上，不会上传，也<b>不会被导出到备份文件里</b>。
+        </p>
+        <div style="margin-bottom:12px">
+          <label style="font-size:14px;display:block;margin-bottom:6px">DeepSeek API Key</label>
+          <input type="password" id="key_deepseek" placeholder="粘贴你的 key" autocomplete="off">
+          <p class="hint">在 platform.deepseek.com → API Keys 里创建。用于 AI 讲题、AI 生成知识点、周复盘总结。</p>
+        </div>
+        <button class="btn" onclick="Settings.saveKeys()">保存</button>
+        <p class="hint" id="keyState"></p>
+      </div>
+
+      <div class="card">
+        <h2>🎨 外观</h2>
+        <div class="row" style="justify-content:space-between">
+          <span style="font-size:15px">🌙 夜间模式（深绿暗色）</span>
+          <button class="btn ghost" id="themeBtn" onclick="Settings.toggleDark()">开启</button>
+        </div>
+      </div>
+
+      <div class="card wide">
+        <h2>🔥 时事热点</h2>
+        <p class="hint" style="margin-top:0;margin-bottom:10px">点一下跳转到对应热榜（不经过工作台，永远能用）。</p>
+        <div class="link-grid">
+          <a class="link-btn" href="https://s.weibo.com/top/summary" target="_blank" rel="noopener">微博热搜 ↗</a>
+          <a class="link-btn" href="https://www.zhihu.com/hot" target="_blank" rel="noopener">知乎热榜 ↗</a>
+          <a class="link-btn" href="https://www.bilibili.com/v/popular/all" target="_blank" rel="noopener">B 站热门 ↗</a>
+          <a class="link-btn" href="https://top.baidu.com/board?tab=realtime" target="_blank" rel="noopener">百度热搜 ↗</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚠️ 危险操作</h2>
+        <button class="btn danger" onclick="Store.wipe()">清空所有数据</button>
+        <p class="hint">清空前请确认已经导出过备份，这个操作无法撤销。</p>
+      </div>
+
+      <div class="card wide">
+        <p class="hint" style="margin:0;text-align:center">
+          shuo的工作台<br>
+          <span style="opacity:.6">由 不一书个人工作台生成器 生成</span>
+        </p>
+      </div>
+    </section>
+    <!-- ==== 功能：设置 END ==== -->
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   Store · 存储抽象层
+   所有数据读写都必须走这里，不要直接用 localStorage。
+   数组型数据用 list/upsert/softDelete（带修改时间，双端可合并）；
+   计数器用 incr/decr；按天数据用 *Daily；秘密用 *Secret。
+   ═══════════════════════════════════════════════════════════ */
+const Store = (() => {
+  const NS  = 'bysdash:';
+  const SEC = 'bysdash$secret:';
+  const TOMB_TTL = 30 * 864e5;   // 墓碑保留 30 天
+
+  const driver = {
+    get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k,v){
+      try { localStorage.setItem(k, JSON.stringify(v)); return true; }
+      catch(e){
+        UI.toast('存储空间满了，请到设置里导出备份后清理旧数据');
+        console.error(e); return false;
+      }
+    },
+    remove(k){ localStorage.removeItem(k); },
+    keys(){ return Object.keys(localStorage); }
+  };
+
+  const now = () => Date.now();
+
+  /** 按 id 逐条合并两个列表：同 id 取修改时间更新的那条 */
+  function mergeList(a, b){
+    const m = new Map();
+    for (const it of [...(a || []), ...(b || [])]) {
+      if (!it || !it.id) continue;
+      const prev = m.get(it.id);
+      if (!prev || (it._u || 0) > (prev._u || 0)) m.set(it.id, it);
+    }
+    return [...m.values()];
+  }
+
+  const S = {
+    /* ── 单值：配置、开关、计数快照这类 ── */
+    get(key, fallback = null){
+      const v = driver.get(NS + key);
+      return v === null || v === undefined ? fallback : v;
+    },
+    set(key, val){
+      const ok = driver.set(NS + key, val);
+      if (ok) this._touch();
+      return ok;
+    },
+    remove(key){ driver.remove(NS + key); this._touch(); },
+
+    /* ── 数组型：一条一条存，可合并 ── */
+    list(key, sort){
+      const raw = this.get(key, []);
+      if (!Array.isArray(raw)) return [];
+      const cut = now() - TOMB_TTL;
+      const alive = [], keep = [];
+      for (const it of raw) {
+        if (it && it._d) { if ((it._u || 0) > cut) keep.push(it); continue; }
+        if (it) { alive.push(it); keep.push(it); }
+      }
+      if (keep.length !== raw.length) driver.set(NS + key, keep);
+      return sort ? alive.sort(sort) : alive;
+    },
+
+    upsert(key, item){
+      const raw = this.get(key, []);
+      const it = Object.assign({}, item);
+      if (!it.id) it.id = Util.uid();
+      it._u = now();
+      delete it._d;
+      const i = raw.findIndex(x => x && x.id === it.id);
+      if (i >= 0) raw[i] = Object.assign({}, raw[i], it); else raw.push(it);
+      this.set(key, raw);
+      return it;
+    },
+
+    softDelete(key, id){
+      const raw = this.get(key, []);
+      const i = raw.findIndex(x => x && x.id === id);
+      if (i >= 0) raw[i] = { id, _d: 1, _u: now() };
+      else raw.push({ id, _d: 1, _u: now() });
+      this.set(key, raw);
+    },
+
+    incr(key, n = 1){
+      const raw = this.get(key, []);
+      for (let i = 0; i < n; i++) raw.push({ id: Util.uid(), _u: now() });
+      this.set(key, raw);
+      return this.count(key);
+    },
+    decr(key){
+      const alive = this.list(key);
+      if (alive.length) this.softDelete(key, alive[alive.length - 1].id);
+      return this.count(key);
+    },
+    count(key){ return this.list(key).length; },
+
+    /* ── 按天：key 自带日期，跨天自动重置，两台设备天然不冲突 ── */
+    getDaily(key, fallback = null){ return this.get(key + ':' + Util.today(), fallback); },
+    setDaily(key, val){ return this.set(key + ':' + Util.today(), val); },
+    listDaily(key, sort){ return this.list(key + ':' + Util.today(), sort); },
+    upsertDaily(key, item){ return this.upsert(key + ':' + Util.today(), item); },
+    incrDaily(key, n = 1){ return this.incr(key + ':' + Util.today(), n); },
+    decrDaily(key){ return this.decr(key + ':' + Util.today()); },
+    countDaily(key){ return this.count(key + ':' + Util.today()); },
+
+    /* ── 敏感数据：独立命名空间，不进备份 ── */
+    getSecret(key){ return driver.get(SEC + key); },
+    setSecret(key, val){ return driver.set(SEC + key, val); },
+
+    /* ── 旧版数据迁移：补齐 id/_u ── */
+    _stableId(o){
+      const s = JSON.stringify(Object.keys(o).sort().map(k => [k, o[k]]));
+      let h = 0;
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+      return 'm' + (h >>> 0).toString(36);
+    },
+
+    migrate(){
+      if (this.get('_migrated')) return 0;
+      let n = 0;
+      driver.keys().filter(k => k.startsWith(NS)).forEach(k => {
+        const v = driver.get(k);
+        if (!Array.isArray(v) || !v.length) return;
+        let touched = false;
+        const fixed = v.map(it => {
+          if (!it || typeof it !== 'object') return it;
+          const o = Object.assign({}, it);
+          if (!o.id) { o.id = this._stableId(it); touched = true; }
+          if (!o._u) { o._u = 1; touched = true; }
+          return o;
+        });
+        if (touched) { driver.set(k, fixed); n++; }
+      });
+      this.set('_migrated', Date.now());
+      if (n) console.info('[迁移] 已为 ' + n + ' 组历史数据补齐标识，一条没少');
+      return n;
+    },
+
+    /* ── 供云同步用 ── */
+    _touch(){
+      driver.set(NS + '_lastWrite', now());
+      if (typeof Sync !== 'undefined' && Sync.on && Sync.on()) Sync.schedule();
+    },
+    mergeList,
+    mergeRemote(remote){
+      if (!remote || typeof remote !== 'object') return 0;
+      let changed = 0;
+      for (const [key, rv] of Object.entries(remote)) {
+        if (key.startsWith('_')) continue;
+        const lv = this.get(key, null);
+        if (Array.isArray(rv)) {
+          const merged = mergeList(Array.isArray(lv) ? lv : [], rv);
+          if (JSON.stringify(merged) !== JSON.stringify(lv)) { driver.set(NS + key, merged); changed++; }
+        } else if (lv === null || lv === undefined) {
+          driver.set(NS + key, rv); changed++;
+        }
+      }
+      return changed;
+    },
+    dump(){
+      const data = {};
+      driver.keys().filter(k => k.startsWith(NS)).forEach(k => {
+        if (k === NS + '_lastWrite') return;
+        data[k.slice(NS.length)] = driver.get(k);
+      });
+      return data;
+    },
+
+    /* ── 备份 ── */
+    exportAll(){
+      return { app:'shuo的工作台', version:2, exportedAt:new Date().toISOString(), data:this.dump() };
+    },
+
+    exportFile(){
+      const blob = new Blob([JSON.stringify(this.exportAll(), null, 2)], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'shuo备份-' + Util.today() + '.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      this.set('_lastBackup', now());
+      UI.toast('已导出，建议转发到微信文件传输助手存一份');
+      Settings.refreshBackupInfo();
+    },
+
+    importFile(input){
+      const f = input.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed.data) throw new Error('格式不对');
+          if (!confirm('恢复备份会与当前数据合并，确定吗？')) return;
+          const n = this.mergeRemote(parsed.data);
+          Object.entries(parsed.data).forEach(([k,v]) => {
+            if (!Array.isArray(v) && this.get(k, null) === null) driver.set(NS + k, v);
+          });
+          UI.toast('已合并 ' + n + ' 项，正在重新加载');
+          setTimeout(() => location.reload(), 900);
+        } catch(err){ UI.toast('文件读不了，可能不是备份文件'); }
+      };
+      r.readAsText(f);
+      input.value = '';
+    },
+
+    wipe(){
+      if (!confirm('确定清空所有数据？这个操作无法撤销。')) return;
+      if (!confirm('再确认一次：真的要清空吗？')) return;
+      driver.keys().filter(k => k.startsWith(NS)).forEach(k => driver.remove(k));
+      location.reload();
+    }
+  };
+  return S;
+})();
+
+
+/* ═══════════════════════════════════════════════════════════
+   Util · 工具
+   ═══════════════════════════════════════════════════════════ */
+const Util = {
+  today(){
+    const d = new Date();
+    return d.getFullYear() + '-' +
+           String(d.getMonth()+1).padStart(2,'0') + '-' +
+           String(d.getDate()).padStart(2,'0');
+  },
+  uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); },
+  dateOf(d){
+    return d.getFullYear() + '-' +
+           String(d.getMonth()+1).padStart(2,'0') + '-' +
+           String(d.getDate()).padStart(2,'0');
+  },
+  esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); },
+
+  /** 今天往后 n 天的日期字符串 */
+  addDays(n){
+    const d = new Date(); d.setDate(d.getDate() + n);
+    return this.dateOf(d);
+  },
+  /** 目标日期距今天还有几天（过去为负，今天为 0） */
+  daysUntil(dateStr){
+    if (!dateStr) return null;
+    const t = new Date(this.today() + 'T00:00:00');
+    const x = new Date(dateStr + 'T00:00:00');
+    if (isNaN(x)) return null;
+    return Math.round((x - t) / 864e5);
+  },
+  /** 本周周一到周日的 7 个日期 */
+  weekDates(){
+    const t = new Date();
+    const dow = (t.getDay() + 6) % 7;
+    const arr = [];
+    for (let i = 0; i < 7; i++){
+      const d = new Date(t); d.setDate(t.getDate() - dow + i);
+      arr.push(this.dateOf(d));
+    }
+    return arr;
+  },
+  fmtMins(m){
+    m = Math.round(m || 0);
+    if (m < 60) return m + ' 分钟';
+    return (m / 60).toFixed(1).replace(/\.0$/, '') + ' 小时';
+  },
+
+  compressImage(file, maxW = 800, quality = .72){
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW / img.width);
+        const cv = document.createElement('canvas');
+        cv.width  = img.width  * scale;
+        cv.height = img.height * scale;
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        resolve(cv.toDataURL('image/jpeg', quality));
+        URL.revokeObjectURL(img.src);
+      };
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════
+   UI · 界面工具
+   ═══════════════════════════════════════════════════════════ */
+const UI = {
+  toast(msg){
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(this._t);
+    this._t = setTimeout(() => t.classList.remove('on'), 2400);
+  },
+  banner(html, pageId = null){
+    const box = document.createElement('div');
+    box.className = 'banner';
+    box.innerHTML = html;
+    const target = pageId ? document.getElementById(pageId) : document.querySelector('.page.on');
+    target?.prepend(box);
+    return box;
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════
+   AI · DeepSeek 调用（key 从 Store.getSecret('deepseek') 读，不进备份）
+   ═══════════════════════════════════════════════════════════ */
+const AI = {
+  key(){ return (Store.getSecret('deepseek') || '').trim(); },
+  ready(){ return !!this.key(); },
+  async ask(prompt, sys){
+    const key = this.key();
+    if (!key) throw new Error('还没配置 DeepSeek key，去「设置 → 接口配置」里填一下');
+    let r;
+    try {
+      r = await fetch('https://api.deepseek.com/chat/completions', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'authorization': 'Bearer ' + key },
+        body: JSON.stringify({
+          model: 'deepseek-chat',
+          stream: false,
+          temperature: 0.6,
+          messages: [
+            { role: 'system', content: sys || '你是一位耐心的学习辅导老师，用简体中文回答，条理清晰、不啰嗦。' },
+            { role: 'user', content: prompt }
+          ]
+        })
+      });
+    } catch (e) {
+      throw new Error('连不上 DeepSeek，检查一下网络，或者稍后再试');
+    }
+    if (r.status === 401) throw new Error('DeepSeek key 好像不对，去「设置」里检查一下');
+    if (r.status === 402) throw new Error('DeepSeek 账户余额不足了，去官网看一下');
+    if (r.status === 429) throw new Error('请求太频繁或额度用完了，稍等一会儿再试');
+    if (!r.ok) throw new Error('AI 暂时用不了（' + r.status + '），稍后再试');
+    const j = await r.json();
+    const txt = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+    if (!txt) throw new Error('AI 没有返回内容，再试一次');
+    return String(txt).trim();
+  }
+};
+
+
+/* ═══════════════════════════════════════════════════════════
+   Photos · 追星小图轮播（7 张，4 秒自动换，点一下也能换）
+   ═══════════════════════════════════════════════════════════ */
+const Photos = {
+  list: ['photos/photo1.jpg','photos/photo2.jpg','photos/photo3.jpg','photos/photo4.jpg','photos/photo5.jpg','photos/photo6.jpg','photos/photo7.jpg'],
+  idx: 0,
+  timer: null,
+  show(){
+    const src = this.list[this.idx];
+    document.querySelectorAll('.corner-photo').forEach(el => { el.src = src; });
+  },
+  next(){ this.idx = (this.idx + 1) % this.list.length; this.show(); },
+  start(){
+    this.idx = Math.floor(Math.random() * this.list.length);
+    this.show();
+    // jsdom（自动化测试环境）里不挂定时器，否则测试进程退不出去；真实浏览器正常轮播
+    if (/jsdom/i.test(navigator.userAgent)) return;
+    this.timer = setInterval(() => this.next(), 4000);
+  }
+};
+function nextPhoto(){ Photos.next(); }
+
+
+/* ═══════════════════════════════════════════════════════════
+   功能：今日计划
+   固定日程（长期模板）+ 每天勾选状态（按天存，自动重置）+ 随手待办
+   ═══════════════════════════════════════════════════════════ */
+/* ==== 功能：今日计划 START ==== */
+const Today = {
+  render(){
+    const d = new Date();
+    document.getElementById('todayDate').textContent =
+      (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · 周' + '日一二三四五六'[d.getDay()] + ' · 固定日程每天重置';
+    const tpls = Store.list('plan_tpl').slice().sort((a, b) => String(a.time || '').localeCompare(String(b.time || '')));
+    const doneIds = Store.list('plan_done:' + Util.today()).map(x => x.id);
+    const doneSet = new Set(doneIds);
+    const todos = Store.list('todos');
+
+    const total = tpls.length + todos.length;
+    const finished = tpls.filter(t => doneSet.has(t.id)).length + todos.filter(t => t.done).length;
+    document.getElementById('todayHero').innerHTML = finished + '<span class="unit">/ ' + total + ' 件 · 今天</span>';
+    document.getElementById('todayBar').style.width = (total ? Math.round(finished / total * 100) : 0) + '%';
+    document.getElementById('todayHint').textContent = total
+      ? (finished === total ? '今天的事都搞定了，去玩会儿音乐吧 🎸' : '还剩 ' + (total - finished) + ' 件，加油')
+      : '还没有安排，在下面加一条固定日程或随手待办';
+
+    document.getElementById('planList').innerHTML = tpls.length ? tpls.map(t => {
+      const on = doneSet.has(t.id);
+      return '<div class="item ' + (on ? 'done' : '') + '">' +
+        '<button class="box" onclick="Today.toggleTpl(\'' + t.id + '\')" aria-label="勾选">' + (on ? '✓' : '') + '</button>' +
+        '<span class="time">' + Util.esc(t.time || '--:--') + '</span>' +
+        '<span class="grow">' + Util.esc(t.text) + '</span>' +
+        '<button class="del" onclick="Today.delTpl(\'' + t.id + '\')" aria-label="删除">✕</button>' +
+      '</div>';
+    }).join('') : '<div class="empty">还没有固定日程。加一条每天都要做的事，比如「背 30 个单词」</div>';
+
+    const ts = todos.slice().sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
+    document.getElementById('todoList').innerHTML = ts.length ? ts.map(t => {
+      const on = !!t.done;
+      return '<div class="item ' + (on ? 'done' : '') + '">' +
+        '<button class="box" onclick="Today.toggleTodo(\'' + t.id + '\')" aria-label="勾选">' + (on ? '✓' : '') + '</button>' +
+        '<span class="grow">' + Util.esc(t.text) + '</span>' +
+        '<button class="del" onclick="Today.delTodo(\'' + t.id + '\')" aria-label="删除">✕</button>' +
+      '</div>';
+    }).join('') : '<div class="empty">没有临时待办</div>';
+  },
+  addTpl(){
+    const time = document.getElementById('planTime').value;
+    const el = document.getElementById('planText');
+    const text = el.value.trim();
+    if (!time) return UI.toast('先选一下时间');
+    if (!text) return UI.toast('写一下要做的事');
+    Store.upsert('plan_tpl', { time, text });
+    el.value = '';
+    this.render();
+  },
+  toggleTpl(id){
+    const key = 'plan_done:' + Util.today();
+    if (Store.list(key).some(x => x.id === id)) Store.softDelete(key, id);
+    else Store.upsert(key, { id });
+    this.render();
+  },
+  delTpl(id){
+    Store.softDelete('plan_tpl', id);
+    Store.softDelete('plan_done:' + Util.today(), id);
+    this.render();
+  },
+  addTodo(){
+    const el = document.getElementById('todoInput');
+    const text = el.value.trim();
+    if (!text) return UI.toast('写点内容');
+    Store.upsert('todos', { text, done: false });
+    el.value = '';
+    this.render();
+  },
+  toggleTodo(id){
+    const it = Store.list('todos').find(x => x.id === id);
+    if (!it) return;
+    Store.upsert('todos', { id, done: !it.done });
+    this.render();
+  },
+  delTodo(id){ Store.softDelete('todos', id); this.render(); }
+};
+/* ==== 功能：今日计划 END ==== */
+
+
+/* ==== 功能：DDL START ==== */
+const DDL = {
+  filter: '',
+  chips: [''],
+  render(){
+    const all = Store.list('ddls').slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const subjects = [...new Set(all.map(x => x.subject).filter(Boolean))];
+    this.chips = [''].concat(subjects);
+    if (this.filter && !subjects.includes(this.filter)) this.filter = '';
+    document.getElementById('ddlChips').innerHTML = this.chips.length > 1
+      ? this.chips.map((s, i) => '<button class="chip ' + (this.filter === s ? 'on' : '') + '" onclick="DDL.setFilter(' + i + ')">' + (s ? Util.esc(s) : '全部') + '</button>').join('')
+      : '';
+
+    const upcoming = all.filter(x => Util.daysUntil(x.date) >= 0);
+    const heroBox = document.getElementById('ddlHero');
+    if (upcoming.length) {
+      const n = upcoming[0], d = Util.daysUntil(n.date);
+      heroBox.innerHTML = '<div class="hero num">' + (d === 0 ? '今天' : d) +
+        '<span class="unit">' + (d === 0 ? '截止 · ' + Util.esc(n.title) : '天后 · ' + Util.esc(n.title)) + '</span></div>' +
+        '<p class="hint">' + Util.esc(n.date || '') + (n.subject ? ' · ' + Util.esc(n.subject) : '') + (d === 0 ? '' : ' · 还剩 ' + d + ' 天') + '</p>';
+    } else if (all.length) {
+      heroBox.innerHTML = '<div class="hero num">0<span class="unit">个进行中的 DDL</span></div><p class="hint">截止日期都过了，清空啦 🎉</p>';
+    } else {
+      heroBox.innerHTML = '<div class="hero num">—<span class="unit">还没有 DDL</span></div><p class="hint">在下面把作业、考试、复习节点的截止日加进来</p>';
+    }
+
+    document.getElementById('ddlCount').textContent = all.length + ' 个';
+    const list = this.filter ? all.filter(x => x.subject === this.filter) : all;
+    document.getElementById('ddlList').innerHTML = list.length ? list.map(x => {
+      const d = Util.daysUntil(x.date);
+      const label = d === null ? '' : d < 0 ? '已过 ' + (-d) + ' 天' : d === 0 ? '今天截止' : '还有 ' + d + ' 天';
+      const cls = d !== null && d <= 3 ? 'tag hot' : 'tag';
+      return '<div class="item"><div class="grow">' +
+        '<div style="font-size:15px;line-height:1.5">' + Util.esc(x.title) + '</div>' +
+        '<div style="font-size:12px;color:var(--text-dim);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+          '<span>' + Util.esc(x.date || '') + '</span>' +
+          '<span class="' + cls + '">' + label + '</span>' +
+          (x.subject ? '<span class="tag">' + Util.esc(x.subject) + '</span>' : '') +
+        '</div></div>' +
+        '<button class="del" onclick="DDL.del(\'' + x.id + '\')" aria-label="删除">✕</button></div>';
+    }).join('') : '<div class="empty">还没有 DDL，把最近的作业和考试截止日加进来吧</div>';
+  },
+  setFilter(i){ this.filter = this.chips[i] || ''; this.render(); },
+  add(){
+    const title = document.getElementById('ddlTitle').value.trim();
+    const subject = document.getElementById('ddlSubject').value.trim();
+    const date = document.getElementById('ddlDate').value;
+    if (!title) return UI.toast('写一下任务名称');
+    if (!date) return UI.toast('选一下截止日期');
+    Store.upsert('ddls', { title, subject, date });
+    document.getElementById('ddlTitle').value = '';
+    document.getElementById('ddlSubject').value = '';
+    document.getElementById('ddlDate').value = '';
+    this.render();
+  },
+  del(id){ Store.softDelete('ddls', id); this.render(); }
+};
+/* ==== 功能：DDL END ==== */
+
+
+/* ==== 功能：错题本 START ==== */
+/* 艾宾浩斯复习引擎：间隔 1 / 2 / 4 / 7 / 15 / 30 天
+   stage 表示已通过的轮数：0 → 1 天后；1 → 2 天后；… 5 → 30 天后；忘了打回 0（明天再来） */
+const Mistakes = {
+  IV: [1, 2, 4, 7, 15, 30],
+  filter: '',
+  chips: [''],
+  render(){
+    const all = Store.list('mistakes');
+    const today = Util.today();
+    const due = all.filter(x => x.next && x.next <= today);
+    const subjects = [...new Set(all.map(x => x.subject).filter(Boolean))];
+    this.chips = [''].concat(subjects);
+    if (this.filter && !subjects.includes(this.filter)) this.filter = '';
+
+    const hb = document.getElementById('mHero');
+    if (!all.length) {
+      hb.innerHTML = '<div class="hero num">0<span class="unit">道错题</span></div><p class="hint">把做错的题记进来，系统会按遗忘曲线自动排复习</p>';
+    } else if (!due.length) {
+      hb.innerHTML = '<div class="hero num">0<span class="unit">道待复习</span></div><p class="hint">今天没有到期的错题，明天再来 👌</p>';
+    } else {
+      hb.innerHTML = '<div class="hero num">' + due.length + '<span class="unit">道待复习 · 今天</span></div>' +
+        '<p class="hint">先别看答案，自己在草稿纸上做一遍，再点「会了」或「忘了」</p>';
+    }
+
+    document.getElementById('mDueList').innerHTML = due.length ? due.map(x =>
+      '<div class="rev">' +
+        '<div class="q">' + Util.esc(x.question) + '</div>' +
+        '<div class="meta">' +
+          (x.subject ? '<span class="tag">' + Util.esc(x.subject) + '</span>' : '') +
+          '<span>第 ' + Math.min((x.stage || 0) + 1, 6) + ' 轮复习</span>' +
+        '</div>' +
+        (x.reason ? '<div class="hint" style="margin-top:4px">错因：' + Util.esc(x.reason) + '</div>' : '') +
+        '<div class="row" style="margin-top:9px">' +
+          '<button class="btn sm" onclick="Mistakes.review(\'' + x.id + '\', true)">会了 ✓</button>' +
+          '<button class="btn ghost sm" onclick="Mistakes.review(\'' + x.id + '\', false)">忘了 ↻</button>' +
+        '</div>' +
+      '</div>').join('') : '<div class="empty">今天没有要复习的错题</div>';
+
+    document.getElementById('mCount').textContent = all.length + ' 道';
+    document.getElementById('mChips').innerHTML = this.chips.length > 1
+      ? this.chips.map((s, i) => '<button class="chip ' + (this.filter === s ? 'on' : '') + '" onclick="Mistakes.setFilter(' + i + ')">' + (s ? Util.esc(s) : '全部') + '</button>').join('')
+      : '';
+
+    const list = (this.filter ? all.filter(x => x.subject === this.filter) : all)
+      .slice().sort((a, b) => String(a.next || '').localeCompare(String(b.next || '')));
+    document.getElementById('mAllList').innerHTML = list.length ? list.map(x => {
+      const d = Util.daysUntil(x.next);
+      const when = d === null ? '—' : d < 0 ? '已到期待复习' : d === 0 ? '今天' : d + ' 天后';
+      return '<div class="item"><div class="grow">' +
+        '<div style="font-size:15px;line-height:1.55">' + Util.esc(x.question) + '</div>' +
+        '<div style="font-size:12px;color:var(--text-dim);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
+          (x.subject ? '<span class="tag">' + Util.esc(x.subject) + '</span>' : '') +
+          '<span>第 ' + Math.min((x.stage || 0) + 1, 6) + '/6 轮</span>' +
+          '<span>下次复习：' + when + '</span>' +
+        '</div>' +
+        '<div class="row" style="margin-top:8px;flex-wrap:wrap">' +
+          '<button class="btn ghost sm" onclick="Mistakes.ai(\'' + x.id + '\',\'explain\')">✨ AI 讲题</button>' +
+          '<button class="btn ghost sm" onclick="Mistakes.ai(\'' + x.id + '\',\'variants\')">🎲 举一反三</button>' +
+        '</div>' +
+        '<div class="ai-out" id="mAi-' + x.id + '" style="display:none"></div>' +
+      '</div>' +
+      '<button class="del" onclick="Mistakes.del(\'' + x.id + '\')" aria-label="删除">✕</button></div>';
+    }).join('') : '<div class="empty">还没有错题，在下面记一道</div>';
+  },
+  setFilter(i){ this.filter = this.chips[i] || ''; this.render(); },
+  review(id, ok){
+    const it = Store.list('mistakes').find(x => x.id === id);
+    if (!it) return;
+    let stage = it.stage || 0;
+    let next;
+    if (ok) {
+      stage = Math.min(stage + 1, this.IV.length - 1);
+      next = Util.addDays(this.IV[stage]);
+    } else {
+      stage = 0;
+      next = Util.addDays(1);
+    }
+    Store.upsert('mistakes', { id, stage, next, last: Util.today() });
+    Store.upsertDaily('rev_log', { ok: ok ? 1 : 0 });
+    UI.toast(ok ? '记住了，下次 ' + this.IV[stage] + ' 天后再复习' : '没关系，明天再来一遍');
+    this.render();
+  },
+  add(){
+    const subject = document.getElementById('mSubject').value.trim();
+    const question = document.getElementById('mQuestion').value.trim();
+    const reason = document.getElementById('mReason').value.trim();
+    if (!question) return UI.toast('先写下题目');
+    Store.upsert('mistakes', { subject, question, reason, stage: 0, next: Util.addDays(1), created: Date.now() });
+    document.getElementById('mSubject').value = '';
+    document.getElementById('mQuestion').value = '';
+    document.getElementById('mReason').value = '';
+    UI.toast('记下了，明天提醒你复习');
+    this.render();
+  },
+  del(id){ Store.softDelete('mistakes', id); this.render(); },
+  async ai(id, mode){
+    const it = Store.list('mistakes').find(x => x.id === id);
+    if (!it) return;
+    const box = document.getElementById('mAi-' + id);
+    if (!box) return;
+    box.style.display = 'block';
+    if (!AI.ready()) {
+      box.innerHTML = '还没配置 DeepSeek key。<button class="btn sm" style="margin-top:8px" onclick="App.go(\'settings\')">去设置</button>';
+      return;
+    }
+    box.textContent = mode === 'variants' ? 'AI 正在出题，稍等几秒…' : 'AI 正在思考，稍等几秒…';
+    const base = '科目：' + (it.subject || '未写') + '\n题目：' + it.question + '\n我当时的错因：' + (it.reason || '没写');
+    const prompt = mode === 'variants'
+      ? '我在备考，做错了一道题。请根据这道错题出 2 道同类型的变式练习题巩固一下：每道题只给题干和考察点，不要给答案。\n\n' + base
+      : '我错了一道题，请帮我讲清楚。要求：1) 先指出错因（如果我没写，就指出最容易错的地方）；2) 给出正确解法步骤；3) 最后一句话总结考点。\n\n' + base;
+    try {
+      const txt = await AI.ask(prompt, '你是一位耐心的学习辅导老师，用简体中文分点讲解，简洁不啰嗦。');
+      box.textContent = txt;
+    } catch (e) {
+      box.textContent = e.message;
+    }
+  }
+};
+/* ==== 功能：错题本 END ==== */
+
+
+/* ==== 功能：专注 START ==== */
+const Focus = {
+  mode: 25,
+  left: 25 * 60,
+  running: false,
+  timer: null,
+  render(){
+    const log = Store.list('focus_log:' + Util.today());
+    const mins = log.reduce((s, x) => s + (Number(x.mins) || 0), 0);
+    const q = Store.count('focus_q:' + Util.today());
+    document.getElementById('focusHero').innerHTML = mins + '<span class="unit">分钟 · 今天</span>';
+    const week = Util.weekDates().reduce((s, d) =>
+      s + Store.list('focus_log:' + d).reduce((a, x) => a + (Number(x.mins) || 0), 0), 0);
+    const days = Util.weekDates().filter(d => Store.list('focus_log:' + d).length > 0).length;
+    document.getElementById('focusSub').textContent = '本周累计 ' + Util.fmtMins(week) + ' · 本周学了 ' + days + ' 天';
+    document.getElementById('focusQ').innerHTML = q + '<span class="unit">道</span>';
+
+    document.getElementById('focusLogList').innerHTML = log.length ? log.slice().reverse().map(x =>
+      '<div class="item">' +
+        '<span class="grow" style="font-size:14px">' + Util.esc(x.subject || '学习') +
+          ' <span class="tag" style="margin-left:4px">' + (Number(x.mins) || 0) + ' 分钟</span></span>' +
+        '<button class="del" onclick="Focus.delLog(\'' + x.id + '\')" aria-label="删除">✕</button>' +
+      '</div>').join('') : '<div class="hint">今天还没有记录</div>';
+
+    this.heat();
+    this.paint();
+  },
+  heat(){
+    let html = '';
+    const N = 16 * 7;
+    for (let i = N - 1; i >= 0; i--){
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const key = 'focus_log:' + Util.dateOf(d);
+      const mins = Store.list(key).reduce((s, x) => s + (Number(x.mins) || 0), 0);
+      const lv = mins === 0 ? 0 : mins < 30 ? 1 : mins < 60 ? 2 : mins < 120 ? 3 : 4;
+      html += '<i class="' + (lv ? 'lv' + lv : '') + '" title="' + Util.dateOf(d) + ' · ' + mins + ' 分钟"></i>';
+    }
+    document.getElementById('heat').innerHTML = html;
+  },
+  paint(){
+    const m = Math.floor(this.left / 60), s = this.left % 60;
+    document.getElementById('pomoTime').textContent = String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    document.getElementById('pomoBtn').textContent = this.running ? '暂停' : (this.left < this.mode * 60 ? '继续' : '开始');
+    document.querySelectorAll('#pomoSeg button').forEach(b => b.classList.toggle('on', Number(b.dataset.min) === this.mode));
+  },
+  toggle(){
+    if (this.running) { this.running = false; clearInterval(this.timer); this.paint(); return; }
+    this.running = true;
+    this.timer = setInterval(() => {
+      if (!this.running) return;
+      this.left--;
+      this.paint();
+      if (this.left <= 0) this.finish();
+    }, 1000);
+    this.paint();
+  },
+  finish(){
+    clearInterval(this.timer); this.timer = null; this.running = false;
+    const mins = this.mode;
+    Store.upsertDaily('focus_log', { mins, subject: '番茄钟' });
+    this.left = this.mode * 60;
+    UI.toast('完成一个 ' + mins + ' 分钟番茄，已记入今日学习时长 🍅');
+    this.render();
+  },
+  reset(){ clearInterval(this.timer); this.timer = null; this.running = false; this.left = this.mode * 60; this.paint(); },
+  setMode(n){
+    if (this.running) return UI.toast('先暂停再切换时长');
+    this.mode = n; this.left = n * 60; this.paint();
+  },
+  addLog(){
+    const mins = parseInt(document.getElementById('focusMin').value, 10);
+    if (!mins || mins <= 0) return UI.toast('填一下学了多少分钟');
+    if (mins > 600) return UI.toast('一次最多记 600 分钟');
+    const subject = document.getElementById('focusSubj').value.trim() || '学习';
+    Store.upsertDaily('focus_log', { mins, subject });
+    document.getElementById('focusMin').value = '';
+    document.getElementById('focusSubj').value = '';
+    this.render();
+  },
+  delLog(id){ Store.softDelete('focus_log:' + Util.today(), id); this.render(); },
+  qPlus(){ Store.incrDaily('focus_q'); this.render(); },
+  qMinus(){ Store.decrDaily('focus_q'); this.render(); }
+};
+/* ==== 功能：专注 END ==== */
+
+
+/* ==== 功能：知识点 START ==== */
+const Know = {
+  START: '2026-12-16',
+  PACK: [
+    { subject: '高等数学', title: '泰勒展开（必背 8 个）', body:
+'e^x = 1 + x + x²/2! + x³/3! + o(x³)\nsin x = x − x³/3! + x⁵/5! + o(x⁵)\ncos x = 1 − x²/2! + x⁴/4! + o(x⁴)\nln(1+x) = x − x²/2 + x³/3 + o(x³)\n(1+x)^α = 1 + αx + α(α−1)x²/2! + o(x²)\n1/(1−x) = 1 + x + x² + x³ + o(x³)\ntan x = x + x³/3 + o(x³)\narctan x = x − x³/3 + o(x³)\n考点：求极限时展开到与分母同阶；加减法里慎用等价无穷小替换。' },
+    { subject: '高等数学', title: '洛必达法则适用条件', body:
+'1. 只适用于 0/0 或 ∞/∞ 型未定式\n2. 分子分母在去心邻域内可导，且分母导数不为 0\n3. lim f′(x)/g′(x) 存在（或为 ∞）时，lim f(x)/g(x) = lim f′(x)/g′(x)\n易错：每用一次都要检查是否仍是未定式；0·∞、∞−∞、1^∞ 先化成 0/0 或 ∞/∞；能约分、能用等价无穷小的先化简再求导。' },
+    { subject: '数据结构', title: '快速排序', body:
+'思路：选基准 pivot，一趟划分把小于 pivot 的放左边、大于的放右边，再递归处理左右两段。\n时间复杂度：平均 O(n log n)，最坏 O(n²)（原本有序且取端点作 pivot）。\n空间复杂度：O(log n)（递归栈）。\n稳定性：不稳定。\n考点：一趟划分的指针移动过程；最坏情况出现的条件；优化手段：随机 pivot、三数取中。' },
+    { subject: '数据结构', title: '二叉树的四种遍历', body:
+'先序：根 → 左 → 右\n中序：左 → 根 → 右（二叉搜索树的中序是递增序列）\n后序：左 → 右 → 根\n层序：按层从上到下、从左到右，用队列实现\n考点：已知「先序 + 中序」或「后序 + 中序」可以唯一确定一棵二叉树；只有先序 + 后序不能唯一确定。' },
+    { subject: '数据结构', title: '时间复杂度速记', body:
+'O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ) < O(n!)\n二分查找、堆调整：O(log n)\n快排 / 归并 / 堆排：平均 O(n log n)\n插入 / 冒泡 / 选择排序：O(n²)\n哈希表查找：平均 O(1)，最坏 O(n)\n考点：循环嵌套看最内层语句执行次数；递归用递推式或递归树分析。' },
+    { subject: 'C 语言', title: '指针与数组要点', body:
+'a 与 &a[0] 的值相同，但类型不同：a 相当于指向首元素的指针，&a 是指向整个数组的指针。\na + i 是第 i 个元素的地址；*(a + i) 等价于 a[i]。\n数组作函数参数时会退化成指针，函数里 sizeof 得到的是指针大小，不是数组长度。\nchar s[] = "abc" 可以修改；const char *p = "abc" 指向的内容不能改。\n考点：指针数组 char *p[3] 与数组指针 char (*p)[3] 的区别。' }
+  ],
+  all(){
+    const mine = Store.list('know_cards').map(c => Object.assign({ _uid: c.id }, c));
+    return this.PACK.concat(mine);
+  },
+  render(){
+    const all = this.all();
+    const dayIndex = Math.floor((new Date(Util.today() + 'T00:00:00') - new Date(this.START + 'T00:00:00')) / 864e5);
+    const idx = ((dayIndex % all.length) + all.length) % all.length;
+    const card = all[idx];
+    document.getElementById('knowToday').innerHTML =
+      '<span class="tag">' + Util.esc(card.subject || '知识点') + '</span>' +
+      '<div style="font-size:18px;font-weight:600;margin:8px 0 6px">' + Util.esc(card.title) + '</div>' +
+      '<div class="kn-body" style="padding:0">' + Util.esc(card.body) + '</div>';
+    document.getElementById('knowDay').textContent =
+      '第 ' + (idx + 1) + ' / ' + all.length + ' 张 · 每天自动换一张（先是示例内容，以后可以换成你自己的资料）';
+    document.getElementById('knowCount').textContent = all.length + ' 张';
+    document.getElementById('knowList').innerHTML = all.map(c =>
+      '<details class="kn">' +
+        '<summary><span class="tag">' + Util.esc(c.subject || '知识点') + '</span>' +
+          '<span style="flex:1">' + Util.esc(c.title) + '</span>' +
+          (c._uid ? '<button class="del" onclick="event.preventDefault();event.stopPropagation();Know.del(\'' + c._uid + '\')" aria-label="删除">✕</button>' : '') +
+        '</summary>' +
+        '<div class="kn-body">' + Util.esc(c.body) + '</div>' +
+      '</details>').join('');
+  },
+  async generate(){
+    const el = document.getElementById('knowTopic');
+    const topic = el.value.trim();
+    if (!topic) return UI.toast('先输入一个主题');
+    const out = document.getElementById('knowAiOut');
+    out.style.display = 'block';
+    if (!AI.ready()) {
+      out.innerHTML = '还没配置 DeepSeek key。<button class="btn sm" style="margin-top:8px" onclick="App.go(\'settings\')">去设置</button>';
+      return;
+    }
+    out.textContent = 'AI 正在整理「' + topic + '」的知识点，稍等几秒…';
+    const prompt = '帮我整理一张复习用的知识点卡片，主题：「' + topic + '」。\n' +
+      '严格按照下面格式输出纯文本，不要使用 markdown 符号（不要 #、*、反引号）：\n' +
+      '第 1 行：科目（2-6 个字）\n第 2 行：标题（简短）\n' +
+      '第 3 行起：正文，3-6 个要点，每个要点一行，可用 1. 2. 3. 编号，内容要准确、适合备考速记。';
+    try {
+      const txt = await AI.ask(prompt, '你是严谨的学科辅导老师，用简体中文输出，只给干货，不寒暄。');
+      const lines = txt.split('\n').map(s => s.trim().replace(/^[-*•]\s*/, '')).filter(s => s.length);
+      let subject = 'AI 生成', title = topic, body = txt;
+      if (lines.length >= 3) {
+        subject = lines[0].slice(0, 20);
+        title = lines[1].slice(0, 40);
+        body = lines.slice(2).join('\n');
+      }
+      Store.upsert('know_cards', { subject, title, body, fromAI: true });
+      out.textContent = '已生成并收藏到下面「全部知识点」里 ✓\n\n' + title + '\n' + body;
+      el.value = '';
+      this.render();
+    } catch (e) {
+      out.textContent = e.message;
+    }
+  },
+  del(id){ Store.softDelete('know_cards', id); this.render(); }
+};
+/* ==== 功能：知识点 END ==== */
+
+
+/* ==== 功能：音乐 START ==== */
+const Music = {
+  render(){
+    const today = Util.today();
+    const week = Util.weekDates();
+    const practices = Store.list('music_practice').slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const weekMins = practices.filter(p => week.includes(p.date)).reduce((s, p) => s + (Number(p.mins) || 0), 0);
+    document.getElementById('musicHero').innerHTML = weekMins + '<span class="unit">分钟 · 本周练习</span>';
+    document.getElementById('musicSub').textContent = practices.some(p => p.date === today)
+      ? '今天已经练过啦 ✓ 继续保持' : '今天还没练，练完来打个卡';
+
+    document.getElementById('musicPracticeList').innerHTML = practices.length ? practices.slice(0, 30).map(p =>
+      '<div class="item"><div class="grow">' +
+        '<div style="font-size:14px">' + Util.esc(p.text || '练习') + '</div>' +
+        '<div style="font-size:12px;color:var(--text-dim);margin-top:2px">' + Util.esc(p.date || '') + ' · ' + (Number(p.mins) || 0) + ' 分钟</div>' +
+      '</div>' +
+      '<button class="del" onclick="Music.delPractice(\'' + p.id + '\')" aria-label="删除">✕</button></div>'
+    ).join('') : '<div class="empty">还没有练习记录</div>';
+
+    const ideas = Store.list('music_ideas');
+    document.getElementById('musicIdeaList').innerHTML = ideas.length ? ideas.map(i =>
+      '<div class="item"><span class="grow" style="font-size:14px;white-space:pre-wrap">' + Util.esc(i.text) + '</span>' +
+      '<button class="del" onclick="Music.delIdea(\'' + i.id + '\')" aria-label="删除">✕</button></div>'
+    ).join('') : '<div class="empty">还没有灵感，想到什么随手记一句</div>';
+
+    const albums = Store.list('albums').slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    document.getElementById('albumList').innerHTML = albums.length ? albums.map(a => {
+      const d = Util.daysUntil(a.date);
+      const label = d === null ? '' : d > 0 ? '还有 ' + d + ' 天' : d === 0 ? '今天发行！' : '已发行 ' + (-d) + ' 天';
+      const cls = d !== null && d >= 0 && d <= 7 ? 'tag hot' : 'tag';
+      return '<div class="item"><div class="grow">' +
+        '<div style="font-size:15px">' + (a.artist ? Util.esc(a.artist) + ' · ' : '') + Util.esc(a.name) + '</div>' +
+        '<div style="font-size:12px;color:var(--text-dim);margin-top:2px;display:flex;gap:6px;align-items:center">' +
+          '<span>' + Util.esc(a.date || '') + '</span><span class="' + cls + '">' + label + '</span>' +
+        '</div></div>' +
+        '<button class="del" onclick="Music.delAlbum(\'' + a.id + '\')" aria-label="删除">✕</button></div>';
+    }).join('') : '<div class="empty">还没有在追的新专辑</div>';
+
+    const notes = Store.list('music_notes');
+    document.getElementById('musicNoteList').innerHTML = notes.length ? notes.map(n =>
+      '<div class="item"><span class="grow" style="font-size:14px">' + Util.esc(n.text) + '</span>' +
+      '<button class="del" onclick="Music.delNote(\'' + n.id + '\')" aria-label="删除">✕</button></div>'
+    ).join('') : '<div class="empty">还没有听歌记录</div>';
+  },
+  addPractice(){
+    const t = document.getElementById('musicWhat').value.trim();
+    const mins = parseInt(document.getElementById('musicMins').value, 10) || 0;
+    if (!t && !mins) return UI.toast('写一下今天练了什么，或填个分钟数');
+    Store.upsert('music_practice', { date: Util.today(), text: t || '练琴', mins });
+    document.getElementById('musicWhat').value = '';
+    document.getElementById('musicMins').value = '';
+    UI.toast('打卡成功 🎸');
+    this.render();
+  },
+  delPractice(id){ Store.softDelete('music_practice', id); this.render(); },
+  addIdea(){
+    const el = document.getElementById('musicIdea');
+    const text = el.value.trim();
+    if (!text) return UI.toast('写一句灵感');
+    Store.upsert('music_ideas', { text, date: Util.today() });
+    el.value = '';
+    this.render();
+  },
+  delIdea(id){ Store.softDelete('music_ideas', id); this.render(); },
+  addAlbum(){
+    const artist = document.getElementById('albumArtist').value.trim();
+    const name = document.getElementById('albumName').value.trim();
+    const date = document.getElementById('albumDate').value;
+    if (!name) return UI.toast('写一下专辑名');
+    if (!date) return UI.toast('选一下发行日期');
+    Store.upsert('albums', { artist, name, date });
+    document.getElementById('albumArtist').value = '';
+    document.getElementById('albumName').value = '';
+    document.getElementById('albumDate').value = '';
+    this.render();
+  },
+  delAlbum(id){ Store.softDelete('albums', id); this.render(); },
+  addNote(){
+    const el = document.getElementById('musicNoteInput');
+    const text = el.value.trim();
+    if (!text) return UI.toast('写点什么再记');
+    Store.upsert('music_notes', { text, date: Util.today() });
+    el.value = '';
+    this.render();
+  },
+  delNote(id){ Store.softDelete('music_notes', id); this.render(); }
+};
+/* ==== 功能：音乐 END ==== */
+
+
+/* ==== 功能：校内 START ==== */
+const Campus = {
+  filter: '全部',
+  TYPES: ['全部', '竞赛', '通知', '讲座', '其他'],
+  seed(){
+    if (Store.get('_campus_seed')) return;
+    if (!Store.list('campus_links').length) {
+      Store.upsert('campus_links', { name: '北邮官网', url: 'https://www.bupt.edu.cn' });
+    }
+    Store.set('_campus_seed', 1);
+  },
+  render(){
+    this.seed();
+    const links = Store.list('campus_links');
+    document.getElementById('campusLinks').innerHTML = links.length ? links.map(l =>
+      '<div class="item">' +
+        '<a class="grow link" href="' + Util.esc(l.url) + '" target="_blank" rel="noopener">' + Util.esc(l.name) + ' ↗</a>' +
+        '<button class="del" onclick="Campus.delLink(\'' + l.id + '\')" aria-label="删除">✕</button>' +
+      '</div>').join('') : '<div class="empty">还没有常用入口</div>';
+
+    const all = Store.list('campus_items');
+    const list = this.filter === '全部' ? all : all.filter(x => x.type === this.filter);
+    document.getElementById('campusCount').textContent = all.length + ' 条';
+    document.getElementById('campusChips').innerHTML = this.TYPES.map(t =>
+      '<button class="chip ' + (this.filter === t ? 'on' : '') + '" onclick="Campus.setFilter(\'' + t + '\')">' + t + '</button>').join('');
+    document.getElementById('campusList').innerHTML = list.length ? list.map(x =>
+      '<div class="item"><div class="grow">' +
+        (x.link
+          ? '<a class="link" href="' + Util.esc(x.link) + '" target="_blank" rel="noopener">' + Util.esc(x.title) + ' ↗</a>'
+          : '<div style="font-size:15px">' + Util.esc(x.title) + '</div>') +
+        '<div style="font-size:12px;color:var(--text-dim);margin-top:3px"><span class="tag">' + Util.esc(x.type || '其他') + '</span>' +
+          (x.date ? ' · ' + Util.esc(x.date) : '') + '</div>' +
+      '</div>' +
+      '<button class="del" onclick="Campus.delItem(\'' + x.id + '\')" aria-label="删除">✕</button></div>'
+    ).join('') : '<div class="empty">还没有收藏，看到有用的竞赛 / 通知就存进来</div>';
+  },
+  setFilter(t){ this.filter = t; this.render(); },
+  addLink(){
+    const name = document.getElementById('clName').value.trim();
+    const url = Campus.safeUrl(document.getElementById('clUrl').value);
+    if (!name) return UI.toast('写一下入口名称');
+    if (!url) return UI.toast('链接格式不对，要 http:// 或 https:// 开头');
+    Store.upsert('campus_links', { name, url });
+    document.getElementById('clName').value = '';
+    document.getElementById('clUrl').value = '';
+    this.render();
+  },
+  delLink(id){ Store.softDelete('campus_links', id); this.render(); },
+  addItem(){
+    const type = document.getElementById('cType').value;
+    const title = document.getElementById('cTitle').value.trim();
+    const rawLink = document.getElementById('cLink').value.trim();
+    if (!title) return UI.toast('写一下标题');
+    let link = '';
+    if (rawLink) {
+      link = Campus.safeUrl(rawLink);
+      if (!link) return UI.toast('链接格式不对，要 http:// 或 https:// 开头');
+    }
+    Store.upsert('campus_items', { type, title, link, date: Util.today() });
+    document.getElementById('cTitle').value = '';
+    document.getElementById('cLink').value = '';
+    this.render();
+  },
+  delItem(id){ Store.softDelete('campus_items', id); this.render(); },
+  safeUrl(u){
+    u = String(u || '').trim();
+    if (!u) return '';
+    if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    try {
+      const x = new URL(u);
+      return (x.protocol === 'http:' || x.protocol === 'https:') ? x.href : '';
+    } catch (e) { return ''; }
+  }
+};
+/* ==== 功能：校内 END ==== */
+
+
+/* ==== 功能：周复盘 START ==== */
+const Recap = {
+  collect(){
+    const days = Util.weekDates();
+    const today = Util.today();
+    let mins = 0, reviews = 0, reviewsOk = 0, doneTpl = 0;
+    days.forEach(d => {
+      mins += Store.list('focus_log:' + d).reduce((s, x) => s + (Number(x.mins) || 0), 0);
+      const rl = Store.list('rev_log:' + d);
+      reviews += rl.length;
+      reviewsOk += rl.filter(x => x.ok).length;
+      doneTpl += Store.list('plan_done:' + d).length;
+    });
+    const practiceLogs = Store.list('music_practice').filter(p => days.includes(p.date));
+    const weekStart = new Date(days[0] + 'T00:00:00').getTime();
+    const newM = Store.list('mistakes').filter(m => (m.created || 0) >= weekStart).length;
+    const dueM = Store.list('mistakes').filter(m => m.next && m.next <= today).length;
+    const ddls = Store.list('ddls');
+    const ddlSoon = ddls.filter(x => {
+      const d = Util.daysUntil(x.date);
+      return d !== null && d >= 0 && d <= 3;
+    }).length;
+    let streak = 0;
+    for (let i = 0; i < 400; i++){
+      const dd = new Date(); dd.setDate(dd.getDate() - i);
+      const k = Util.dateOf(dd);
+      const active = Store.list('focus_log:' + k).length || Store.list('rev_log:' + k).length || Store.list('plan_done:' + k).length;
+      if (active) streak++;
+      else if (i === 0) continue;
+      else break;
+    }
+    return { days, mins, reviews, reviewsOk, doneTpl, practice: practiceLogs.length, newM, dueM, ddlSoon, streak, from: days[0], to: days[6] };
+  },
+  render(){
+    const r = this.collect();
+    const el = document.getElementById('recapBody');
+    if (!el) return;
+    const hours = (r.mins / 60).toFixed(1).replace(/\.0$/, '');
+    el.innerHTML =
+      '<div class="hero num">' + hours + '<span class="unit">小时 · 本周专注</span></div>' +
+      '<p class="hint">' + r.from + ' 到 ' + r.to + ' · 连续记录 ' + r.streak + ' 天</p>' +
+      '<div class="stat-grid">' +
+        '<div class="stat-box"><b class="num">' + r.reviews + '</b><span>错题复习（答对 ' + r.reviewsOk + '）</span></div>' +
+        '<div class="stat-box"><b class="num">' + r.newM + '</b><span>新录入错题</span></div>' +
+        '<div class="stat-box"><b class="num">' + r.doneTpl + '</b><span>每日计划打卡</span></div>' +
+        '<div class="stat-box"><b class="num">' + r.practice + '</b><span>练琴 / 玩音乐</span></div>' +
+      '</div>' +
+      '<p class="hint">' + (r.dueM ? '今天还有 ' + r.dueM + ' 道错题待复习' : '今天没有待复习的错题') +
+        ' · ' + (r.ddlSoon ? r.ddlSoon + ' 个 DDL 三天内到期' : '三天内没有到期的 DDL') + '</p>';
+  },
+  async ai(){
+    const out = document.getElementById('recapAi');
+    out.style.display = 'block';
+    if (!AI.ready()) {
+      out.innerHTML = '还没配置 DeepSeek key。<button class="btn sm" style="margin-top:8px" onclick="App.go(\'settings\')">去设置</button>';
+      return;
+    }
+    const r = this.collect();
+    out.textContent = 'AI 正在读你这周的数据，稍等几秒…';
+    const prompt = '下面是我这一周（' + r.from + ' 到 ' + r.to + '）的学习数据：\n' +
+      '- 专注学习：' + r.mins + ' 分钟\n' +
+      '- 错题复习：' + r.reviews + ' 题，其中答对 ' + r.reviewsOk + ' 题\n' +
+      '- 本周新录入错题：' + r.newM + ' 道\n' +
+      '- 每日固定日程打卡：' + r.doneTpl + ' 次\n' +
+      '- 练琴 / 玩音乐：' + r.practice + ' 次\n' +
+      '- 连续记录：' + r.streak + ' 天\n' +
+      '- 今天待复习错题：' + r.dueM + ' 道；三天内到期 DDL：' + r.ddlSoon + ' 个\n' +
+      '请用 3-5 句中文总结我这一周：先肯定我做到的部分，再指出一个最值得改的地方，最后给一条具体可执行的建议。语气像一个靠谱的学长/学姐，直接一点，不要客套。';
+    try {
+      out.textContent = await AI.ask(prompt, '你是学习教练，用简体中文说话，直接、具体、不空洞。');
+    } catch (e) {
+      out.textContent = e.message;
+    }
+  },
+  makeCard(){
+    const r = this.collect();
+    const W = 1080, H = 1350, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+    const F = (sz, w) => (w || 400) + ' ' + sz + 'px -apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+
+    g.fillStyle = '#eef2e6'; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ffffff';
+    const pad = 72, cw = W - pad * 2;
+    if (g.roundRect) { g.beginPath(); g.roundRect(pad, 160, cw, 1020, 44); g.fill(); } else g.fillRect(pad, 160, cw, 1020);
+
+    g.fillStyle = '#4a6741'; g.font = F(32, 600); g.fillText('这一周', pad + 56, 262);
+
+    const hours = (r.mins / 60).toFixed(1).replace(/\.0$/, '');
+    g.fillStyle = '#2f3a2c'; g.font = F(180, 600); g.fillText(hours, pad + 56, 452);
+    const hw = g.measureText(hours).width;
+    g.fillStyle = '#7a8574'; g.font = F(40); g.fillText('小时专注', pad + 56 + hw + 22, 452);
+
+    g.font = F(32); g.fillText(r.from + '  —  ' + r.to, pad + 56, 530);
+
+    const bw = 84, gap = 30, baseY = 860, maxH = 170;
+    const dayMins = r.days.map(d => Store.list('focus_log:' + d).reduce((s, x) => s + (Number(x.mins) || 0), 0));
+    const mx = Math.max.apply(null, dayMins.concat([30]));
+    for (let i = 0; i < 7; i++){
+      const x = pad + 56 + i * (bw + gap);
+      const h = Math.max(6, Math.round(dayMins[i] / mx * maxH));
+      g.fillStyle = dayMins[i] ? '#4a6741' : 'rgba(0,0,0,.08)';
+      g.globalAlpha = dayMins[i] ? Math.min(1, 0.4 + dayMins[i] / mx * 0.6) : 1;
+      if (g.roundRect) { g.beginPath(); g.roundRect(x, baseY - h, bw, h, 16); g.fill(); } else g.fillRect(x, baseY - h, bw, h);
+      g.globalAlpha = 1;
+      g.fillStyle = '#7a8574'; g.font = F(28);
+      g.fillText('一二三四五六日'[i], x + bw / 2 - 14, baseY + 48);
+    }
+
+    g.fillStyle = '#2f3a2c'; g.font = F(38, 500);
+    g.fillText('错题复习 ' + r.reviews + ' 题 · 新错题 ' + r.newM + ' 道', pad + 56, 990);
+    g.fillText('计划打卡 ' + r.doneTpl + ' 次 · 练琴 ' + r.practice + ' 次', pad + 56, 1050);
+
+    g.fillStyle = '#4a6741'; g.font = F(44, 600);
+    g.fillText('连续记录 ' + r.streak + ' 天', pad + 56, 1124);
+
+    g.fillStyle = '#7a8574'; g.font = F(26);
+    g.fillText('shuo的工作台', pad + 56, 1236);
+
+    cv.toBlob(b => {
+      const url = URL.createObjectURL(b);
+      const a = document.createElement('a');
+      a.href = url; a.download = '这一周-' + r.to + '.png';
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); UI.toast('图卡已保存到下载目录'); }, 800);
+    }, 'image/png');
+  }
+};
+/* ==== 功能：周复盘 END ==== */
+
+
+/* ==== 功能：设置 START ==== */
+const Settings = {
+  keys: ['deepseek'],
+
+  render(){
+    this.refreshBackupInfo();
+    this.renderSync();
+    this.keys.forEach(k => {
+      const el = document.getElementById('key_' + k);
+      if (el) el.value = Store.getSecret(k) || '';
+    });
+    if (!this.keys.length) document.getElementById('apiCard')?.remove();
+    const ks = document.getElementById('keyState');
+    if (ks) ks.textContent = Store.getSecret('deepseek')
+      ? '✅ 已保存（key 不进备份，换手机后要重新填）'
+      : '还没填 key —— AI 讲题 / 生成知识点 / 周复盘总结要用它';
+    this.refreshTheme();
+  },
+
+  refreshTheme(){
+    const btn = document.getElementById('themeBtn');
+    if (btn) btn.textContent = Store.get('dark') ? '关掉' : '开启';
+  },
+
+  toggleDark(){
+    const v = !Store.get('dark');
+    Store.set('dark', v);
+    document.body.classList.toggle('dark', !!v);
+    this.refreshTheme();
+    UI.toast(v ? '已切到夜间模式 🌙' : '已切回森系 ☀️');
+  },
+
+  enableSync(){
+    Sync.enable(document.getElementById('syncUser').value,
+                document.getElementById('syncPass').value);
+  },
+
+  changePass(){
+    const np = prompt('输入新密码（至少 8 位）');
+    if (np) Sync.changePass(np);
+  },
+
+  renderSync(){
+    const card = document.getElementById('syncCard');
+    if (!card || typeof Sync === 'undefined') return;
+    const on = Sync.on();
+    document.getElementById('syncOff').style.display = on ? 'none' : 'block';
+    document.getElementById('syncOn').style.display  = on ? 'block' : 'none';
+    if (on) {
+      document.getElementById('syncWho').textContent = Sync.cfg().user;
+      const t = Store.get('_syncAt');
+      document.getElementById('syncTime').textContent =
+        t ? new Date(t).toLocaleString('zh-CN') : '还没同步过';
+    }
+  },
+
+  saveKeys(){
+    this.keys.forEach(k => {
+      const el = document.getElementById('key_' + k);
+      if (el) Store.setSecret(k, el.value.trim());
+    });
+    UI.toast('已保存');
+    this.render();
+  },
+
+  refreshBackupInfo(){
+    const last = Store.get('_lastBackup');
+    const el = document.getElementById('backupInfo');
+    if (el) el.textContent = last
+      ? '上次备份：' + new Date(last).toLocaleDateString('zh-CN')
+      : '还没备份过';
+  }
+};
+/* ==== 功能：设置 END ==== */
+
+
+/* ==== 双端同步 START ====
+   三条设计红线：本地优先 / 绝不轮询 / 推送防抖。 */
+const Sync = {
+  DEBOUNCE: 4000,
+  _timer: null,
+  _busy: false,
+
+  cfg(){ return Store.get('_sync', { on:false, user:'' }); },
+  on(){ return !!this.cfg().on; },
+  pass(){ return Store.getSecret('syncPass') || ''; },
+
+  async call(action, extra = {}){
+    const c = this.cfg();
+    const r = await fetch('/api/sync', {
+      method:'POST',
+      headers:{ 'content-type':'application/json' },
+      body: JSON.stringify(Object.assign({ action, user:c.user, pass:this.pass() }, extra))
+    });
+    const j = await r.json().catch(() => ({ error:'返回格式不对' }));
+    if (!r.ok) throw new Error(j.error || ('请求失败 ' + r.status));
+    return j;
+  },
+
+  async enable(user, pass){
+    user = (user || '').trim().toLowerCase();
+    if (user.length < 3) return UI.toast('用户名至少 3 个字符');
+    if ((pass || '').length < 8) return UI.toast('密码至少 8 位');
+    Store.set('_sync', { on:true, user });
+    Store.setSecret('syncPass', pass);
+    try {
+      const j = await this.call('push', { data: Store.dump() });
+      if (j.data) Store.mergeRemote(j.data);
+      Store.set('_syncAt', Date.now());
+      UI.toast(j.created ? '同步已开启' : '已连上，数据已合并');
+      setTimeout(() => location.reload(), 900);
+    } catch(e){
+      Store.set('_sync', { on:false, user:'' });
+      Store.setSecret('syncPass', '');
+      UI.toast(e.message);
+    }
+  },
+
+  disable(){
+    if (!confirm('关闭同步？本地数据一条不会少，只是不再和云端对齐。')) return;
+    Store.set('_sync', { on:false, user:'' });
+    Store.setSecret('syncPass', '');
+    UI.toast('已关闭同步');
+    Settings.render();
+  },
+
+  async changePass(np){
+    if ((np || '').length < 8) return UI.toast('新密码至少 8 位');
+    try {
+      await this.call('chpass', { newPass: np });
+      Store.setSecret('syncPass', np);
+      UI.toast('密码已改');
+    } catch(e){ UI.toast(e.message); }
+  },
+
+  async pull(loud){
+    if (!this.on() || this._busy) return;
+    this._busy = true;
+    this.status('同步中');
+    try {
+      const j = await this.call('pull');
+      const n = Store.mergeRemote(j.data || {});
+      Store.set('_syncAt', Date.now());
+      this.status('已同步');
+      if (n) { if (loud) UI.toast('拉到 ' + n + ' 处更新'); App.refresh(); }
+      else if (loud) UI.toast('已是最新');
+    } catch(e){
+      this.status('未同步');
+      if (loud) UI.toast(e.message.includes('NO_ACCOUNT') ? '云端还没有数据' : e.message);
+    } finally { this._busy = false; }
+  },
+
+  schedule(){
+    if (!this.on()) return;
+    clearTimeout(this._timer);
+    this._timer = setTimeout(() => this.push(), this.DEBOUNCE);
+  },
+
+  async push(){
+    if (!this.on() || this._busy) return;
+    this._busy = true;
+    this.status('同步中');
+    try {
+      const j = await this.call('push', { data: Store.dump() });
+      if (j.data) Store.mergeRemote(j.data);
+      Store.set('_syncAt', Date.now());
+      this.status('已同步');
+    } catch(e){
+      this.status('未同步');
+      console.warn('同步失败，本地数据不受影响：', e.message);
+    } finally { this._busy = false; }
+  },
+
+  status(t){
+    const el = document.getElementById('syncState');
+    if (el) el.textContent = t;
+  },
+
+  init(){
+    if (!this.on()) return;
+    this.pull();
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) this.pull();
+    });
+    window.addEventListener('online', () => this.push());
+  }
+};
+/* ==== 双端同步 END ==== */
+
+
+/* ═══════════════════════════════════════════════════════════
+   App · 路由与启动
+   ═══════════════════════════════════════════════════════════ */
+const App = {
+  routes: [
+    { id:'today',    icon:'📅', name:'今日',   onShow: () => Today.render() },
+    { id:'ddl',      icon:'⏰', name:'DDL',    onShow: () => DDL.render() },
+    { id:'mistakes', icon:'📕', name:'错题',   onShow: () => Mistakes.render() },
+    { id:'focus',    icon:'🍅', name:'专注',   onShow: () => Focus.render() },
+    { id:'know',     icon:'📚', name:'知识点', onShow: () => Know.render() },
+    { id:'music',    icon:'🎵', name:'音乐',   onShow: () => Music.render() },
+    { id:'campus',   icon:'🏫', name:'校内',   onShow: () => Campus.render() },
+    { id:'recap',    icon:'📊', name:'复盘',   onShow: () => Recap.render() },
+    { id:'settings', icon:'⚙️', name:'设置',   onShow: () => Settings.render() }
+  ],
+
+  go(id){
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+    document.getElementById('page-' + id)?.classList.add('on');
+    document.querySelectorAll('#nav button').forEach(b =>
+      b.classList.toggle('on', b.dataset.id === id));
+    document.getElementById('main').scrollTop = 0;
+    Store.set('_lastPage', id);
+    this.routes.find(r => r.id === id)?.onShow?.();
+  },
+
+  init(){
+    Store.migrate();
+    if (Store.get('dark')) document.body.classList.add('dark');
+    document.getElementById('nav').innerHTML = this.routes.map(r =>
+      '<button data-id="' + r.id + '" onclick="App.go(\'' + r.id + '\')">' +
+        '<span class="ico">' + r.icon + '</span>' + r.name +
+      '</button>').join('');
+
+    const last = Store.get('_lastPage');
+    this.go(this.routes.some(r => r.id === last) ? last : this.routes[0].id);
+
+    Photos.start();
+    this.checkBackup();
+    if (typeof Sync !== 'undefined') Sync.init();
+  },
+
+  refresh(){
+    const cur = document.querySelector('.page.on');
+    if (!cur) return;
+    const id = cur.id.replace('page-', '');
+    this.routes.find(r => r.id === id)?.onShow?.();
+  },
+
+  checkBackup(){
+    const last = Store.get('_lastBackup');
+    const write = Store.get('_lastWrite');
+    if (!write) return;
+    const hasData = Object.keys(Store.dump()).some(k => !k.startsWith('_'));
+    if (!hasData) return;                                // 还没记过东西，不用提醒
+    const days = last ? (Date.now() - last) / 864e5 : 99;
+    if (days < 7) return;
+    UI.banner(
+      '<span>' + (last ? '已经 ' + Math.floor(days) + ' 天没备份了' : '记得备份一下，数据只在这台设备上') + '</span>' +
+      '<button onclick="App.go(\'settings\')">去备份</button>');
+  }
+};
+
+App.init();
+</script>
+</body>
+</html>
