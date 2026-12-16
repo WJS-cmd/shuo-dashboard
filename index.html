@@ -173,13 +173,19 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 
 /* ==== 追星小图：卡片角落 54px，点一下换一张 ==== */
+.today-card{display:flex;align-items:center;gap:14px}
+.today-main{flex:1;min-width:0}
 .corner-photo{
-  width:100px;height:100px;border-radius:22px;object-fit:cover;display:block;
-  margin-left:auto;flex-shrink:0;cursor:pointer;
+  width:96px;height:96px;border-radius:20px;object-fit:cover;display:block;
+  flex-shrink:0;cursor:pointer;align-self:center;
   border:3px solid var(--card);box-shadow:0 3px 12px rgba(47,58,44,.22);
   transition:transform .2s var(--ease);
 }
 .corner-photo:active{transform:scale(.94)}
+@media (min-width:640px){
+  .today-card{gap:24px}
+  .corner-photo{width:150px;height:150px;border-radius:28px}
+}
 
 /* ==== 进度条 / 统计网格 ==== */
 .bar{height:8px;background:rgba(128,128,128,.15);border-radius:4px;overflow:hidden;margin-top:10px}
@@ -318,11 +324,14 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">今天</div>
       <div class="page-sub" id="todayDate">—</div>
 
-      <div class="card wide">
-        <h2>📅 今日计划 <img class="corner-photo" id="cornerPhoto" src="photos/photo1.jpg" alt="照片" title="点一下换一张" onclick="nextPhoto()"></h2>
-        <div class="hero" id="todayHero">0<span class="unit">/ 0 件 · 今天</span></div>
-        <div class="bar"><i id="todayBar" style="width:0%"></i></div>
-        <p class="hint" id="todayHint"></p>
+      <div class="card wide today-card">
+        <div class="today-main">
+          <h2>📅 今日计划</h2>
+          <div class="hero" id="todayHero">0<span class="unit">/ 0 件 · 今天</span></div>
+          <div class="bar"><i id="todayBar" style="width:0%"></i></div>
+          <p class="hint" id="todayHint"></p>
+        </div>
+        <img class="corner-photo" id="cornerPhoto" src="photos/photo1.jpg" alt="照片" title="点一下换一张" onclick="nextPhoto()">
       </div>
 
       <div class="card">
