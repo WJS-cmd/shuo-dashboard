@@ -176,16 +176,45 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
 .today-card{display:flex;align-items:stretch;gap:14px}
 .today-main{flex:1;min-width:0}
 .photo-wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:5px;width:136px;flex-shrink:0}
-.pw-tile{width:100%;aspect-ratio:1/1;border-radius:13px;object-fit:cover;display:block;cursor:zoom-in;background:var(--line);transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.pw-tile{position:relative;overflow:hidden;width:100%;aspect-ratio:1/1;border-radius:13px;display:block;cursor:zoom-in;background:var(--line);transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.pw-tile img{position:absolute;left:0;top:0;max-width:none;display:block;pointer-events:none}
 .pw-tile:active{transform:scale(.94)}
 .pw-tile.flip{opacity:0}
 .today-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
 .tstat{background:rgba(128,128,128,.07);border-radius:12px;padding:8px 10px;min-width:0}
 .tstat b{display:block;font-size:18px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tstat small{display:block;font-size:11px;color:var(--text-dim);line-height:1.4;margin-top:2px}
-.photo-zoom{position:fixed;inset:0;background:rgba(18,24,16,.82);display:none;align-items:center;justify-content:center;z-index:99;padding:24px;cursor:zoom-out}
+.photo-zoom{position:fixed;inset:0;background:rgba(18,24,16,.86);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:99;padding:20px;cursor:zoom-out}
 .photo-zoom.on{display:flex}
-.photo-zoom img{max-width:min(86vw,520px);max-height:80vh;border-radius:20px;border:4px solid rgba(255,255,255,.88);box-shadow:0 14px 48px rgba(0,0,0,.45);background:var(--card)}
+.zoom-box{position:relative;overflow:hidden;width:min(86vw,520px,72vh);aspect-ratio:1/1;border-radius:20px;border:4px solid rgba(255,255,255,.88);box-shadow:0 14px 48px rgba(0,0,0,.45);background:var(--card);cursor:default}
+.zoom-box img{position:absolute;left:0;top:0;max-width:none;display:block}
+.zoom-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;cursor:default}
+.zbtn{font-family:inherit;font-size:14px;min-height:40px;padding:8px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;cursor:pointer}
+.zbtn:active{transform:scale(.96)}
+
+/* ==== 照片裁剪编辑器 ==== */
+.pe{position:fixed;inset:0;background:rgba(18,24,16,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:14px}
+.pe.on{display:flex}
+.pe-panel{width:min(94vw,460px);max-height:94vh;overflow:auto;background:var(--card);color:var(--text);border-radius:18px;padding:14px 14px 12px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+.pe-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.pe-head b{font-size:16px}
+.pe-which{font-size:12px;color:var(--text-dim);margin-left:auto}
+.pe-x{font-family:inherit;width:34px;height:34px;border-radius:50%;border:none;background:rgba(128,128,128,.12);color:var(--text);font-size:16px;cursor:pointer;flex-shrink:0}
+.pe-stage{display:flex;justify-content:center;align-items:center;background:rgba(128,128,128,.08);border-radius:12px;overflow:hidden;min-height:120px}
+.pe-stage canvas{display:block;touch-action:none;cursor:move}
+.pe-tools{display:flex;gap:12px;align-items:center;margin-top:12px}
+.pe-prevwrap{display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0}
+.pe-prevlabel{font-size:11px;color:var(--text-dim)}
+#pePreview{width:76px;height:76px;border-radius:12px;border:1px solid var(--line);display:block;background:var(--line)}
+.pe-slide{flex:1;min-width:0}
+.pe-slide label{font-size:13px;color:var(--text-dim);display:block;margin-bottom:4px}
+.pe-slide input[type=range]{width:100%;accent-color:var(--accent)}
+.pe-actions{display:flex;gap:10px;margin-top:12px}
+.pe-actions .btn{flex:1}
+.pe-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.pe-thumb{position:relative;overflow:hidden;aspect-ratio:1/1;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--line);cursor:pointer}
+.pe-thumb img{position:absolute;left:0;top:0;max-width:none;display:block;pointer-events:none}
+.pe-thumb:active{transform:scale(.95)}
 @media (min-width:640px){
   .today-card{gap:24px}
   .photo-wall{width:180px;gap:6px}
@@ -342,10 +371,10 @@ body.dark .btn.danger{color:#fff}
           </div>
         </div>
         <div class="photo-wall" id="photoWall" aria-label="照片墙">
-          <img class="pw-tile" alt="照片" onclick="Photos.zoom(this.dataset.idx)">
-          <img class="pw-tile" alt="照片" onclick="Photos.zoom(this.dataset.idx)">
-          <img class="pw-tile" alt="照片" onclick="Photos.zoom(this.dataset.idx)">
-          <img class="pw-tile" alt="照片" onclick="Photos.zoom(this.dataset.idx)">
+          <div class="pw-tile" data-idx="" onclick="Photos.zoom(this.dataset.idx)"><img alt="照片"></div>
+          <div class="pw-tile" data-idx="" onclick="Photos.zoom(this.dataset.idx)"><img alt="照片"></div>
+          <div class="pw-tile" data-idx="" onclick="Photos.zoom(this.dataset.idx)"><img alt="照片"></div>
+          <div class="pw-tile" data-idx="" onclick="Photos.zoom(this.dataset.idx)"><img alt="照片"></div>
         </div>
       </div>
 
@@ -695,6 +724,15 @@ body.dark .btn.danger{color:#fff}
       </div>
 
       <div class="card wide">
+        <h2>🖼️ 照片墙 <span class="hint" style="margin:0 0 0 auto;font-size:var(--fs-meta)">点一张自己裁剪</span></h2>
+        <p class="hint" style="margin-top:0;margin-bottom:10px">
+          不满意哪张取景？点它 → 拖动方框选范围 → 保存。也可以点今日页照片放大后再裁。<br>
+          裁剪范围会跟着数据同步到两台设备，随时能恢复默认。
+        </p>
+        <div class="pe-grid" id="photoAdminGrid"></div>
+      </div>
+
+      <div class="card wide">
         <h2>🔥 时事热点</h2>
         <p class="hint" style="margin-top:0;margin-bottom:10px">点一下跳转到对应热榜（不经过工作台，永远能用）。</p>
         <div class="link-grid">
@@ -723,8 +761,41 @@ body.dark .btn.danger{color:#fff}
   </main>
 </div>
 
-<div class="photo-zoom" id="photoZoom" onclick="Photos.closeZoom()">
-  <img id="photoZoomImg" src="" alt="照片大图">
+<div class="photo-zoom" id="photoZoom" onclick="Photos.zoomBg(event)">
+  <div class="zoom-box">
+    <img id="photoZoomImg" src="" alt="照片大图">
+  </div>
+  <div class="zoom-bar">
+    <button class="zbtn" onclick="Photos.editZoomed()">✂️ 重新裁剪</button>
+    <button class="zbtn" id="zoomReset" onclick="Photos.resetZoomed()">↩ 恢复默认</button>
+    <button class="zbtn" onclick="Photos.closeZoom()">关闭</button>
+  </div>
+</div>
+
+<div class="pe" id="photoEditor" onclick="Photos.peBg(event)">
+  <div class="pe-panel">
+    <div class="pe-head">
+      <b>✂️ 裁剪照片</b>
+      <span class="pe-which" id="peWhich"></span>
+      <button class="pe-x" onclick="Photos.closeEditor()" aria-label="关闭">✕</button>
+    </div>
+    <div class="pe-stage" id="peStage"><canvas id="peCanvas"></canvas></div>
+    <div class="pe-tools">
+      <div class="pe-prevwrap">
+        <canvas id="pePreview" width="96" height="96"></canvas>
+        <span class="pe-prevlabel">效果预览</span>
+      </div>
+      <div class="pe-slide">
+        <label for="peSize">裁剪大小</label>
+        <input type="range" id="peSize" min="15" max="100" value="80">
+        <p class="hint" style="margin:4px 0 0">按住方框拖动位置；拖右下角圆点或滑杆调大小。点空白处可把方框挪过去。</p>
+      </div>
+    </div>
+    <div class="pe-actions">
+      <button class="btn ghost" onclick="Photos.editorReset()">恢复默认位置</button>
+      <button class="btn" onclick="Photos.saveCrop()">保存</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1078,19 +1149,85 @@ const AI = {
 
 /* ═══════════════════════════════════════════════════════════
    Photos · 照片墙（14 张，四宫格同屏；每 4 秒随机换 1 格；点任意一格看大图）
+   裁剪：点大图 →「重新裁剪」→ 拖方框选范围 → 保存。
+   裁剪参数只有 3 个数（x/y/s），很小，会跟数据一起双端同步、进备份。
    ═══════════════════════════════════════════════════════════ */
 const Photos = {
   list: (function(){ var a = []; for (var i = 1; i <= 14; i++) a.push('photos/photo' + i + '.jpg'); return a; })(),
+  // 每张原图（photos/orig/）的默认裁剪范围；x/y/s 都以「原图宽度」为单位
+  defs: [
+    {x:0.0, y:0.01979, s:1.0},      // 1
+    {x:0.2401, y:0.0, s:0.66615},   // 2
+    {x:0.0, y:0.09304, s:1.0},      // 3
+    {x:0.0, y:0.03958, s:1.0},      // 4
+    {x:0.0, y:0.04453, s:1.0},      // 5
+    {x:0.18868, y:0.78801, s:0.62153}, // 6
+    {x:0.0, y:0.00937, s:1.0},      // 7
+    {x:0.36971, y:0.05863, s:0.41938}, // 8
+    {x:0.32917, y:0.27708, s:0.61979}, // 9
+    {x:0.4097, y:0.07506, s:0.41986},  // 10
+    {x:0.41484, y:0.15234, s:0.4},     // 11
+    {x:0.34431, y:0.18962, s:0.5499},  // 12
+    {x:0.35, y:0.23047, s:0.41953},    // 13
+    {x:0.28437, y:0.13437, s:0.45}     // 14
+  ],
   tiles: [],
   timer: null,
+  _cm: null,
+  _ed: null,
+  zoomIdx: null,
+
+  orig(i){ return 'photos/orig/photo' + (i + 1) + '.jpg'; },
+
+  /** 用户自定义裁剪表：{ 'p3': {x,y,s} }；带 def 标记的视为「恢复默认」 */
+  crops(){
+    if (this._cm) return this._cm;
+    const m = {};
+    Store.list('photo_crop').forEach(it => {
+      if (!it || !it.id || it.def) return;
+      if (!(it.s > 0.05) || it.s > 1.001 || it.x < -0.001 || it.y < -0.001) return;
+      m[it.id] = { x: Math.max(0, it.x), y: Math.max(0, it.y), s: Math.min(1, it.s) };
+    });
+    return (this._cm = m);
+  },
+  cropOf(i){ return this.crops()['p' + (i + 1)] || null; },
+
+  /** 把第 i 张按裁剪范围画进 img（没改过用现成的 480 方图，改过才读原图） */
+  paint(img, i){
+    if (!img) return;
+    const c = this.cropOf(i);
+    if (c) {
+      img.src = this.orig(i);
+      img.style.width = (100 / c.s) + '%';
+      img.style.height = 'auto';
+      img.style.maxWidth = 'none';
+      img.style.objectFit = '';
+      img.style.left = (-c.x / c.s * 100) + '%';
+      img.style.top  = (-c.y / c.s * 100) + '%';
+    } else {
+      img.src = this.list[i];
+      img.style.width = '100%';
+      img.style.height = '100%';
+      img.style.maxWidth = '';
+      img.style.objectFit = 'cover';
+      img.style.left = '0';
+      img.style.top = '0';
+    }
+  },
+
   show(){
-    const els = document.querySelectorAll('.photo-wall .pw-tile');
-    els.forEach((el, k) => {
+    const boxes = document.querySelectorAll('.photo-wall .pw-tile');
+    boxes.forEach((box, k) => {
       const i = this.tiles[k];
       if (i == null) return;
-      el.dataset.idx = i;
-      if (el.getAttribute('src') !== this.list[i]) el.src = this.list[i];
+      box.dataset.idx = i;
+      this.paint(box.querySelector('img'), i);
     });
+    if (this.zoomIdx != null) {
+      this.paint(document.getElementById('photoZoomImg'), this.zoomIdx);
+      const rb = document.getElementById('zoomReset');
+      if (rb) rb.style.display = this.cropOf(this.zoomIdx) ? '' : 'none';
+    }
   },
   shuffle(){
     const pool = this.list.map((_, i) => i);
@@ -1107,26 +1244,246 @@ const Photos = {
     if (!avail.length) return;
     const k = Math.floor(Math.random() * 4);
     const next = avail[Math.floor(Math.random() * avail.length)];
-    const el = document.querySelectorAll('.photo-wall .pw-tile')[k];
+    const box = document.querySelectorAll('.photo-wall .pw-tile')[k];
     this.tiles[k] = next;
-    if (!el) return;
-    el.classList.add('flip');
+    if (!box) return;
+    box.classList.add('flip');
     setTimeout(() => {
-      el.src = this.list[next];
-      el.dataset.idx = next;
-      el.classList.remove('flip');
+      box.dataset.idx = next;
+      this.paint(box.querySelector('img'), next);
+      box.classList.remove('flip');
     }, 180);
   },
   zoom(i){
     i = Number(i);
     if (!this.list[i]) return;
-    document.getElementById('photoZoomImg').src = this.list[i];
+    this.zoomIdx = i;
+    this.paint(document.getElementById('photoZoomImg'), i);
+    const rb = document.getElementById('zoomReset');
+    if (rb) rb.style.display = this.cropOf(i) ? '' : 'none';
     document.getElementById('photoZoom').classList.add('on');
   },
-  closeZoom(){ document.getElementById('photoZoom').classList.remove('on'); },
+  zoomBg(e){ if (e.target === e.currentTarget) this.closeZoom(); },
+  closeZoom(){
+    document.getElementById('photoZoom').classList.remove('on');
+    this.zoomIdx = null;
+  },
   next(){ this.rotate(); },
+
+  /** 同步拉到新数据后刷新画面（不动格子排布） */
+  reload(){
+    this._cm = null;
+    if (this.tiles.length) this.show();
+    if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
+  },
+
+  /* ── 裁剪编辑器 ── */
+  openEditor(i){
+    i = Number(i);
+    if (!this.list[i]) return;
+    this.closeZoom();
+    document.getElementById('peWhich').textContent = '第 ' + (i + 1) + ' 张 / 共 14 张';
+    const box = document.getElementById('photoEditor');
+    box.classList.add('on');
+    const ed = this._ed = { idx: i, img: null, cx: 0, cy: 0, cs: 0, dw: 0, dh: 0, k: 1, drag: null, ctx: null };
+    const img = new Image();
+    img.onload = () => {
+      if (this._ed !== ed) return;
+      const d = this.cropOf(i) || this.defs[i];
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const side = Math.min(d.s * iw, iw, ih);
+      ed.img = img;
+      ed.cs = side;
+      ed.cx = Math.max(0, Math.min(iw - side, d.x * iw));
+      ed.cy = Math.max(0, Math.min(ih - side, d.y * iw));
+      this._layoutEditor();
+      this._drawEditor();
+    };
+    img.onerror = () => {
+      UI.toast('原图没加载出来，稍后再试');
+      this.closeEditor();
+    };
+    img.src = this.orig(i);
+  },
+  closeEditor(){
+    this._ed = null;
+    document.getElementById('photoEditor').classList.remove('on');
+  },
+  peBg(e){ if (e.target === e.currentTarget) this.closeEditor(); },
+
+  _layoutEditor(){
+    const ed = this._ed; if (!ed || !ed.img) return;
+    const stage = document.getElementById('peStage');
+    const W = stage.clientWidth || 320;
+    const maxH = Math.min(Math.round(window.innerHeight * 0.5), 460);
+    const iw = ed.img.naturalWidth, ih = ed.img.naturalHeight;
+    const k = Math.min(W / iw, maxH / ih);
+    ed.k = k;
+    ed.dw = Math.max(1, Math.floor(iw * k));
+    ed.dh = Math.max(1, Math.floor(ih * k));
+    const cv = document.getElementById('peCanvas');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.width = ed.dw + 'px';
+    cv.style.height = ed.dh + 'px';
+    cv.width = Math.round(ed.dw * dpr);
+    cv.height = Math.round(ed.dh * dpr);
+    const ctx = cv.getContext('2d');
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ed.ctx = ctx;
+    this._syncSlider();
+  },
+  _drawEditor(){
+    const ed = this._ed; if (!ed || !ed.img || !ed.ctx) return;
+    const { ctx, k, dw, dh, cs, cx, cy } = ed;
+    ctx.clearRect(0, 0, dw, dh);
+    ctx.drawImage(ed.img, 0, 0, dw, dh);
+    const rx = cx * k, ry = cy * k, rs = cs * k;
+    ctx.fillStyle = 'rgba(18,24,16,.58)';
+    ctx.fillRect(0, 0, dw, ry);
+    ctx.fillRect(0, ry + rs, dw, dh - ry - rs);
+    ctx.fillRect(0, ry, rx, rs);
+    ctx.fillRect(rx + rs, ry, dw - rx - rs, rs);
+    // 九宫格参考线
+    ctx.strokeStyle = 'rgba(255,255,255,.35)';
+    ctx.lineWidth = 1;
+    for (let t = 1; t <= 2; t++){
+      ctx.beginPath(); ctx.moveTo(rx + rs * t / 3, ry); ctx.lineTo(rx + rs * t / 3, ry + rs); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(rx, ry + rs * t / 3); ctx.lineTo(rx + rs, ry + rs * t / 3); ctx.stroke();
+    }
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(rx + 1, ry + 1, rs - 2, rs - 2);
+    // 右下角缩放手柄
+    const hx = rx + rs, hy = ry + rs;
+    ctx.beginPath(); ctx.arc(hx, hy, 12, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#4a6741'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(hx - 5, hy - 5); ctx.lineTo(hx + 4, hy + 4); ctx.stroke();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#4a6741';
+    ctx.beginPath(); ctx.moveTo(hx - 5, hy - 1); ctx.lineTo(hx - 1, hy - 5); ctx.stroke();
+    // 实时预览
+    const pv = document.getElementById('pePreview');
+    const pc = pv.getContext && pv.getContext('2d');
+    if (pc) {
+      pc.clearRect(0, 0, pv.width, pv.height);
+      pc.drawImage(ed.img, cx, cy, cs, cs, 0, 0, pv.width, pv.height);
+    }
+  },
+  _clampCrop(){
+    const ed = this._ed; if (!ed || !ed.img) return;
+    const iw = ed.img.naturalWidth, ih = ed.img.naturalHeight;
+    const minSide = Math.min(iw, ih);
+    ed.cs = Math.max(minSide * 0.15, Math.min(minSide, ed.cs));
+    ed.cx = Math.max(0, Math.min(iw - ed.cs, ed.cx));
+    ed.cy = Math.max(0, Math.min(ih - ed.cs, ed.cy));
+  },
+  _syncSlider(){
+    const ed = this._ed; if (!ed || !ed.img) return;
+    const minSide = Math.min(ed.img.naturalWidth, ed.img.naturalHeight);
+    const sl = document.getElementById('peSize');
+    if (sl) sl.value = Math.round(ed.cs / minSide * 100);
+  },
+  _edDown(e){
+    const ed = this._ed; if (!ed || !ed.img) return;
+    const cv = e.currentTarget;
+    const r = cv.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const ix = x / ed.k, iy = y / ed.k;
+    const rx = ed.cx * ed.k, ry = ed.cy * ed.k, rs = ed.cs * ed.k;
+    if (Math.hypot(x - (rx + rs), y - (ry + rs)) <= 30) {
+      ed.drag = 'resize';
+    } else if (x >= rx && x <= rx + rs && y >= ry && y <= ry + rs) {
+      ed.drag = { ox: ix - ed.cx, oy: iy - ed.cy };
+    } else {
+      ed.drag = { ox: ed.cs / 2, oy: ed.cs / 2 };
+      ed.cx = ix - ed.cs / 2; ed.cy = iy - ed.cs / 2;
+      this._clampCrop(); this._syncSlider(); this._drawEditor();
+    }
+    try { cv.setPointerCapture(e.pointerId); } catch(_){}
+    e.preventDefault();
+  },
+  _edMove(e){
+    const ed = this._ed; if (!ed || !ed.img || !ed.drag) return;
+    const cv = e.currentTarget;
+    const r = cv.getBoundingClientRect();
+    const ix = (e.clientX - r.left) / ed.k, iy = (e.clientY - r.top) / ed.k;
+    if (ed.drag === 'resize') ed.cs = Math.max(ix - ed.cx, iy - ed.cy);
+    else { ed.cx = ix - ed.drag.ox; ed.cy = iy - ed.drag.oy; }
+    this._clampCrop();
+    this._syncSlider();
+    this._drawEditor();
+    e.preventDefault();
+  },
+  _edUp(e){
+    const ed = this._ed; if (!ed) return;
+    ed.drag = null;
+    try { e.currentTarget.releasePointerCapture(e.pointerId); } catch(_){}
+  },
+  _edSize(v){
+    const ed = this._ed; if (!ed || !ed.img) return;
+    const minSide = Math.min(ed.img.naturalWidth, ed.img.naturalHeight);
+    const cxp = ed.cx + ed.cs / 2, cyp = ed.cy + ed.cs / 2;
+    ed.cs = minSide * Number(v) / 100;
+    ed.cx = cxp - ed.cs / 2; ed.cy = cyp - ed.cs / 2;
+    this._clampCrop();
+    this._drawEditor();
+  },
+  editorReset(){
+    const ed = this._ed; if (!ed || !ed.img) return;
+    const d = this.defs[ed.idx];
+    const iw = ed.img.naturalWidth, ih = ed.img.naturalHeight;
+    const side = Math.min(d.s * iw, iw, ih);
+    ed.cs = side;
+    ed.cx = Math.max(0, Math.min(iw - side, d.x * iw));
+    ed.cy = Math.max(0, Math.min(ih - side, d.y * iw));
+    this._syncSlider();
+    this._drawEditor();
+  },
+  saveCrop(){
+    const ed = this._ed; if (!ed || !ed.img) return;
+    const iw = ed.img.naturalWidth;
+    const pid = 'p' + (ed.idx + 1);
+    Store.upsert('photo_crop', {
+      id: pid,
+      x: +(ed.cx / iw).toFixed(5),
+      y: +(ed.cy / iw).toFixed(5),
+      s: +(ed.cs / iw).toFixed(5)
+    });
+    this._cm = null;
+    this.closeEditor();
+    this.show();
+    if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
+    UI.toast(Sync && Sync.on() ? '已保存 ✅ 会自动同步到另一台设备' : '已保存 ✅');
+  },
+  resetZoomed(){
+    if (this.zoomIdx == null) return;
+    const pid = 'p' + (this.zoomIdx + 1);
+    Store.upsert('photo_crop', { id: pid, def: 1 });
+    this._cm = null;
+    this.show();
+    if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
+    UI.toast('已恢复默认裁剪');
+  },
+  editZoomed(){ if (this.zoomIdx != null) this.openEditor(this.zoomIdx); },
+
+  bindEditor(){
+    const cv = document.getElementById('peCanvas');
+    if (!cv) return;
+    cv.addEventListener('pointerdown', e => Photos._edDown(e));
+    cv.addEventListener('pointermove', e => Photos._edMove(e));
+    cv.addEventListener('pointerup', e => Photos._edUp(e));
+    cv.addEventListener('pointercancel', e => Photos._edUp(e));
+    const sl = document.getElementById('peSize');
+    if (sl) sl.addEventListener('input', e => Photos._edSize(e.target.value));
+    window.addEventListener('resize', () => {
+      if (!Photos._ed || !Photos._ed.img) return;
+      Photos._layoutEditor();
+      Photos._drawEditor();
+    });
+  },
   start(){
     this.shuffle();
+    this.bindEditor();
     // jsdom（自动化测试环境）里不挂定时器，否则测试进程退不出去；真实浏览器正常轮播
     if (/jsdom/i.test(navigator.userAgent)) return;
     this.timer = setInterval(() => this.rotate(), 4000);
@@ -1890,6 +2247,21 @@ const Settings = {
       ? '✅ 已保存（key 不进备份，换手机后要重新填）'
       : '还没填 key —— AI 讲题 / 生成知识点 / 周复盘总结要用它';
     this.refreshTheme();
+    this.renderPhotos();
+  },
+
+  /** 设置页「照片墙」缩略图网格：点一张进裁剪编辑器 */
+  renderPhotos(){
+    const g = document.getElementById('photoAdminGrid');
+    if (!g || typeof Photos === 'undefined') return;
+    if (!g.children.length) {
+      let h = '';
+      for (let i = 0; i < 14; i++) {
+        h += '<button class="pe-thumb" type="button" title="第 ' + (i + 1) + ' 张 · 点击重新裁剪" onclick="Photos.openEditor(' + i + ')"><img alt="照片"></button>';
+      }
+      g.innerHTML = h;
+    }
+    g.querySelectorAll('.pe-thumb').forEach((b, i) => Photos.paint(b.querySelector('img'), i));
   },
 
   refreshTheme(){
@@ -2106,6 +2478,7 @@ const App = {
   },
 
   refresh(){
+    if (typeof Photos !== 'undefined') Photos.reload();
     const cur = document.querySelector('.page.on');
     if (!cur) return;
     const id = cur.id.replace('page-', '');
