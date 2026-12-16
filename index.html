@@ -148,6 +148,10 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
 .row input,.row select{flex:1;min-width:0}
 .row input[type=time],.row input[type=date]{flex:0 0 126px;padding-left:10px;padding-right:6px}
 .row input[type=date]{flex-basis:140px}
+.campus-add{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.campus-add select{flex:0 0 92px;min-width:0}
+.campus-add input{flex:1 1 150px;min-width:0}
+.campus-add .btn{flex:0 0 auto}
 .row input[type=number]{flex:0 0 88px}
 
 /* ==== 列表 ==== */
@@ -844,39 +848,22 @@ body.dark .btn.danger{color:#fff}
     <!-- ==== 功能：校内 START ==== -->
     <section class="page" id="page-campus">
       <div class="page-title">校内</div>
-      <div class="page-sub">竞赛 · 通知 · 常用入口</div>
+      <div class="page-sub">竞赛 · 通知 · 北邮工具</div>
 
-      <div class="card">
-        <h2>🔗 常用入口</h2>
-        <div id="campusLinks"></div>
-        <div class="row" style="margin-top:10px">
-          <input type="text" id="clName" placeholder="入口名称，比如 北邮信息门户">
-        </div>
-        <div class="row" style="margin-top:8px">
-          <input type="text" id="clUrl" placeholder="链接 https://…">
-          <button class="btn" onclick="Campus.addLink()">加</button>
-        </div>
-        <p class="hint">把你说的信息门户链接填进来，以后点一下就直达（在官方页面登录，账号密码不经过这里）。</p>
-      </div>
-
-      <div class="card">
+      <div class="card wide">
         <h2>📌 信息收藏 <span class="tag" id="campusCount" style="margin-left:auto"></span></h2>
         <div class="chips" id="campusChips"></div>
         <div id="campusList"></div>
-        <div style="margin-top:12px">
-          <div class="row">
-            <select id="cType" style="flex:0 0 92px" aria-label="类型">
-              <option value="竞赛">竞赛</option>
-              <option value="通知">通知</option>
-              <option value="讲座">讲座</option>
-              <option value="其他">其他</option>
-            </select>
-            <input type="text" id="cTitle" placeholder="标题">
-          </div>
-          <div class="row" style="margin-top:8px">
-            <input type="text" id="cLink" placeholder="链接（可留空）">
-            <button class="btn" onclick="Campus.addItem()">收藏</button>
-          </div>
+        <div class="campus-add">
+          <select id="cType" aria-label="类型">
+            <option value="竞赛">竞赛</option>
+            <option value="通知">通知</option>
+            <option value="讲座">讲座</option>
+            <option value="其他">其他</option>
+          </select>
+          <input type="text" id="cTitle" placeholder="标题">
+          <input type="text" id="cLink" placeholder="链接（可留空）">
+          <button class="btn" onclick="Campus.addItem()">收藏</button>
         </div>
       </div>
 
@@ -2800,22 +2787,7 @@ const Music = {
 const Campus = {
   filter: '全部',
   TYPES: ['全部', '竞赛', '通知', '讲座', '其他'],
-  seed(){
-    if (Store.get('_campus_seed')) return;
-    if (!Store.list('campus_links').length) {
-      Store.upsert('campus_links', { name: '北邮官网', url: 'https://www.bupt.edu.cn' });
-    }
-    Store.set('_campus_seed', 1);
-  },
   render(){
-    this.seed();
-    const links = Store.list('campus_links');
-    document.getElementById('campusLinks').innerHTML = links.length ? links.map(l =>
-      '<div class="item">' +
-        '<a class="grow link" href="' + Util.esc(l.url) + '" target="_blank" rel="noopener">' + Util.esc(l.name) + ' ↗</a>' +
-        '<button class="del" onclick="Campus.delLink(\'' + l.id + '\')" aria-label="删除">✕</button>' +
-      '</div>').join('') : '<div class="empty">还没有常用入口</div>';
-
     const all = Store.list('campus_items');
     const list = this.filter === '全部' ? all : all.filter(x => x.type === this.filter);
     document.getElementById('campusCount').textContent = all.length + ' 条';
@@ -2834,17 +2806,6 @@ const Campus = {
     if (typeof WTS !== 'undefined') WTS.ensure();
   },
   setFilter(t){ this.filter = t; this.render(); },
-  addLink(){
-    const name = document.getElementById('clName').value.trim();
-    const url = Campus.safeUrl(document.getElementById('clUrl').value);
-    if (!name) return UI.toast('写一下入口名称');
-    if (!url) return UI.toast('链接格式不对，要 http:// 或 https:// 开头');
-    Store.upsert('campus_links', { name, url });
-    document.getElementById('clName').value = '';
-    document.getElementById('clUrl').value = '';
-    this.render();
-  },
-  delLink(id){ Store.softDelete('campus_links', id); this.render(); },
   addItem(){
     const type = document.getElementById('cType').value;
     const title = document.getElementById('cTitle').value.trim();
