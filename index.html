@@ -470,6 +470,27 @@ body.dark .wts-open{background:rgba(120,200,130,.16);color:#9ad9a4}
 .star-btn:hover{background:rgba(120,120,120,.12)}
 .star-btn.off{color:rgba(128,128,128,.34)}
 .stars{color:#d9a441;letter-spacing:1px;font-size:13px;white-space:nowrap}
+/* 音乐：左列工具 + 右列整墙照片，桌面两列等高铺满，不留窟窿 */
+.music-top,.music-left{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.music-wall-card{display:flex;flex-direction:column;min-width:0}
+.music-wall-card .photo-wall{width:100%;flex:1 1 auto;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:max-content;gap:8px;align-content:start;overflow-y:auto;padding-right:2px}
+.music-wall-card .pw-tile{width:100%;aspect-ratio:1/1;border-radius:12px}
+@media (max-width:1099.98px){
+  .music-top,.music-left,.music-wall-card{width:100%;max-width:100%}
+  .music-top .card{width:100%;min-width:0}
+  .music-wall-card .photo-wall{max-height:300px}
+}
+@media (min-width:1100px){
+  .page.on > .music-top{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap);align-items:stretch}
+  /* 右墙高度只跟左列走，自己内部的照片多少不撑高整页 */
+  .music-wall-card{contain:size}
+  .music-wall-card .photo-wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .music-wall-card .pw-tile{border-radius:14px}
+}
+.kg-steps{margin:10px 0 0;padding-left:20px;font-size:13.5px;line-height:1.75}
+.kg-steps li{margin-bottom:4px}
+.kg-steps code{font-family:var(--mono);font-size:12.5px;background:rgba(128,128,128,.12);padding:1px 5px;border-radius:6px;word-break:break-all}
+.kg-steps .rc-btn{margin-left:4px;vertical-align:1px}
 .en-foot{margin-top:9px;padding-top:8px;border-top:1px dashed rgba(128,128,128,.22)}
 body.dark .rc-btn.on{color:#14220f}
 .rail .empty{padding:8px 0;text-align:left;line-height:1.7}
@@ -781,6 +802,8 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">音乐</div>
       <div class="page-sub">听歌记录 · 歌手关注 · 追新专辑</div>
 
+      <div class="music-top">
+       <div class="music-left">
       <div class="card">
         <h2>🎸 玩音乐 <span class="tag" style="margin-left:auto">练习打卡</span></h2>
         <div class="hero num" id="musicHero">0<span class="unit">分钟 · 本周练习</span></div>
@@ -823,9 +846,22 @@ body.dark .btn.danger{color:#fff}
         </div>
         <div id="artistList" style="margin-top:6px"></div>
       </div>
+       </div>
+
+       <div class="card music-wall-card" id="musicWallCard">
+        <h2>📸 照片墙 <span class="tag" id="musicWallCount" style="margin-left:auto">和首页共用</span></h2>
+        <div class="photo-wall" id="musicPhotoWall" aria-label="照片墙"></div>
+        <p class="hint" style="margin-top:10px;margin-bottom:0">点图放大。上传、裁剪、隐藏都在「设置 → 照片墙」，改完这里会跟着变。</p>
+       </div>
+      </div>
 
       <div class="card wide">
-        <h2>🎵 听歌记录 <span class="tag" id="mlCount" style="margin-left:auto"></span></h2>
+        <h2>🎵 听歌记录
+          <span style="margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="tag" id="mlCount"></span>
+            <button class="btn sm ghost" onclick="Kugou.open()">🎧 从酷狗同步</button>
+          </span>
+        </h2>
         <div class="row">
           <input type="text" id="mlSong" placeholder="歌名">
           <input type="text" id="mlArtist" placeholder="歌手（可空）">
@@ -840,7 +876,7 @@ body.dark .btn.danger{color:#fff}
         </div>
         <div class="chips" id="mlChips" style="margin-top:8px"></div>
         <div id="mlList"></div>
-        <p class="hint">听歌去：<a href="https://music.163.com/" target="_blank" rel="noopener">网易云音乐 ↗</a> · <a href="https://y.qq.com/" target="_blank" rel="noopener">QQ 音乐 ↗</a></p>
+        <p class="hint">听歌去：<a href="https://www.kugou.com/" target="_blank" rel="noopener">酷狗音乐 ↗</a> · <a href="https://music.163.com/" target="_blank" rel="noopener">网易云音乐 ↗</a> · <a href="https://y.qq.com/" target="_blank" rel="noopener">QQ 音乐 ↗</a></p>
       </div>
     </section>
     <!-- ==== 功能：音乐 END ==== -->
@@ -1162,6 +1198,26 @@ body.dark .btn.danger{color:#fff}
       <button class="btn" onclick="Rail.addClass()">添加课程</button>
     </div>
     <p class="hint">按星期几每周循环显示，右栏会自动标出今天的课和「下一节」。</p>
+  </div>
+</div>
+
+<div class="tt-m" id="kgModal" onclick="Kugou.bg(event)">
+  <div class="tt-panel" style="width:min(94vw,520px)">
+    <div class="rc-h"><span>🎧 酷狗听歌同步</span>
+      <span class="rc-act"><button class="pe-x" onclick="Kugou.close()" aria-label="关闭">✕</button></span>
+    </div>
+    <p class="hint" style="margin-top:0">把酷狗 PC 客户端的「最近播放」读进来。数据库只在你自己的浏览器里本地解密，账号、密码、原始文件都不会上传，只取歌名、歌手、最后播放日期和播放次数。</p>
+    <ol class="kg-steps">
+      <li>先在电脑上打开酷狗听歌（客户端会自动把最近播放记进本地库）。</li>
+      <li>在资源管理器地址栏粘贴 <code>%APPDATA%\KuGou8</code> 回车，找到 <code>KGMusicV3.db</code>。<button class="rc-btn" type="button" onclick="Kugou.copyPath()">复制路径</button></li>
+      <li>点下面的按钮选中它，等一两秒就行。重复同步只更新播放次数和日期，不会重复堆记录。</li>
+    </ol>
+    <div class="row" style="margin-top:12px;flex-wrap:wrap">
+      <button class="btn sm" type="button" onclick="document.getElementById('kgFile').click()">选择 KGMusicV3.db 同步</button>
+      <input type="file" id="kgFile" accept=".db" style="display:none" onchange="Kugou.pick(this)">
+      <button class="btn sm ghost" type="button" onclick="Kugou.close()">关闭</button>
+    </div>
+    <p class="hint" id="kgMsg" style="margin-bottom:0"></p>
   </div>
 </div>
 
@@ -1653,13 +1709,14 @@ const Photos = {
   },
 
   show(){
-    const boxes = document.querySelectorAll('.photo-wall .pw-tile');
+    const boxes = document.querySelectorAll('#photoWall .pw-tile');
     boxes.forEach((box, k) => {
       const i = this.tiles[k];
       if (i == null) return;
       box.dataset.idx = i;
       this.paint(box.querySelector('img'), i);
     });
+    this.showMusicWall();
     if (this.zoomIdx != null) {
       const ent = this.entries()[this.zoomIdx];
       if (!ent) { this.closeZoom(); return; }
@@ -1669,6 +1726,26 @@ const Photos = {
       const db = document.getElementById('zoomDel');
       if (db) db.style.display = '';
     }
+  },
+  /** 音乐页的整面照片墙：列出全部照片（和首页共用同一套照片与裁剪），改动时自动重建 */
+  showMusicWall(){
+    const wall = document.getElementById('musicPhotoWall');
+    if (!wall) return;
+    const ents = this.entries();
+    const sig = ents.map(e => e.key).join(',');
+    if (wall.dataset.sig !== sig || !wall.children.length) {
+      let h = '';
+      ents.forEach((e, i) => {
+        h += '<div class="pw-tile" data-idx="' + i + '" onclick="Photos.zoom(this.dataset.idx)" title="点击放大"><img alt="照片"></div>';
+      });
+      wall.innerHTML = h;
+      wall.dataset.sig = sig;
+    }
+    wall.querySelectorAll('.pw-tile').forEach(box => {
+      this.paint(box.querySelector('img'), Number(box.dataset.idx));
+    });
+    const cnt = document.getElementById('musicWallCount');
+    if (cnt) cnt.textContent = ents.length + ' 张 · 和首页共用';
   },
   shuffle(){
     const n = this.entries().length;
@@ -1689,7 +1766,7 @@ const Photos = {
     if (!avail.length) return;
     const k = Math.floor(Math.random() * 4);
     const next = avail[Math.floor(Math.random() * avail.length)];
-    const box = document.querySelectorAll('.photo-wall .pw-tile')[k];
+    const box = document.querySelectorAll('#photoWall .pw-tile')[k];
     this.tiles[k] = next;
     if (!box) return;
     box.classList.add('flip');
@@ -2581,6 +2658,7 @@ const Music = {
   logQ: '',
   logArtist: '',
   logArtistChips: [''],
+  logLimit: 60,
   newRating: 0,
   _migrateNotes(){
     try {
@@ -2668,12 +2746,23 @@ const Music = {
     }).join('') : '<div class="empty">还没有关注的歌手，把常听的歌手加进来</div>';
 
     // 听歌记录
-    const all = logs.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+    const all = logs.slice().sort((a, b) => {
+      const d = String(b.date || '').localeCompare(String(a.date || ''));
+      if (d) return d;
+      const t = (Number(b.lastAt) || 0) - (Number(a.lastAt) || 0);
+      if (t) return t;
+      return String(b.id || '').localeCompare(String(a.id || ''));
+    });
     const mCount = document.getElementById('mlCount');
     if (mCount) mCount.textContent = all.length ? all.length + ' 首' : '';
-    const names = [...new Set(all.map(x => String(x.artist || '').trim()).filter(Boolean))];
-    this.logArtistChips = [''].concat(names);
+    // 歌手筛选只放最常听的 12 位，酷狗同步几百首时不会铺满屏幕
+    const aCnt = {};
+    all.forEach(x => { const a = String(x.artist || '').trim(); if (a) aCnt[a] = (aCnt[a] || 0) + 1; });
+    let names = Object.keys(aCnt).sort((a, b) => (aCnt[b] - aCnt[a]) || a.localeCompare(b, 'zh')).slice(0, 12);
+    if (this.logArtist && aCnt[this.logArtist] && names.indexOf(this.logArtist) < 0) names.push(this.logArtist);
+    names.sort((a, b) => a.localeCompare(b, 'zh'));
     if (this.logArtist && names.indexOf(this.logArtist) < 0) this.logArtist = '';
+    this.logArtistChips = [''].concat(names);
     const chipsBox = document.getElementById('mlChips');
     if (chipsBox) {
       chipsBox.innerHTML = (names.length > 1 || this.logQ)
@@ -2687,20 +2776,26 @@ const Music = {
       if (!q) return true;
       return (String(x.song || '') + ' ' + String(x.artist || '') + ' ' + String(x.note || '')).toLowerCase().includes(q);
     });
+    const shown = list.slice(0, this.logLimit || 60);
     const lBox = document.getElementById('mlList');
-    if (lBox) lBox.innerHTML = list.length ? list.map(x =>
+    if (lBox) lBox.innerHTML = list.length ? shown.map(x =>
       '<div class="item"><div class="grow">' +
         '<div style="font-size:15px;line-height:1.5">' + Util.esc(x.song || '未命名') +
           (x.artist ? ' <span class="tag">' + Util.esc(x.artist) + '</span>' : '') + '</div>' +
         '<div style="font-size:12px;color:var(--text-dim);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
-          this._stars(x.rating) + '<span>' + Util.esc(x.date || '') + '</span></div>' +
+          this._stars(x.rating) +
+          (x.src === 'kugou' ? '<span class="tag">酷狗' + (Number(x.plays) > 0 ? ' · 听过 ' + Number(x.plays) + ' 次' : '') + '</span>' : '') +
+          '<span>' + Util.esc(x.date || '') + '</span></div>' +
         (x.note ? '<div style="font-size:13px;margin-top:5px;line-height:1.6">' + Util.esc(x.note) + '</div>' : '') +
       '</div>' +
       '<button class="del" onclick="Music.delLog(\'' + x.id + '\')" aria-label="删除">✕</button></div>'
-    ).join('') : '<div class="empty">' + ((this.logQ || this.logArtist) ? '没有匹配的记录' : '还没有记录，记一首最近在听的歌吧') + '</div>';
+    ).join('') + (list.length > shown.length
+      ? '<div style="text-align:center;margin-top:10px"><button class="btn sm ghost" onclick="Music.showMoreLogs()">再显示 60 首（还有 ' + (list.length - shown.length) + ' 首）</button></div>'
+      : '') : '<div class="empty">' + ((this.logQ || this.logArtist) ? '没有匹配的记录' : '还没有记录，记一首最近在听的歌吧') + '</div>';
 
     this.renderStars();
   },
+  showMoreLogs(){ this.logLimit = (this.logLimit || 60) + 60; this.render(); },
   addPractice(){
     const t = document.getElementById('musicWhat').value.trim();
     const mins = parseInt(document.getElementById('musicMins').value, 10) || 0;
@@ -2753,6 +2848,7 @@ const Music = {
     if (!a) return;
     this.logArtist = String(a.name || '').trim();
     this.logQ = '';
+    this.logLimit = 60;
     const s = document.getElementById('mlSearch');
     if (s) s.value = '';
     this.render();
@@ -2774,13 +2870,199 @@ const Music = {
     this.render();
   },
   delLog(id){ Store.softDelete('music_logs', id); this.render(); },
-  setQuery(v){ this.logQ = String(v || ''); this.render(); },
+  setQuery(v){ this.logQ = String(v || ''); this.logLimit = 60; this.render(); },
   setArtistFilter(i){
     this.logArtist = this.logArtistChips[i] || '';
+    this.logLimit = 60;
     this.render();
   }
 };
 /* ==== 功能：音乐 END ==== */
+
+
+/* ==== 功能：酷狗同步 START ==== */
+/* 读取本机酷狗 PC 客户端数据库 %APPDATA%\KuGou8\KGMusicV3.db：
+   UMC（MIT/Apache-2.0）本地解密加密 SQLite 副本 + sql.js（MIT）解析 RecentlyPlayedItem。
+   全部在浏览器里完成，原始数据库和账号信息不会离开本机。 */
+const Kugou = {
+  _sqlP: null,
+  _busy: false,
+  open(){
+    const m = document.getElementById('kgModal');
+    if (!m) return;
+    const info = Store.get('kg_last_sync');
+    const msg = document.getElementById('kgMsg');
+    if (msg) msg.textContent = info ? ('上次同步：' + (info.at || '') + '，共 ' + (info.count || 0) + ' 首。') : '';
+    m.classList.add('on');
+  },
+  close(){ const m = document.getElementById('kgModal'); if (m) m.classList.remove('on'); },
+  bg(e){ if (e.target && e.target.id === 'kgModal') this.close(); },
+  _msg(t){ const el = document.getElementById('kgMsg'); if (el) el.textContent = t; },
+  copyPath(){
+    const p = '%APPDATA%\\KuGou8';
+    const done = () => UI.toast('已复制：' + p + '（在资源管理器地址栏粘贴回车）');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(p).then(done, () => UI.toast('路径：' + p));
+        return;
+      }
+    } catch(e){}
+    UI.toast('路径：' + p);
+  },
+  _head(buf){ return String.fromCharCode.apply(null, buf.subarray(0, 15)); },
+  _loadSql(){
+    if (typeof window.initSqlJs === 'function') return Promise.resolve();
+    if (this._sqlP) return this._sqlP;
+    this._sqlP = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'kg/sql-wasm.js';
+      s.onload = () => resolve();
+      s.onerror = () => { this._sqlP = null; reject(new Error('SQLite 解析组件加载失败，检查网络后再试')); };
+      document.head.appendChild(s);
+    });
+    return this._sqlP;
+  },
+  /** FILETIME（100ns，1601 起）/ 毫秒 / 秒 → 毫秒时间戳 */
+  _toMs(raw){
+    let n = 0n;
+    try { n = BigInt(String(raw == null ? '0' : raw).replace(/[^0-9-]/g, '') || '0'); } catch(e){ return 0; }
+    if (n <= 0n) return 0;
+    if (n > 10000000000000000n) return Number(n / 10000n) - 11644473600000;
+    if (n > 100000000000n) return Number(n);
+    return Number(n) * 1000;
+  },
+  _artistOf(title, song, fallback){
+    if (title && song && title.slice(-(song.length + 3)) === ' - ' + song) {
+      return title.slice(0, title.length - song.length - 3).trim() || fallback;
+    }
+    const i = title.indexOf(' - ');
+    if (i > 0) return title.slice(0, i).trim();
+    return fallback || '';
+  },
+  _toRow(v){
+    const song0 = String(v[2] || '').trim();
+    const title = String(v[1] || '').trim();
+    const singer = String(v[3] || '').trim();
+    let song = song0, artist = this._artistOf(title, song0, singer);
+    if (!song && title) {
+      const i = title.indexOf(' - ');
+      if (i > 0) { artist = title.slice(0, i).trim(); song = title.slice(i + 3).trim(); }
+      else song = title;
+    }
+    const lastAt = this._toMs(v[4]);
+    return {
+      sid: String(v[0] || '').trim(),
+      song,
+      artist,
+      date: lastAt ? Util.dateOf(new Date(lastAt)) : '',
+      lastAt,
+      plays: Math.max(0, parseInt(v[5], 10) || 0)
+    };
+  },
+  /** 读 ArrayBuffer/Uint8Array（明文或酷狗加密 SQLite）→ 最近播放行 */
+  async parseBuffer(buf){
+    if (!(buf instanceof Uint8Array)) buf = new Uint8Array(buf);
+    if (this._head(buf) !== 'SQLite format 3') {
+      const umc = await import('./kg/umc/loader.js');
+      await umc.ready;
+      if (typeof umc.KuGou !== 'undefined' && umc.KuGou.decryptDatabase) umc.KuGou.decryptDatabase(buf);
+      if (this._head(buf) !== 'SQLite format 3') throw new Error('这个文件不是酷狗 PC 客户端的 KGMusicV3.db');
+    }
+    await this._loadSql();
+    const SQL = await window.initSqlJs({ locateFile: f => new URL('kg/' + f, document.baseURI).href });
+    const db = new SQL.Database(buf);
+    try {
+      let res;
+      try {
+        res = db.exec("SELECT CAST(SongID AS TEXT), TitleName, SongName, Singer, CAST(LastPlayTime AS TEXT), CAST(PlayCount AS TEXT) FROM RecentlyPlayedItem ORDER BY LastPlayTime DESC LIMIT 1000");
+      } catch(e) {
+        throw new Error('数据库里没有最近播放表，可能酷狗版本不兼容');
+      }
+      const vals = (res && res.length) ? res[0].values : [];
+      return { rows: vals.map(v => this._toRow(v)).filter(r => r.sid && r.song) };
+    } finally {
+      try { db.close(); } catch(e){}
+    }
+  },
+  _key(song, artist){ return (String(song || '').trim() + '|' + String(artist || '').trim()).toLowerCase().replace(/\s+/g, ' '); },
+  /** 合并进 music_logs：同一首（酷狗 SongID）只更新，不重复；手动记过的同歌也跳过 */
+  merge(rows){
+    const now = Date.now();
+    let raw = Store.get('music_logs', []);
+    if (!Array.isArray(raw)) raw = [];
+    const byId = new Map();
+    const manual = new Set();
+    raw.forEach((x, i) => {
+      if (!x || !x.id) return;
+      byId.set(x.id, i);
+      if (!x._d && x.src !== 'kugou') manual.add(this._key(x.song, x.artist));
+    });
+    let added = 0, updated = 0, skipped = 0;
+    (rows || []).forEach(r => {
+      if (!r || !r.sid || !r.song) { skipped++; return; }
+      const id = 'kg' + r.sid;
+      if (byId.has(id)) {
+        const i = byId.get(id), prev = raw[i];
+        if (!prev || prev._d) { skipped++; return; } // 用户删掉的，不再灌回来
+        if (prev.song === r.song && prev.artist === r.artist && prev.date === r.date && prev.plays === r.plays) { skipped++; return; }
+        raw[i] = Object.assign({}, prev, {
+          song: r.song, artist: r.artist, date: r.date, plays: r.plays, lastAt: r.lastAt,
+          src: 'kugou', _u: now
+        });
+        raw[i].rating = prev.rating || 0;
+        raw[i].note = prev.note || '';
+        updated++;
+      } else {
+        if (manual.has(this._key(r.song, r.artist))) { skipped++; return; }
+        byId.set(id, raw.length);
+        raw.push({
+          id, song: r.song, artist: r.artist, rating: 0, note: '',
+          date: r.date, plays: r.plays, lastAt: r.lastAt, src: 'kugou', _u: now
+        });
+        added++;
+      }
+    });
+    if (!Store.set('music_logs', raw)) throw new Error('本地存储空间不足，先在设置里导出备份并清理旧数据');
+    return { added, updated, skipped };
+  },
+  async ingestBuffer(buf){
+    const out = await this.parseBuffer(buf);
+    if (!out.rows.length) throw new Error('没找到最近播放记录，先在酷狗里听几首歌再同步');
+    const res = this.merge(out.rows);
+    const d = new Date();
+    Store.set('kg_last_sync', {
+      at: Util.dateOf(d) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'),
+      count: out.rows.length, added: res.added, updated: res.updated
+    });
+    if (typeof Music !== 'undefined' && Music) {
+      Music.logQ = ''; Music.logArtist = ''; Music.logLimit = 60;
+      const s = document.getElementById('mlSearch'); if (s) s.value = '';
+      Music.render();
+    }
+    return Object.assign({ total: out.rows.length }, res);
+  },
+  async pick(input){
+    const f = input && input.files && input.files[0];
+    if (input) input.value = '';
+    if (!f || this._busy) return;
+    if (f.size > 150 * 1024 * 1024) { this._msg('文件太大了，酷狗数据库一般十几 MB'); return; }
+    this._busy = true;
+    this._msg('正在本地读取并解密 ' + f.name + ' …');
+    try {
+      const buf = new Uint8Array(await f.arrayBuffer());
+      this._msg('正在解析最近播放记录…');
+      const r = await this.ingestBuffer(buf);
+      this._msg('同步完成：酷狗最近播放共 ' + r.total + ' 首，新增 ' + r.added + ' 首、更新 ' + r.updated + ' 首' + (r.skipped ? '、跳过 ' + r.skipped + ' 首' : '') + '。');
+      UI.toast('酷狗听歌记录已同步 ✅');
+    } catch(e) {
+      console.error(e);
+      this._msg('读取失败：' + (e && e.message ? e.message : e) + '。确认选的是 KuGou8 文件夹里的 KGMusicV3.db。');
+    } finally {
+      this._busy = false;
+    }
+  }
+};
+/* ==== 功能：酷狗同步 END ==== */
 
 
 /* ==== 功能：校内 START ==== */
