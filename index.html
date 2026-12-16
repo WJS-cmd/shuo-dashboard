@@ -470,25 +470,28 @@ body.dark .wts-open{background:rgba(120,200,130,.16);color:#9ad9a4}
 .star-btn:hover{background:rgba(120,120,120,.12)}
 .star-btn.off{color:rgba(128,128,128,.34)}
 .stars{color:#d9a441;letter-spacing:1px;font-size:13px;white-space:nowrap}
-/* 音乐：左列工具 + 右列整墙照片，桌面两列等高铺满，不留窟窿 */
-.music-top,.music-left{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
-.music-wall-card{display:flex;flex-direction:column;min-width:0}
-.music-wall-card .photo-wall{width:100%;flex:1 1 auto;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:max-content;gap:8px;align-content:start;overflow-y:auto;padding-right:2px}
+/* 音乐：左列工具 + 右列照片墙 & 歌手关注；照片墙按自己的照片数量自然撑高，不再强拉成整列 */
+.music-top,.music-left,.music-right{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.music-wall-card{min-width:0}
+.music-wall-card .photo-wall{width:100%;height:auto;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:max-content;gap:8px;align-content:start;overflow-y:auto}
 .music-wall-card .pw-tile{width:100%;aspect-ratio:1/1;border-radius:12px}
+.music-wall-card .photo-wall[data-view="many"]{max-height:480px;padding-right:2px}
+.music-wall-card .photo-wall[data-view="one"]{grid-template-columns:1fr}
+.music-wall-card .photo-wall[data-view="one"] .pw-tile{aspect-ratio:4/3;max-height:360px}
+.music-wall-card .photo-wall[data-view="three"] .pw-tile:first-child{grid-column:1 / -1;aspect-ratio:16/8}
 .music-wall-card .pw-tile .tile-del{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(20,26,18,.62);color:#fff;font-size:11px;line-height:22px;text-align:center;cursor:pointer;z-index:2;opacity:0;transition:opacity .15s var(--ease)}
 .music-wall-card .pw-tile:hover .tile-del{opacity:1}
 @media (hover:none){.music-wall-card .pw-tile .tile-del{opacity:1}}
-.mw-empty{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:200px;padding:24px 16px;border:1px dashed var(--line);border-radius:14px;color:var(--text-dim);text-align:center;font-size:var(--fs-meta);line-height:1.7}
+.mw-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:220px;padding:24px 16px;border:1px dashed var(--line);border-radius:14px;color:var(--text-dim);text-align:center;font-size:var(--fs-meta);line-height:1.7}
 @media (max-width:1099.98px){
-  .music-top,.music-left,.music-wall-card{width:100%;max-width:100%}
+  .music-top,.music-left,.music-right,.music-wall-card{width:100%;max-width:100%}
   .music-top .card{width:100%;min-width:0}
-  .music-wall-card .photo-wall{max-height:300px}
+  .music-wall-card .photo-wall[data-view="many"]{max-height:380px}
+  .music-wall-card .photo-wall[data-view="one"] .pw-tile{max-height:260px}
 }
 @media (min-width:1100px){
-  .page.on > .music-top{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap);align-items:stretch}
-  /* 右墙高度只跟左列走，自己内部的照片多少不撑高整页 */
-  .music-wall-card{contain:size}
-  .music-wall-card .photo-wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .page.on > .music-top{grid-column:1 / -1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--gap);align-items:start}
+  .music-wall-card .photo-wall{gap:10px}
   .music-wall-card .pw-tile{border-radius:14px}
 }
 .kg-steps{margin:10px 0 0;padding-left:20px;font-size:13.5px;line-height:1.75}
@@ -840,18 +843,9 @@ body.dark .btn.danger{color:#fff}
         <div id="albumList" style="margin-top:6px"></div>
         <p class="hint">发行日期要你自己查好填进来，工作台不联网抓取。</p>
       </div>
-
-      <div class="card">
-        <h2>❤️ 歌手关注 <span class="tag" id="artistCount" style="margin-left:auto"></span></h2>
-        <div class="row">
-          <input type="text" id="artistName" placeholder="歌手名">
-          <input type="text" id="artistNote" placeholder="备注，比如生日 / 出道日" onkeydown="if(event.key==='Enter')Music.addArtist()">
-          <button class="btn" onclick="Music.addArtist()">关注</button>
-        </div>
-        <div id="artistList" style="margin-top:6px"></div>
-      </div>
        </div>
 
+       <div class="music-right">
        <div class="card music-wall-card" id="musicWallCard">
         <h2>📸 照片墙
           <span class="tag" id="musicWallCount" style="margin-left:auto">音乐页专属</span>
@@ -864,7 +858,18 @@ body.dark .btn.danger{color:#fff}
         </div>
         <input type="file" id="musicPhotoUpload" accept="image/*" style="display:none" onchange="Photos.pickUpload(this, 'music')">
         <p class="hint" style="margin-top:10px;margin-bottom:0">音乐页专属，和首页照片各管各的。点「＋ 添加」上传自己的照片，点图可放大、重新裁剪或删除，格子右上角 ✕ 直接删。</p>
-      </div>
+       </div>
+
+       <div class="card">
+        <h2>❤️ 歌手关注 <span class="tag" id="artistCount" style="margin-left:auto"></span></h2>
+        <div class="row">
+          <input type="text" id="artistName" placeholder="歌手名">
+          <input type="text" id="artistNote" placeholder="备注，比如生日 / 出道日" onkeydown="if(event.key==='Enter')Music.addArtist()">
+          <button class="btn" onclick="Music.addArtist()">关注</button>
+        </div>
+        <div id="artistList" style="margin-top:6px"></div>
+       </div>
+       </div>
       </div>
 
       <div class="card wide">
@@ -1773,6 +1778,18 @@ const Photos = {
       this.paint(box.querySelector('img'), Number(box.dataset.idx), 'music');
     });
     const has = ents.length > 0;
+    const n = ents.length;
+    wall.dataset.view = n === 0 ? 'none' : n === 1 ? 'one' : n === 2 ? 'two' : n === 3 ? 'three' : n === 4 ? 'four' : 'many';
+    // 照片多（≥5）时限高、内部滚动：高度按整行算（最多 3 行），避免把最后一行切成半截
+    wall.style.maxHeight = '';
+    if (n >= 5 && wall.clientWidth > 0) {
+      const cs = getComputedStyle(wall);
+      const gap = parseFloat(cs.columnGap || cs.gap) || 10;
+      const pr = parseFloat(cs.paddingRight) || 0;
+      const tile = (wall.clientWidth - pr - gap) / 2;
+      const rows = 3;
+      if (tile > 40) wall.style.maxHeight = Math.round(rows * tile + (rows - 1) * gap) + 'px';
+    }
     wall.style.display = has ? '' : 'none';
     const em = document.getElementById('musicWallEmpty');
     if (em) em.style.display = has ? 'none' : '';
@@ -2159,6 +2176,7 @@ const Photos = {
   start(){
     this.shuffle();
     this.bindEditor();
+    window.addEventListener('resize', () => this.showMusicWall());
     // jsdom（自动化测试环境）里不挂定时器，否则测试进程退不出去；真实浏览器正常轮播
     if (/jsdom/i.test(navigator.userAgent)) return;
     this.timer = setInterval(() => this.rotate(), 4000);
@@ -2844,6 +2862,8 @@ const Music = {
       : '') : '<div class="empty">' + ((this.logQ || this.logArtist) ? '没有匹配的记录' : '还没有记录，记一首最近在听的歌吧') + '</div>';
 
     this.renderStars();
+    // 进入音乐页时页面才可见，重新算一次照片墙的限高（按整行）
+    if (typeof Photos !== 'undefined') Photos.showMusicWall();
   },
   showMoreLogs(){ this.logLimit = (this.logLimit || 60) + 60; this.render(); },
   addPractice(){
