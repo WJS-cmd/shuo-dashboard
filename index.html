@@ -176,9 +176,22 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
 .chip{font-size:13px;font-family:inherit;cursor:pointer;padding:8px 13px;min-height:38px;border-radius:20px;border:1px solid rgba(128,128,128,.25);background:transparent;color:var(--text)}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 
-/* ==== 追星小图：卡片角落 54px，点一下换一张 ==== */
+/* ==== 追星小图：首页单张轮播（自动切换 + 左右箭头 + 圆点），点图看大图 ==== */
 .today-card{display:flex;align-items:stretch;gap:14px}
 .today-main{flex:1;min-width:0}
+.photo-carousel{position:relative;width:224px;flex-shrink:0;border-radius:16px;overflow:hidden;background:var(--line);cursor:zoom-in;align-self:center}
+.pc-stage{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden}
+.pc-img{position:absolute;left:0;top:0;max-width:none;display:block;opacity:0;pointer-events:none;user-select:none;-webkit-user-drag:none;transition:opacity .5s var(--ease)}
+.pc-img.on{opacity:1}
+.pc-btn{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:none;background:rgba(20,26,18,.42);color:#fff;font-size:19px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0 0 2px;opacity:.8;transition:opacity .15s var(--ease),background .15s var(--ease),transform .12s var(--ease);z-index:3;font-family:inherit;-webkit-tap-highlight-color:transparent}
+.pc-btn:hover{opacity:1;background:rgba(20,26,18,.68)}
+.pc-btn:active{transform:translateY(-50%) scale(.9)}
+.pc-prev{left:8px}
+.pc-next{right:8px}
+.pc-dots{position:absolute;left:6px;right:6px;bottom:9px;display:flex;justify-content:center;align-items:center;gap:4px;z-index:3;pointer-events:none;flex-wrap:wrap}
+.pc-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.58);box-shadow:0 0 2px rgba(0,0,0,.45);cursor:pointer;pointer-events:auto;transition:width .2s var(--ease),background .2s var(--ease);flex-shrink:0}
+.pc-dot.on{width:13px;border-radius:3px;background:#fff}
+.pc-badge{position:absolute;right:9px;top:9px;z-index:3;font-size:11px;line-height:1;color:#fff;background:rgba(20,26,18,.45);padding:5px 8px;border-radius:20px;font-variant-numeric:tabular-nums;pointer-events:none}
 .photo-wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:5px;width:136px;flex-shrink:0}
 .pw-tile{position:relative;overflow:hidden;width:100%;aspect-ratio:1/1;border-radius:13px;display:block;cursor:zoom-in;background:var(--line);transition:opacity .2s var(--ease),transform .2s var(--ease)}
 .pw-tile img{position:absolute;left:0;top:0;max-width:none;display:block;pointer-events:none}
@@ -197,19 +210,19 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
 .zbtn:active{transform:scale(.96)}
 
 /* ==== 照片裁剪编辑器 ==== */
-.pe{position:fixed;inset:0;background:rgba(18,24,16,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:14px}
+.pe{position:fixed;inset:0;background:rgba(18,24,16,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:12px}
 .pe.on{display:flex}
-.pe-panel{width:min(94vw,460px);max-height:94vh;overflow:auto;background:var(--card);color:var(--text);border-radius:18px;padding:14px 14px 12px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+.pe-panel{width:min(96vw,760px);max-height:97vh;overflow:auto;background:var(--card);color:var(--text);border-radius:18px;padding:16px 18px 14px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
 .pe-head{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .pe-head b{font-size:16px}
 .pe-which{font-size:12px;color:var(--text-dim);margin-left:auto}
 .pe-x{font-family:inherit;width:34px;height:34px;border-radius:50%;border:none;background:rgba(128,128,128,.12);color:var(--text);font-size:16px;cursor:pointer;flex-shrink:0}
-.pe-stage{display:flex;justify-content:center;align-items:center;background:rgba(128,128,128,.08);border-radius:12px;overflow:hidden;min-height:120px}
+.pe-stage{display:flex;justify-content:center;align-items:center;background:rgba(128,128,128,.08);border-radius:12px;overflow:hidden;min-height:140px}
 .pe-stage canvas{display:block;touch-action:none;cursor:move}
-.pe-tools{display:flex;gap:12px;align-items:center;margin-top:12px}
+.pe-tools{display:flex;gap:14px;align-items:center;margin-top:12px}
 .pe-prevwrap{display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0}
 .pe-prevlabel{font-size:11px;color:var(--text-dim)}
-#pePreview{width:76px;height:76px;border-radius:12px;border:1px solid var(--line);display:block;background:var(--line)}
+#pePreview{width:92px;height:92px;border-radius:12px;border:1px solid var(--line);display:block;background:var(--line)}
 .pe-slide{flex:1;min-width:0}
 .pe-slide label{font-size:13px;color:var(--text-dim);display:block;margin-bottom:4px}
 .pe-slide input[type=range]{width:100%;accent-color:var(--accent)}
@@ -222,14 +235,17 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
 .pe-del{position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:rgba(20,26,18,.72);color:#fff;font-size:11px;line-height:20px;text-align:center;cursor:pointer;z-index:2}
 @media (min-width:640px){
   .today-card{gap:24px}
-  .photo-wall{width:180px;gap:6px}
+  .photo-carousel{width:248px}
   .pw-tile{border-radius:16px}
 }
-/* 手机：照片墙改成底部一行小图，避免卡片被撑出屏幕 */
+@media (min-width:1200px){
+  .photo-carousel{width:268px}
+}
+/* 手机：首页轮播放到卡片下方，限宽居中；照片墙保持自己的排布 */
 @media (max-width:639.98px){
   .page.on > *{min-width:0}
   .today-card{flex-direction:column;gap:12px}
-  .photo-wall{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr}
+  .photo-carousel{width:min(100%,240px);margin:0 auto}
 }
 
 /* ==== 进度条 / 统计网格 ==== */
@@ -621,11 +637,15 @@ body.dark .btn.danger{color:#fff}
             <div class="tstat"><b id="tsRev">0</b><small>待复习</small></div>
           </div>
         </div>
-        <div class="photo-wall" id="photoWall" aria-label="照片墙">
-          <div class="pw-tile" data-idx="" onclick="Photos.zoom(this.dataset.idx)"><img alt="照片"></div>
-          <div class="pw-tile" data-idx="" onclick="Photos.zoom(this.dataset.idx)"><img alt="照片"></div>
-          <div class="pw-tile" data-idx="" onclick="Photos.zoom(this.dataset.idx)"><img alt="照片"></div>
-          <div class="pw-tile" data-idx="" onclick="Photos.zoom(this.dataset.idx)"><img alt="照片"></div>
+        <div class="photo-carousel" id="photoCarousel" aria-label="照片轮播">
+          <div class="pc-stage" id="pcStage" onclick="Photos.zoomCurrent()" title="点击看大图 / 裁剪">
+            <img class="pc-img" id="pcImgA" alt="照片">
+            <img class="pc-img" id="pcImgB" alt="照片">
+          </div>
+          <button class="pc-btn pc-prev" type="button" onclick="Photos.prev()" aria-label="上一张">‹</button>
+          <button class="pc-btn pc-next" type="button" onclick="Photos.next()" aria-label="下一张">›</button>
+          <span class="pc-badge" id="pcBadge"></span>
+          <div class="pc-dots" id="pcDots"></div>
         </div>
       </div>
 
@@ -1265,8 +1285,8 @@ body.dark .btn.danger{color:#fff}
       </div>
       <div class="pe-slide">
         <label for="peSize">裁剪大小</label>
-        <input type="range" id="peSize" min="15" max="100" value="80">
-        <p class="hint" style="margin:4px 0 0">按住方框拖动位置；拖右下角圆点或滑杆调大小。点空白处可把方框挪过去。</p>
+        <input type="range" id="peSize" min="8" max="100" value="80">
+        <p class="hint" style="margin:4px 0 0">按住方框拖动位置；拖右下角圆点或滑杆调大小（可缩小到 8%）。点空白处可把方框挪过去。</p>
       </div>
     </div>
     <div class="pe-actions">
@@ -1628,7 +1648,8 @@ const AI = {
 
 
 /* ═══════════════════════════════════════════════════════════
-   Photos · 照片墙（内置 14 张 + 自己上传的；四宫格同屏，每 4 秒随机换 1 格，点任意一格看大图）
+   Photos · 照片墙（内置 14 张 + 自己上传的；首页单张轮播，每 4 秒自动切下一张，
+   左右箭头 / 圆点可手动切换，点图看大图或裁剪）
    裁剪：点大图 →「重新裁剪」→ 拖方框选范围 → 保存。
    内置照片的裁剪只存 3 个数（会同步）；上传的照片裁成 420px 小方图存进同步数据里。
    ═══════════════════════════════════════════════════════════ */
@@ -1654,8 +1675,10 @@ const Photos = {
   MAX_CUSTOM: 8,
   MAX_MUSIC: 12,
   SCALE: 420,
-  tiles: [],
+  idx: 0,
   timer: null,
+  _pc: 0,
+  _pcTimer: null,
   _cm: {},
   _ent: {},
   _ed: null,
@@ -1741,13 +1764,7 @@ const Photos = {
   },
 
   show(){
-    const boxes = document.querySelectorAll('#photoWall .pw-tile');
-    boxes.forEach((box, k) => {
-      const i = this.tiles[k];
-      if (i == null) return;
-      box.dataset.idx = i;
-      this.paint(box.querySelector('img'), i);
-    });
+    this.renderCarousel(false);
     this.showMusicWall();
     if (this.zoomIdx != null) {
       const ent = this.entries(this.zoomScope)[this.zoomIdx];
@@ -1759,6 +1776,64 @@ const Photos = {
       if (db) db.style.display = '';
     }
   },
+
+  /** 首页单张轮播：两层 img 交替淡入淡出；圆点 / 角标跟着照片池更新 */
+  renderCarousel(animate){
+    const wrap = document.getElementById('photoCarousel');
+    if (!wrap) return;
+    const ents = this.entries();
+    const n = ents.length;
+    const stage = document.getElementById('pcStage');
+    if (!n) { if (stage) stage.style.display = 'none'; return; }
+    if (stage) stage.style.display = '';
+    if (!(this.idx >= 0 && this.idx < n)) this.idx = 0;
+    const cur = this.idx;
+    const imgs = [document.getElementById('pcImgA'), document.getElementById('pcImgB')].filter(Boolean);
+    if (!imgs.length) return;
+    const sig = ents.map(e => e.key).join(',');
+    if (wrap.dataset.sig !== sig) {
+      wrap.dataset.sig = sig;
+      const dots = document.getElementById('pcDots');
+      if (dots) {
+        let h = '';
+        for (let j = 0; j < n; j++) h += '<i class="pc-dot" data-i="' + j + '" onclick="Photos.go(' + j + ')" title="第 ' + (j + 1) + ' 张"></i>';
+        dots.innerHTML = h;
+      }
+    }
+    const dots = document.getElementById('pcDots');
+    if (dots) dots.querySelectorAll('.pc-dot').forEach(d => d.classList.toggle('on', Number(d.dataset.i) === cur));
+    const badge = document.getElementById('pcBadge');
+    if (badge) badge.textContent = (cur + 1) + ' / ' + n;
+    if (this._pcTimer) { clearTimeout(this._pcTimer); this._pcTimer = null; }
+    if (!animate || n === 1 || imgs.length < 2) {
+      imgs[0].style.transition = 'none';
+      imgs[0].classList.remove('on');
+      this.paint(imgs[0], cur);
+      imgs[0].classList.add('on');
+      imgs[0].style.zIndex = '';
+      void imgs[0].offsetWidth;
+      imgs[0].style.transition = '';
+      if (imgs[1]) { imgs[1].classList.remove('on'); imgs[1].style.zIndex = ''; }
+      this._pc = 0;
+      return;
+    }
+    const to = 1 - this._pc;
+    const incoming = imgs[to], outgoing = imgs[this._pc];
+    this.paint(incoming, cur);
+    incoming.style.zIndex = '2';
+    outgoing.style.zIndex = '1';
+    incoming.classList.remove('on');
+    void incoming.offsetWidth; // 重排后再加 on，保证淡入动画触发
+    incoming.classList.add('on');
+    this._pc = to;
+    this._pcTimer = setTimeout(() => {
+      this._pcTimer = null;
+      outgoing.classList.remove('on');
+      outgoing.style.zIndex = '';
+      incoming.style.zIndex = '';
+    }, 520);
+  },
+  zoomCurrent(){ this.zoom(this.idx, 'home'); },
   /** 音乐页的整面照片墙：只用音乐页自己的照片（music_photos），不和首页共用 */
   showMusicWall(){
     const wall = document.getElementById('musicPhotoWall');
@@ -1798,32 +1873,35 @@ const Photos = {
   },
   shuffle(){
     const n = this.entries().length;
-    const pool = [];
-    for (let i = 0; i < n; i++) pool.push(i);
-    for (let i = pool.length - 1; i > 0; i--){
-      const j = Math.floor(Math.random() * (i + 1));
-      const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
-    }
-    this.tiles = pool.slice(0, Math.min(4, n));
-    this.show();
+    this.idx = n ? Math.floor(Math.random() * n) : 0;
+    this.renderCarousel(false);
   },
   rotate(){
     const n = this.entries().length;
-    const cur = new Set(this.tiles);
-    const avail = [];
-    for (let i = 0; i < n; i++) if (!cur.has(i)) avail.push(i);
-    if (!avail.length) return;
-    const k = Math.floor(Math.random() * 4);
-    const next = avail[Math.floor(Math.random() * avail.length)];
-    const box = document.querySelectorAll('#photoWall .pw-tile')[k];
-    this.tiles[k] = next;
-    if (!box) return;
-    box.classList.add('flip');
-    setTimeout(() => {
-      box.dataset.idx = next;
-      this.paint(box.querySelector('img'), next);
-      box.classList.remove('flip');
-    }, 180);
+    if (n <= 1) return;
+    this.idx = (this.idx + 1) % n;
+    this.renderCarousel(true);
+  },
+  go(i){
+    const n = this.entries().length;
+    i = Number(i);
+    if (!n || !(i >= 0 && i < n) || i === this.idx) return;
+    this.idx = i;
+    this.renderCarousel(true);
+    this.restartTimer();
+  },
+  next(){ this.rotate(); this.restartTimer(); },
+  prev(){
+    const n = this.entries().length;
+    if (n <= 1) return;
+    this.idx = (this.idx - 1 + n) % n;
+    this.renderCarousel(true);
+    this.restartTimer();
+  },
+  restartTimer(){
+    if (!this.timer) return;
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.rotate(), 4000);
   },
   zoom(i, scope){
     i = Number(i);
@@ -1839,15 +1917,14 @@ const Photos = {
     document.getElementById('photoZoom').classList.remove('on');
     this.zoomIdx = null;
   },
-  next(){ this.rotate(); },
 
-  /** 同步拉到新数据后刷新画面（不动格子排布；照片被删了就重排） */
+  /** 同步拉到新数据后刷新画面（当前张还在就保持不动；照片被删了就回到第一张） */
   reload(){
     this._cm = {};
     this._ent = {};
     const n = this.entries().length;
-    if (!this.tiles.length || this.tiles.some(i => i >= n)) this.shuffle();
-    else this.show();
+    if (this.idx >= n || this.idx < 0) this.idx = 0;
+    this.show();
     if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
   },
 
@@ -1926,7 +2003,8 @@ const Photos = {
     const ed = this._ed; if (!ed || !ed.img) return;
     const stage = document.getElementById('peStage');
     const W = stage.clientWidth || 320;
-    const maxH = Math.min(Math.round(window.innerHeight * 0.5), 460);
+    // 裁剪画布尽量铺满面板：高度上限从 50vh/460 放宽到 68vh/640，宽面板下图片显示更大、好选范围
+    const maxH = Math.min(Math.round(window.innerHeight * 0.68), 640);
     const iw = ed.img.naturalWidth, ih = ed.img.naturalHeight;
     const k = Math.min(W / iw, maxH / ih);
     ed.k = k;
@@ -1966,7 +2044,7 @@ const Photos = {
     ctx.strokeRect(rx + 1, ry + 1, rs - 2, rs - 2);
     // 右下角缩放手柄
     const hx = rx + rs, hy = ry + rs;
-    ctx.beginPath(); ctx.arc(hx, hy, 12, 0, Math.PI * 2);
+    ctx.beginPath(); ctx.arc(hx, hy, 13, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = '#4a6741'; ctx.stroke();
     ctx.beginPath(); ctx.moveTo(hx - 5, hy - 5); ctx.lineTo(hx + 4, hy + 4); ctx.stroke();
@@ -1984,7 +2062,7 @@ const Photos = {
     const ed = this._ed; if (!ed || !ed.img) return;
     const iw = ed.img.naturalWidth, ih = ed.img.naturalHeight;
     const minSide = Math.min(iw, ih);
-    ed.cs = Math.max(minSide * 0.15, Math.min(minSide, ed.cs));
+    ed.cs = Math.max(minSide * 0.08, Math.min(minSide, ed.cs));
     ed.cx = Math.max(0, Math.min(iw - ed.cs, ed.cx));
     ed.cy = Math.max(0, Math.min(ih - ed.cs, ed.cy));
   },
@@ -2097,10 +2175,7 @@ const Photos = {
     this._ent[s] = null;
     this._cm[s] = null;
     this.closeEditor();
-    if (!isMusic) {
-      const n = this.entries().length;
-      if (this.tiles.length) this.tiles[0] = n - 1; else this.shuffle();
-    }
+    if (!isMusic) this.idx = Math.max(0, this.entries().length - 1);
     this.show();
     if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
     UI.toast((isMusic ? '已加进音乐页照片墙 ✅' : '已加进照片墙 ✅') + (Sync && Sync.on() ? ' 会自动同步到另一台设备' : ''));
@@ -2180,6 +2255,14 @@ const Photos = {
     // jsdom（自动化测试环境）里不挂定时器，否则测试进程退不出去；真实浏览器正常轮播
     if (/jsdom/i.test(navigator.userAgent)) return;
     this.timer = setInterval(() => this.rotate(), 4000);
+    // 鼠标停在轮播上时暂停自动切换，移开再继续
+    const wrap = document.getElementById('photoCarousel');
+    if (wrap) {
+      wrap.addEventListener('mouseenter', () => { clearInterval(this.timer); this.timer = null; });
+      wrap.addEventListener('mouseleave', () => {
+        if (!this.timer) this.timer = setInterval(() => this.rotate(), 4000);
+      });
+    }
   }
 };
 function nextPhoto(){ Photos.next(); }
