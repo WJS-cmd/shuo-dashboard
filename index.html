@@ -475,6 +475,10 @@ body.dark .wts-open{background:rgba(120,200,130,.16);color:#9ad9a4}
 .music-wall-card{display:flex;flex-direction:column;min-width:0}
 .music-wall-card .photo-wall{width:100%;flex:1 1 auto;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:max-content;gap:8px;align-content:start;overflow-y:auto;padding-right:2px}
 .music-wall-card .pw-tile{width:100%;aspect-ratio:1/1;border-radius:12px}
+.music-wall-card .pw-tile .tile-del{position:absolute;right:4px;top:4px;width:22px;height:22px;border-radius:50%;background:rgba(20,26,18,.62);color:#fff;font-size:11px;line-height:22px;text-align:center;cursor:pointer;z-index:2;opacity:0;transition:opacity .15s var(--ease)}
+.music-wall-card .pw-tile:hover .tile-del{opacity:1}
+@media (hover:none){.music-wall-card .pw-tile .tile-del{opacity:1}}
+.mw-empty{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:200px;padding:24px 16px;border:1px dashed var(--line);border-radius:14px;color:var(--text-dim);text-align:center;font-size:var(--fs-meta);line-height:1.7}
 @media (max-width:1099.98px){
   .music-top,.music-left,.music-wall-card{width:100%;max-width:100%}
   .music-top .card{width:100%;min-width:0}
@@ -849,10 +853,18 @@ body.dark .btn.danger{color:#fff}
        </div>
 
        <div class="card music-wall-card" id="musicWallCard">
-        <h2>📸 照片墙 <span class="tag" id="musicWallCount" style="margin-left:auto">和首页共用</span></h2>
-        <div class="photo-wall" id="musicPhotoWall" aria-label="照片墙"></div>
-        <p class="hint" style="margin-top:10px;margin-bottom:0">点图放大。上传、裁剪、隐藏都在「设置 → 照片墙」，改完这里会跟着变。</p>
-       </div>
+        <h2>📸 照片墙
+          <span class="tag" id="musicWallCount" style="margin-left:auto">音乐页专属</span>
+          <button class="btn sm" onclick="document.getElementById('musicPhotoUpload').click()">＋ 添加</button>
+        </h2>
+        <div class="photo-wall" id="musicPhotoWall" aria-label="音乐页照片墙"></div>
+        <div class="mw-empty" id="musicWallEmpty">
+          <div>这里是你自己的照片墙，和首页那面不共用<br>还没放照片，挑几张喜欢的传上来吧</div>
+          <button class="btn" onclick="document.getElementById('musicPhotoUpload').click()">＋ 添加照片</button>
+        </div>
+        <input type="file" id="musicPhotoUpload" accept="image/*" style="display:none" onchange="Photos.pickUpload(this, 'music')">
+        <p class="hint" style="margin-top:10px;margin-bottom:0">音乐页专属，和首页照片各管各的。点「＋ 添加」上传自己的照片，点图可放大、重新裁剪或删除，格子右上角 ✕ 直接删。</p>
+      </div>
       </div>
 
       <div class="card wide">
@@ -1014,8 +1026,8 @@ body.dark .btn.danger{color:#fff}
       <div class="card wide">
         <h2>🖼️ 照片墙 <span class="hint" style="margin:0 0 0 auto;font-size:var(--fs-meta)">点一张自己裁剪</span></h2>
         <p class="hint" style="margin-top:0;margin-bottom:10px">
-          点一张 → 拖动方框选范围 → 保存。点缩略图右上角 ✕ 可以删除自己传的照片，或隐藏内置照片（随时可恢复）。<br>
-          裁剪范围会跟着数据同步到两台设备，随时能恢复默认。
+          这里是首页照片墙。点一张 → 拖动方框选范围 → 保存。点缩略图右上角 ✕ 可以删除自己传的照片，或隐藏内置照片（随时可恢复）。<br>
+          裁剪范围会跟着数据同步到两台设备，随时能恢复默认。音乐页的照片墙是单独一套，在音乐页里添加和管理，两边互不影响。
         </p>
         <div class="pe-grid" id="photoAdminGrid"></div>
         <div class="row" style="margin-top:12px">
@@ -1635,15 +1647,18 @@ const Photos = {
     {x:0.28437, y:0.13437, s:0.45}     // 14
   ],
   MAX_CUSTOM: 8,
+  MAX_MUSIC: 12,
   SCALE: 420,
   tiles: [],
   timer: null,
-  _cm: null,
-  _ent: null,
+  _cm: {},
+  _ent: {},
   _ed: null,
   zoomIdx: null,
+  zoomScope: 'home',
 
   orig(i){ return 'photos/orig/photo' + (i + 1) + '.jpg'; },
+  _sc(scope){ return scope === 'music' ? 'music' : 'home'; },
 
   hiddenSet(){
     const s = new Set();
@@ -1652,43 +1667,55 @@ const Photos = {
   },
   hiddenCount(){ return Store.list('photo_hidden').length; },
 
-  /** 全部照片：内置 14 张在前（可隐藏），自己上传的接在后面 */
-  entries(){
-    if (this._ent) return this._ent;
-    const hid = this.hiddenSet();
-    const arr = this.list.map((src, i) => ({
-      kind: 'builtin', num: i + 1, key: 'p' + (i + 1),
-      finalSrc: src, origSrc: this.orig(i), def: this.defs[i]
-    })).filter(e => !hid.has(e.key));
-    Store.list('photo_custom').forEach(it => {
-      if (it && it.id && it.data) arr.push({
+  /** scope='home'：内置 14 张（可隐藏）+ 首页上传的；scope='music'：音乐页专属，只有自己传的 */
+  entries(scope){
+    const s = this._sc(scope);
+    if (this._ent[s]) return this._ent[s];
+    let arr;
+    if (s === 'music') {
+      arr = Store.list('music_photos').filter(it => it && it.id && it.data).map(it => ({
         kind: 'custom', id: it.id, key: it.id,
         finalSrc: it.data, origSrc: it.data, def: null
+      }));
+    } else {
+      const hid = this.hiddenSet();
+      arr = this.list.map((src, i) => ({
+        kind: 'builtin', num: i + 1, key: 'p' + (i + 1),
+        finalSrc: src, origSrc: this.orig(i), def: this.defs[i]
+      })).filter(e => !hid.has(e.key));
+      Store.list('photo_custom').forEach(it => {
+        if (it && it.id && it.data) arr.push({
+          kind: 'custom', id: it.id, key: it.id,
+          finalSrc: it.data, origSrc: it.data, def: null
+        });
       });
-    });
-    return (this._ent = arr);
+    }
+    return (this._ent[s] = arr);
   },
-  customCount(){ return this.entries().filter(e => e.kind === 'custom').length; },
+  customCount(scope){ return this.entries(scope).filter(e => e.kind === 'custom').length; },
+  maxCustom(scope){ return this._sc(scope) === 'music' ? this.MAX_MUSIC : this.MAX_CUSTOM; },
 
   /** 用户自定义裁剪表：{ key: {x,y,s} }；带 def 标记的视为「恢复默认」 */
-  crops(){
-    if (this._cm) return this._cm;
+  crops(scope){
+    const s = this._sc(scope);
+    if (this._cm[s]) return this._cm[s];
     const m = {};
-    Store.list('photo_crop').forEach(it => {
+    Store.list(s === 'music' ? 'music_photo_crop' : 'photo_crop').forEach(it => {
       if (!it || !it.id || it.def) return;
       if (!(it.s > 0.05) || it.s > 1.001 || it.x < -0.001 || it.y < -0.001) return;
       m[it.id] = { x: Math.max(0, it.x), y: Math.max(0, it.y), s: Math.min(1, it.s) };
     });
-    return (this._cm = m);
+    return (this._cm[s] = m);
   },
-  cropOf(key){ return this.crops()[key] || null; },
+  cropOf(key, scope){ return this.crops(scope)[key] || null; },
 
   /** 把第 i 张按裁剪范围画进 img */
-  paint(img, i){
+  paint(img, i, scope){
     if (!img) return;
-    const ent = this.entries()[i];
+    const s = this._sc(scope);
+    const ent = this.entries(s)[i];
     if (!ent) return;
-    const c = this.cropOf(ent.key);
+    const c = this.cropOf(ent.key, s);
     if (c && ent.origSrc) {
       img.src = ent.origSrc;
       img.style.width = (100 / c.s) + '%';
@@ -1718,34 +1745,39 @@ const Photos = {
     });
     this.showMusicWall();
     if (this.zoomIdx != null) {
-      const ent = this.entries()[this.zoomIdx];
+      const ent = this.entries(this.zoomScope)[this.zoomIdx];
       if (!ent) { this.closeZoom(); return; }
-      this.paint(document.getElementById('photoZoomImg'), this.zoomIdx);
+      this.paint(document.getElementById('photoZoomImg'), this.zoomIdx, this.zoomScope);
       const rb = document.getElementById('zoomReset');
-      if (rb) rb.style.display = this.cropOf(ent.key) ? '' : 'none';
+      if (rb) rb.style.display = this.cropOf(ent.key, this.zoomScope) ? '' : 'none';
       const db = document.getElementById('zoomDel');
       if (db) db.style.display = '';
     }
   },
-  /** 音乐页的整面照片墙：列出全部照片（和首页共用同一套照片与裁剪），改动时自动重建 */
+  /** 音乐页的整面照片墙：只用音乐页自己的照片（music_photos），不和首页共用 */
   showMusicWall(){
     const wall = document.getElementById('musicPhotoWall');
     if (!wall) return;
-    const ents = this.entries();
+    const ents = this.entries('music');
     const sig = ents.map(e => e.key).join(',');
-    if (wall.dataset.sig !== sig || !wall.children.length) {
+    if (wall.dataset.sig !== sig || wall.children.length !== ents.length) {
       let h = '';
       ents.forEach((e, i) => {
-        h += '<div class="pw-tile" data-idx="' + i + '" onclick="Photos.zoom(this.dataset.idx)" title="点击放大"><img alt="照片"></div>';
+        h += '<div class="pw-tile" data-idx="' + i + '" onclick="Photos.zoom(this.dataset.idx,\'music\')" title="点击放大"><img alt="照片">' +
+               '<span class="tile-del" title="删除这张" onclick="Photos.delMusicTile(event,\'' + e.id + '\')">✕</span></div>';
       });
       wall.innerHTML = h;
       wall.dataset.sig = sig;
     }
     wall.querySelectorAll('.pw-tile').forEach(box => {
-      this.paint(box.querySelector('img'), Number(box.dataset.idx));
+      this.paint(box.querySelector('img'), Number(box.dataset.idx), 'music');
     });
+    const has = ents.length > 0;
+    wall.style.display = has ? '' : 'none';
+    const em = document.getElementById('musicWallEmpty');
+    if (em) em.style.display = has ? 'none' : '';
     const cnt = document.getElementById('musicWallCount');
-    if (cnt) cnt.textContent = ents.length + ' 张 · 和首页共用';
+    if (cnt) cnt.textContent = has ? (ents.length + ' 张 · 音乐页专属') : '音乐页专属';
   },
   shuffle(){
     const n = this.entries().length;
@@ -1776,9 +1808,11 @@ const Photos = {
       box.classList.remove('flip');
     }, 180);
   },
-  zoom(i){
+  zoom(i, scope){
     i = Number(i);
-    if (!this.entries()[i]) return;
+    const s = this._sc(scope);
+    if (!this.entries(s)[i]) return;
+    this.zoomScope = s;
     this.zoomIdx = i;
     this.show();
     document.getElementById('photoZoom').classList.add('on');
@@ -1792,8 +1826,8 @@ const Photos = {
 
   /** 同步拉到新数据后刷新画面（不动格子排布；照片被删了就重排） */
   reload(){
-    this._cm = null;
-    this._ent = null;
+    this._cm = {};
+    this._ent = {};
     const n = this.entries().length;
     if (!this.tiles.length || this.tiles.some(i => i >= n)) this.shuffle();
     else this.show();
@@ -1801,43 +1835,48 @@ const Photos = {
   },
 
   /* ── 上传新照片 ── */
-  pickUpload(input){
+  pickUpload(input, scope){
+    const s = this._sc(scope);
+    const isMusic = s === 'music';
     const f = input && input.files && input.files[0];
     if (input) input.value = '';
     if (!f) return;
     if (!/^image\//.test(f.type || '')) return UI.toast('选一张图片文件（jpg / png / webp 都行）');
     if (f.size > 20 * 1024 * 1024) return UI.toast('这张图太大了（超过 20MB），换一张小一点的');
-    if (this.customCount() >= this.MAX_CUSTOM) return UI.toast('最多再传 ' + this.MAX_CUSTOM + ' 张，先到设置里删掉旧的');
+    if (this.customCount(s) >= this.maxCustom(s)) return UI.toast(isMusic
+      ? '音乐页照片最多 ' + this.MAX_MUSIC + ' 张，先删掉几张旧的'
+      : '最多再传 ' + this.MAX_CUSTOM + ' 张，先到设置里删掉旧的');
     const r = new FileReader();
-    r.onload = e => this.openEditor(-1, String(e.target.result || ''));
+    r.onload = e => this.openEditor(-1, String(e.target.result || ''), s);
     r.onerror = () => UI.toast('读取图片失败，再试一次');
     r.readAsDataURL(f);
   },
 
   /* ── 裁剪编辑器 ── */
-  openEditor(i, uploadSrc){
+  openEditor(i, uploadSrc, scope){
     const fromUpload = typeof uploadSrc === 'string';
+    const s = this._sc(scope);
     let ent = null;
     if (!fromUpload) {
       i = Number(i);
-      ent = this.entries()[i];
+      ent = this.entries(s)[i];
       if (!ent) return;
     }
     this.closeZoom();
     const which = document.getElementById('peWhich');
     which.textContent = fromUpload
-      ? '新照片 · 裁好后加进照片墙'
-      : '第 ' + (i + 1) + ' 张 / 共 ' + this.entries().length + ' 张';
+      ? (s === 'music' ? '新照片 · 裁好后加进音乐页照片墙' : '新照片 · 裁好后加进照片墙')
+      : '第 ' + (i + 1) + ' 张 / 共 ' + this.entries(s).length + ' 张';
     const resetBtn = document.querySelector('#photoEditor .pe-actions .btn.ghost');
     if (resetBtn) resetBtn.style.visibility = fromUpload ? 'hidden' : 'visible';
     document.getElementById('photoEditor').classList.add('on');
-    const ed = this._ed = { idx: i, key: ent ? ent.key : null, def: ent ? ent.def : null, upload: fromUpload,
+    const ed = this._ed = { idx: i, scope: s, key: ent ? ent.key : null, def: ent ? ent.def : null, upload: fromUpload,
       img: null, cx: 0, cy: 0, cs: 0, dw: 0, dh: 0, k: 1, drag: null, ctx: null };
     const img = new Image();
     img.onload = () => {
       if (this._ed !== ed) return;
       const iw = img.naturalWidth, ih = img.naturalHeight;
-      const d = ed.key ? (this.cropOf(ed.key) || ed.def) : null;
+      const d = ed.key ? (this.cropOf(ed.key, s) || ed.def) : null;
       ed.img = img;
       if (d) {
         const side = Math.min(d.s * iw, iw, ih);
@@ -2004,22 +2043,27 @@ const Photos = {
   saveCrop(){
     const ed = this._ed; if (!ed || !ed.img) return;
     if (ed.upload) return this._saveUpload(ed);
+    const s = ed.scope === 'music' ? 'music' : 'home';
     const iw = ed.img.naturalWidth;
-    Store.upsert('photo_crop', {
+    Store.upsert(s === 'music' ? 'music_photo_crop' : 'photo_crop', {
       id: ed.key,
       x: +(ed.cx / iw).toFixed(5),
       y: +(ed.cy / iw).toFixed(5),
       s: +(ed.cs / iw).toFixed(5)
     });
-    this._cm = null;
+    this._cm[s] = null;
     this.closeEditor();
     this.show();
     if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
     UI.toast(Sync && Sync.on() ? '已保存 ✅ 会自动同步到另一台设备' : '已保存 ✅');
   },
   _saveUpload(ed){
-    if (this.customCount() >= this.MAX_CUSTOM) {
-      UI.toast('最多再传 ' + this.MAX_CUSTOM + ' 张，先到设置里删掉旧的');
+    const s = ed.scope === 'music' ? 'music' : 'home';
+    const isMusic = s === 'music';
+    if (this.customCount(s) >= this.maxCustom(s)) {
+      UI.toast(isMusic
+        ? '音乐页照片最多 ' + this.MAX_MUSIC + ' 张，先删掉几张旧的'
+        : '最多再传 ' + this.MAX_CUSTOM + ' 张，先到设置里删掉旧的');
       return;
     }
     const cv = document.createElement('canvas');
@@ -2032,21 +2076,24 @@ const Photos = {
     const cur = JSON.stringify(Store.dump()).length;
     if (cur + data.length > 600 * 1024) data = cv.toDataURL('image/jpeg', 0.66);
     if (cur + data.length > 620 * 1024) { UI.toast('照片已经够多了，再传就超同步上限，先删几张'); return; }
-    Store.upsert('photo_custom', { id: Util.uid(), data: data });
-    this._ent = null;
-    this._cm = null;
+    Store.upsert(isMusic ? 'music_photos' : 'photo_custom', { id: Util.uid(), data: data });
+    this._ent[s] = null;
+    this._cm[s] = null;
     this.closeEditor();
-    const n = this.entries().length;
-    if (this.tiles.length) this.tiles[0] = n - 1; else this.shuffle();
+    if (!isMusic) {
+      const n = this.entries().length;
+      if (this.tiles.length) this.tiles[0] = n - 1; else this.shuffle();
+    }
     this.show();
     if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
-    UI.toast('已加进照片墙 ✅' + (Sync && Sync.on() ? ' 会自动同步到另一台设备' : ''));
+    UI.toast((isMusic ? '已加进音乐页照片墙 ✅' : '已加进照片墙 ✅') + (Sync && Sync.on() ? ' 会自动同步到另一台设备' : ''));
   },
-  removeCustom(id){
-    if (this.entries().length <= 1) return UI.toast('至少留一张照片');
-    if (!confirm('删掉这张上传的照片？')) return;
-    Store.softDelete('photo_custom', id);
-    const wasZoom = this.zoomIdx != null && this.entries()[this.zoomIdx] && this.entries()[this.zoomIdx].id === id;
+  removeCustom(id, scope){
+    const s = this._sc(scope);
+    if (s === 'home' && this.entries().length <= 1) return UI.toast('至少留一张照片');
+    if (!confirm(s === 'music' ? '删掉这张音乐页照片？' : '删掉这张上传的照片？')) return;
+    Store.softDelete(s === 'music' ? 'music_photos' : 'photo_custom', id);
+    const wasZoom = this.zoomScope === s && this.zoomIdx != null && this.entries(s)[this.zoomIdx] && this.entries(s)[this.zoomIdx].id === id;
     if (wasZoom) this.closeZoom();
     this.reload();
     UI.toast('已删除');
@@ -2066,30 +2113,33 @@ const Photos = {
     this.reload();
     UI.toast('已恢复 ' + n + ' 张内置照片');
   },
-  delEntry(e, key){
+  delEntry(e, key, scope){
     if (e) e.stopPropagation();
-    const ent = this.entries().find(x => (x.id === key) || (x.key === key));
+    const s = this._sc(scope);
+    const ent = this.entries(s).find(x => (x.id === key) || (x.key === key));
     if (!ent) return;
-    if (ent.kind === 'custom') this.removeCustom(ent.id);
+    if (ent.kind === 'custom') this.removeCustom(ent.id, s);
     else this.removeBuiltin(ent.key);
   },
   delThumb(e, id){ this.delEntry(e, id); },
+  delMusicTile(e, id){ this.delEntry(e, id, 'music'); },
   deleteZoomed(){
     if (this.zoomIdx == null) return;
-    const ent = this.entries()[this.zoomIdx];
-    if (ent) this.delEntry(null, ent.kind === 'custom' ? ent.id : ent.key);
+    const ent = this.entries(this.zoomScope)[this.zoomIdx];
+    if (ent) this.delEntry(null, ent.kind === 'custom' ? ent.id : ent.key, this.zoomScope);
   },
   resetZoomed(){
     if (this.zoomIdx == null) return;
-    const ent = this.entries()[this.zoomIdx];
+    const s = this.zoomScope === 'music' ? 'music' : 'home';
+    const ent = this.entries(s)[this.zoomIdx];
     if (!ent) return;
-    Store.upsert('photo_crop', { id: ent.key, def: 1 });
-    this._cm = null;
+    Store.upsert(s === 'music' ? 'music_photo_crop' : 'photo_crop', { id: ent.key, def: 1 });
+    this._cm[s] = null;
     this.show();
     if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
     UI.toast('已恢复默认裁剪');
   },
-  editZoomed(){ if (this.zoomIdx != null) this.openEditor(this.zoomIdx); },
+  editZoomed(){ if (this.zoomIdx != null) this.openEditor(this.zoomIdx, undefined, this.zoomScope); },
 
   bindEditor(){
     const cv = document.getElementById('peCanvas');
