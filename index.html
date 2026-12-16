@@ -325,7 +325,7 @@ a.link{color:var(--accent);text-decoration:none;word-break:break-all;font-size:1
   :root{--fs-hero:56px;--fs-title:30px;--pad:30px;--gap:20px}
   .side{width:240px}
   .main{padding:36px 44px 52px}
-  .page.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-content:start}
+  .page.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);align-content:start;align-items:start}
   .page.on > .page-title,
   .page.on > .page-sub,
   .page.on > .banner,
@@ -873,6 +873,7 @@ body.dark .btn.danger{color:#fff}
         <span class="rc-act">
           <button class="rc-btn" onclick="Rail.speakEn()" aria-label="朗读单词和例句">🔊</button>
           <button class="rc-btn" onclick="Rail.nextWord()">换一个</button>
+          <button class="rc-btn" onclick="Rail.openImport('en')">导入</button>
         </span>
       </div>
       <div id="enBody"></div>
@@ -892,7 +893,10 @@ body.dark .btn.danger{color:#fff}
 
     <div class="rail-card" id="railQuiz">
       <div class="rc-h">📝 题目
-        <span class="rc-act"><button class="rc-btn" onclick="Rail.nextQuiz()">换一题</button></span>
+        <span class="rc-act">
+          <button class="rc-btn" onclick="Rail.nextQuiz()">换一题</button>
+          <button class="rc-btn" onclick="Rail.openImport('quiz')">导入</button>
+        </span>
       </div>
       <div id="quizBody"></div>
     </div>
@@ -934,6 +938,22 @@ body.dark .btn.danger{color:#fff}
     </div>
   </aside>
   <!-- ==== 功能：右栏 END ==== -->
+</div>
+
+<div class="tt-m" id="impModal" onclick="Rail.impBg(event)">
+  <div class="tt-panel">
+    <div class="rc-h"><span id="impTitle">导入</span>
+      <span class="rc-act"><button class="pe-x" onclick="Rail.closeImport()" aria-label="关闭">✕</button></span>
+    </div>
+    <p class="hint" id="impHint" style="margin-top:0"></p>
+    <textarea id="impText" style="margin-top:8px;min-height:120px" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">
+      <button class="btn sm" onclick="Rail.doImport()">导入</button>
+      <button class="btn sm ghost" onclick="Rail.impSample()">填入示例</button>
+    </div>
+    <p class="hint" id="impMsg"></p>
+    <div id="impList" style="margin-top:6px"></div>
+  </div>
 </div>
 
 <div class="tt-m" id="ttModal" onclick="Rail.ttBg(event)">
@@ -2832,7 +2852,8 @@ const Rail = {
     if (this._day === t) return false;
     this._day = t;
     this.enOff = 0;
-    this.quizIdx = ((this._dayNum() % this.QUIZ.length) + this.QUIZ.length) % this.QUIZ.length;
+    const qz = this._quizPool();
+    this.quizIdx = ((this._dayNum() % qz.length) + qz.length) % qz.length;
     this.quizPicked = null;
     this.quizSaved = false;
     this._hot = {};
@@ -2865,20 +2886,30 @@ const Rail = {
     this.renderTt();
   },
 
-  /* ── 英语单词卡 ── */
+  /* ── 英语单词卡（导入了自己的词就只用导入的） ── */
+  _enPool(){ const c = Store.list('rail_en'); return c.length ? c : this.EN; },
+  _quizPool(){ const c = Store.list('rail_quiz'); return c.length ? c : this.QUIZ; },
+  _quizItem(){
+    const p = this._quizPool();
+    const i = ((Number(this.quizIdx) || 0) % p.length + p.length) % p.length;
+    this.quizIdx = i;
+    return p[i];
+  },
   _word(){
-    const n = this.EN.length;
-    return this.EN[((this._dayNum() + this.enOff) % n + n) % n];
+    const pool = this._enPool();
+    const n = pool.length;
+    return pool[((this._dayNum() + this.enOff) % n + n) % n];
   },
   renderEn(){
     const box = document.getElementById('enBody');
     if (!box) return;
     const w = this._word();
-    box.innerHTML =
-      '<div class="en-w">' + Util.esc(w.w) + '</div>' +
-      '<div class="en-ph">' + Util.esc(w.ph) + ' · ' + Util.esc(w.pos) + '</div>' +
-      '<div class="en-cn">' + Util.esc(w.cn) + '</div>' +
-      '<div class="en-ex"><b>' + Util.esc(w.ex) + '</b>' + Util.esc(w.exCn) + '</div>';
+    const meta = [w.ph, w.pos].filter(Boolean).map(Util.esc).join(' · ');
+    let h = '<div class="en-w">' + Util.esc(w.w) + '</div>';
+    if (meta) h += '<div class="en-ph">' + meta + '</div>';
+    h += '<div class="en-cn">' + Util.esc(w.cn) + '</div>';
+    if (w.ex || w.exCn) h += '<div class="en-ex"><b>' + Util.esc(w.ex || '') + '</b>' + Util.esc(w.exCn || '') + '</div>';
+    box.innerHTML = h;
   },
   nextWord(){ this.enOff++; this.renderEn(); },
   speakEn(){
@@ -2888,7 +2919,7 @@ const Rail = {
     }
     try {
       speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(w.w + '. ' + w.ex);
+      const u = new SpeechSynthesisUtterance(w.w + (w.ex ? '. ' + w.ex : ''));
       u.lang = 'en-US';
       u.rate = 0.9;
       speechSynthesis.speak(u);
@@ -2973,7 +3004,7 @@ const Rail = {
     const box = document.getElementById('quizBody');
     if (!box) return;
     if (this.quizIdx === null) this._rollDay();
-    const it = this.QUIZ[this.quizIdx];
+    const it = this._quizItem();
     const L = ['A', 'B', 'C', 'D'];
     let h = '<div class="qz-meta"><span class="tag">' + Util.esc(it.s) + '</span><span>每日一题</span></div>' +
       '<div class="qz-q">' + Util.esc(it.q) + '</div>';
@@ -3000,7 +3031,7 @@ const Rail = {
   },
   pickQuiz(i){
     if (this.quizPicked !== null) return;
-    const it = this.QUIZ[this.quizIdx];
+    const it = this._quizItem();
     if (i < 0 || i >= it.o.length) return;
     this.quizPicked = i;
     this.renderQuiz();
@@ -3008,13 +3039,13 @@ const Rail = {
   },
   nextQuiz(){
     if (this.quizIdx === null) this._rollDay();
-    this.quizIdx = (this.quizIdx + 1) % this.QUIZ.length;
+    this.quizIdx = (this.quizIdx + 1) % this._quizPool().length;
     this.quizPicked = null;
     this.quizSaved = false;
     this.renderQuiz();
   },
   saveQuiz(){
-    const it = this.QUIZ[this.quizIdx];
+    const it = this._quizItem();
     if (!it || this.quizPicked === null || this.quizSaved || this.quizPicked === it.a) return;
     const opts = it.o.map((s, i) => 'ABCD'[i] + '. ' + s).join('\n');
     Store.upsert('mistakes', {
@@ -3028,6 +3059,110 @@ const Rail = {
     this.quizSaved = true;
     this.renderQuiz();
     UI.toast('已存进错题本，明天提醒你复习');
+  },
+
+  /* ── 导入自己的单词 / 题目 ── */
+  impType: 'en',
+  openImport(type){
+    this.impType = type === 'quiz' ? 'quiz' : 'en';
+    const m = document.getElementById('impModal');
+    if (!m) return;
+    const isEn = this.impType === 'en';
+    document.getElementById('impTitle').textContent = isEn ? '📥 导入自己的单词' : '📥 导入自己的题目';
+    document.getElementById('impHint').innerHTML = isEn
+      ? '每行一个词，用竖线分隔：<b>单词 | 释义 | 音标(可空) | 词性(可空) | 例句(可空) | 例句翻译(可空)</b>；只写「单词 释义」也认。导入后右栏只用你导入的词，删光后恢复内置 20 词。'
+      : '每行一道选择题，用竖线分隔：<b>题目 | 选项A | 选项B | 选项C | 选项D | 答案(A/B/C/D) | 解析(可空) | 科目(可空)</b>。导入后右栏只用你导入的题，删光后恢复内置题。';
+    document.getElementById('impText').value = '';
+    document.getElementById('impMsg').textContent = '';
+    this.renderImpList();
+    m.classList.add('on');
+  },
+  closeImport(){
+    const m = document.getElementById('impModal');
+    if (m) m.classList.remove('on');
+  },
+  impBg(e){ if (e.target && e.target.id === 'impModal') this.closeImport(); },
+  impSample(){
+    const ta = document.getElementById('impText');
+    ta.value = this.impType === 'en'
+      ? 'ubiquitous | 无处不在的 | /juːˈbɪkwɪtəs/ | adj. | Smartphones are ubiquitous. | 智能手机无处不在。\nprocrastinate | 拖延\nresilient /rɪˈzɪliənt/ 有韧性的'
+      : '1+1 等于几？ | 1 | 2 | 3 | 4 | B | 基础加法。 | 数学\n以下哪个是质数？ | 4 | 6 | 7 | 9 | C | 7 只能被 1 和它本身整除。';
+  },
+  doImport(){
+    const ta = document.getElementById('impText');
+    const msg = document.getElementById('impMsg');
+    const lines = ta.value.split(/\r?\n/).map(x => x.trim()).filter(x => x && x[0] !== '#');
+    if (!lines.length) return UI.toast('先贴点内容进来');
+    const isEn = this.impType === 'en';
+    const key = isEn ? 'rail_en' : 'rail_quiz';
+    const seen = new Set(Store.list(key).map(x => String(isEn ? x.w : x.q || '').toLowerCase()));
+    (isEn ? this.EN : this.QUIZ).forEach(x => seen.add(String(isEn ? x.w : x.q || '').toLowerCase()));
+    let ok = 0, dup = 0, bad = 0;
+    lines.forEach(line => {
+      const p = line.split('|').map(x => x.trim());
+      if (isEn) {
+        let w = '', cn = '', ph = '', pos = '', ex = '', exCn = '';
+        if (p.length >= 2) { w = p[0]; cn = p[1]; ph = p[2] || ''; pos = p[3] || ''; ex = p[4] || ''; exCn = p[5] || ''; }
+        else {
+          const m = line.match(/^(\S+)[\s,，:：\t]+(.+)$/);
+          if (m) { w = m[1]; cn = m[2]; }
+        }
+        if (!w || !cn) { bad++; return; }
+        if (seen.has(w.toLowerCase())) { dup++; return; }
+        seen.add(w.toLowerCase());
+        Store.upsert(key, { w: w, cn: cn, ph: ph, pos: pos, ex: ex, exCn: exCn });
+        ok++;
+      } else {
+        if (p.length < 6) { bad++; return; }
+        const q = p[0], o = p.slice(1, 5), e = p[6] || '', s = p[7] || '自选';
+        if (!q || o.some(x => !x)) { bad++; return; }
+        const ans = p[5];
+        let a = -1;
+        if (/^[A-Da-d]$/.test(ans)) a = 'ABCD'.indexOf(ans.toUpperCase());
+        else if (/^[1-4]$/.test(ans)) a = Number(ans) - 1;
+        if (a < 0) { bad++; return; }
+        if (seen.has(q.toLowerCase())) { dup++; return; }
+        seen.add(q.toLowerCase());
+        Store.upsert(key, { s: s, q: q, o: o, a: a, e: e });
+        ok++;
+      }
+    });
+    if (ok) {
+      if (isEn) { this.enOff = 0; this.renderEn(); }
+      else {
+        const p = this._quizPool();
+        this.quizIdx = ((this._dayNum() % p.length) + p.length) % p.length;
+        this.quizPicked = null; this.quizSaved = false; this.renderQuiz();
+      }
+    }
+    ta.value = '';
+    msg.textContent = '导入 ' + ok + ' 条' + (dup ? '，重复跳过 ' + dup + ' 条' : '') + (bad ? '，格式不对 ' + bad + ' 行' : '') + '。';
+    this.renderImpList();
+  },
+  renderImpList(){
+    const box = document.getElementById('impList');
+    if (!box) return;
+    const isEn = this.impType === 'en';
+    const list = Store.list(isEn ? 'rail_en' : 'rail_quiz');
+    if (!list.length) {
+      box.innerHTML = '<p class="hint">还没有导入内容，现在用的是内置' + (isEn ? ' 20 词。' : '题库。') + '</p>';
+      return;
+    }
+    box.innerHTML = '<div class="hint" style="margin-bottom:2px">我的' + (isEn ? '单词' : '题目') + ' · ' + list.length + ' 条</div>' +
+      list.map(x => '<div class="item"><div class="grow" style="font-size:13px">' +
+        Util.esc(isEn ? x.w + ' — ' + x.cn : x.q) + '</div>' +
+        '<button class="del" onclick="Rail.delImport(\'' + x.id + '\')" aria-label="删除">✕</button></div>').join('');
+  },
+  delImport(id){
+    const isEn = this.impType === 'en';
+    Store.softDelete(isEn ? 'rail_en' : 'rail_quiz', id);
+    if (isEn) { this.enOff = 0; this.renderEn(); }
+    else {
+      const p = this._quizPool();
+      this.quizIdx = ((this._dayNum() % p.length) + p.length) % p.length;
+      this.quizPicked = null; this.quizSaved = false; this.renderQuiz();
+    }
+    this.renderImpList();
   },
 
   /* ── 计算器（自己解析，不用 eval） ── */
