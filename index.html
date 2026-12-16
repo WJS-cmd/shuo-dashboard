@@ -377,10 +377,6 @@ body.dark .rc-btn.on{color:#14220f}
 .qz-exp{font-size:12px;line-height:1.65;color:var(--text-dim);margin-top:8px;padding:8px 9px;background:rgba(128,128,128,.06);border-radius:10px;word-break:break-word}
 .qz-foot{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 
-/* 金句 */
-.q-text{font-family:Georgia,"Songti SC","STSong",serif;font-size:14px;line-height:1.8;letter-spacing:.01em;word-break:break-word}
-.q-by{font-size:12px;color:var(--text-dim);margin-top:7px;text-align:right}
-
 /* 计算器 */
 .calc-disp{font-family:var(--mono);font-size:21px;font-weight:600;text-align:right;padding:7px 10px;background:rgba(128,128,128,.07);border-radius:10px;min-height:44px;overflow-x:auto;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.5}
 .calc-disp.err{color:#c8553d}
@@ -508,12 +504,12 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">DDL</div>
       <div class="page-sub">作业 · 复习节点 · 考试，按截止日期排好</div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>⏰ 最近截止</h2>
         <div id="ddlHero"></div>
       </div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>📋 全部 DDL <span class="tag" id="ddlCount" style="margin-left:auto"></span></h2>
         <div class="chips" id="ddlChips"></div>
         <div id="ddlList"></div>
@@ -534,13 +530,13 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">错题本</div>
       <div class="page-sub">按遗忘曲线自动排：1 / 2 / 4 / 7 / 15 / 30 天</div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>🔁 今天要复习</h2>
         <div id="mHero"></div>
         <div id="mDueList"></div>
       </div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>📕 全部错题 <span class="tag" id="mCount" style="margin-left:auto"></span></h2>
         <div class="chips" id="mChips"></div>
         <div id="mAllList"></div>
@@ -562,7 +558,7 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">专注</div>
       <div class="page-sub">番茄钟 + 学习时长 + 刷题量 + 热力图</div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>🍅 今日专注</h2>
         <div class="hero num" id="focusHero">0<span class="unit">分钟 · 今天</span></div>
         <p class="hint" id="focusSub"></p>
@@ -617,13 +613,13 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">知识点</div>
       <div class="page-sub">打开就有，飞行模式也能看</div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>📚 今日一张</h2>
         <div id="knowToday"></div>
         <p class="hint" id="knowDay"></p>
       </div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>✨ AI 生成一张</h2>
         <div class="row">
           <input type="text" id="knowTopic" placeholder="输入主题，比如 傅里叶变换 / 进程调度" onkeydown="if(event.key==='Enter')Know.generate()">
@@ -645,7 +641,7 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">音乐</div>
       <div class="page-sub">玩音乐 · 追新专辑 · 听歌</div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>🎸 玩音乐 <span class="tag" style="margin-left:auto">练习打卡</span></h2>
         <div class="hero num" id="musicHero">0<span class="unit">分钟 · 本周练习</span></div>
         <p class="hint" id="musicSub"></p>
@@ -698,7 +694,7 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">校内</div>
       <div class="page-sub">竞赛 · 通知 · 常用入口</div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>🔗 常用入口</h2>
         <div id="campusLinks"></div>
         <div class="row" style="margin-top:10px">
@@ -711,7 +707,7 @@ body.dark .btn.danger{color:#fff}
         <p class="hint">把你说的信息门户链接填进来，以后点一下就直达（在官方页面登录，账号密码不经过这里）。</p>
       </div>
 
-      <div class="card wide">
+      <div class="card">
         <h2>📌 信息收藏 <span class="tag" id="campusCount" style="margin-left:auto"></span></h2>
         <div class="chips" id="campusChips"></div>
         <div id="campusList"></div>
@@ -899,16 +895,6 @@ body.dark .btn.danger{color:#fff}
         <span class="rc-act"><button class="rc-btn" onclick="Rail.nextQuiz()">换一题</button></span>
       </div>
       <div id="quizBody"></div>
-    </div>
-
-    <div class="rail-card" id="railQuote">
-      <div class="rc-h">❝ 金句
-        <span class="rc-act">
-          <button class="rc-btn" onclick="Rail.copyQuote()">复制</button>
-          <button class="rc-btn" onclick="Rail.nextQuote()">换一句</button>
-        </span>
-      </div>
-      <div id="quoteBody"></div>
     </div>
 
     <div class="rail-card" id="railCalc">
@@ -2781,7 +2767,7 @@ const Sync = {
 
 
 /* ==== 功能：右栏 START ====
-   宽屏右栏：英语 / 今日热搜 / 题目 / 金句 / 计算器 / 课表
+   右栏：英语 / 今日热搜 / 题目 / 计算器 / 课表
    课表走 Store（随同步）；热搜只缓存在内存里，不写进备份和同步。 */
 const Rail = {
   DAYS: ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'],
@@ -2809,27 +2795,6 @@ const Rail = {
     { w:'advocate', ph:'/ˈædvəkeɪt/', pos:'v.', cn:'提倡；主张', ex:'Many experts advocate regular exercise for mental health.', exCn:'许多专家提倡规律运动以促进心理健康。' }
   ],
 
-  QUOTES: [
-    { t:'凡是过往，皆为序章。', b:'莎士比亚《暴风雨》' },
-    { t:'世界上只有一种真正的英雄主义，那就是认清生活的真相后依然热爱生活。', b:'罗曼·罗兰' },
-    { t:'愿中国青年都摆脱冷气，只是向上走，不必听自暴自弃者流的话。', b:'鲁迅《热风》' },
-    { t:'且视他人之疑目如盏盏鬼火，大胆地去走你的夜路。', b:'史铁生《病隙碎笔》' },
-    { t:'博观而约取，厚积而薄发。', b:'苏轼《稼说送张琥》' },
-    { t:'道阻且长，行则将至。', b:'古语' },
-    { t:'人间有味是清欢。', b:'苏轼《浣溪沙》' },
-    { t:'满地都是六便士，他却抬头看见了月亮。', b:'毛姆《月亮与六便士》' },
-    { t:'黑夜给了我黑色的眼睛，我却用它寻找光明。', b:'顾城《一代人》' },
-    { t:'万物皆有裂痕，那是光照进来的地方。', b:'莱昂纳德·科恩《颂歌》' },
-    { t:'纵有疾风起，人生不言弃。', b:'保罗·瓦雷里《海滨墓园》' },
-    { t:'岁月不居，时节如流。', b:'孔融《论盛孝章书》' },
-    { t:'没有比脚更长的路，没有比人更高的山。', b:'汪国真《山高路远》' },
-    { t:'The best way out is always through.', b:'Robert Frost' },
-    { t:'Not all those who wander are lost.', b:'J. R. R. Tolkien' },
-    { t:'We are all in the gutter, but some of us are looking at the stars.', b:'Oscar Wilde' },
-    { t:"It always seems impossible until it's done.", b:'Nelson Mandela' },
-    { t:'Stay hungry, stay foolish.', b:'Steve Jobs' }
-  ],
-
   QUIZ: [
     { s:'高数', q:'lim(x→0) sin(3x) / (2x) 的值是？', o:['0','2/3','3/2','不存在'], a:2, e:'x→0 时 sin 3x ~ 3x，所以原式 ~ 3x/(2x) = 3/2。' },
     { s:'高数', q:'∫₀¹ 2x dx 等于？', o:['1/2','1','2','4'], a:1, e:'∫2x dx = x²，代入上下限得 1 − 0 = 1。' },
@@ -2852,7 +2817,6 @@ const Rail = {
   _hotSeq: 0,
   _day: '',
   enOff: 0,
-  quoteOff: 0,
   quizIdx: null,
   quizPicked: null,
   quizSaved: false,
@@ -2868,7 +2832,6 @@ const Rail = {
     if (this._day === t) return false;
     this._day = t;
     this.enOff = 0;
-    this.quoteOff = 0;
     this.quizIdx = ((this._dayNum() % this.QUIZ.length) + this.QUIZ.length) % this.QUIZ.length;
     this.quizPicked = null;
     this.quizSaved = false;
@@ -2898,7 +2861,6 @@ const Rail = {
     this.renderEn();
     this.renderHot();
     this.renderQuiz();
-    this.renderQuote();
     this.paintCalc();
     this.renderTt();
   },
@@ -3066,43 +3028,6 @@ const Rail = {
     this.quizSaved = true;
     this.renderQuiz();
     UI.toast('已存进错题本，明天提醒你复习');
-  },
-
-  /* ── 金句 ── */
-  _quote(){
-    const n = this.QUOTES.length;
-    return this.QUOTES[((this._dayNum() + this.quoteOff) % n + n) % n];
-  },
-  renderQuote(){
-    const box = document.getElementById('quoteBody');
-    if (!box) return;
-    const q = this._quote();
-    box.innerHTML = '<div class="q-text">' + Util.esc(q.t) + '</div>' +
-      '<div class="q-by">— ' + Util.esc(q.b) + '</div>';
-  },
-  nextQuote(){ this.quoteOff++; this.renderQuote(); },
-  copyQuote(){
-    const q = this._quote();
-    const txt = q.t + ' —— ' + q.b;
-    const done = () => UI.toast('已复制');
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(done).catch(() => this._copyFallback(txt, done));
-    } else {
-      this._copyFallback(txt, done);
-    }
-  },
-  _copyFallback(txt, done){
-    try {
-      const ta = document.createElement('textarea');
-      ta.value = txt;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      done();
-    } catch (e) { UI.toast('复制失败，长按选中复制吧'); }
   },
 
   /* ── 计算器（自己解析，不用 eval） ── */
