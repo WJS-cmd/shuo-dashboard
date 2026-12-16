@@ -337,7 +337,8 @@ a.link{color:var(--accent);text-decoration:none;word-break:break-all;font-size:1
 /* 北邮名片（文本重建，不用图片） */
 .bupt-card{position:relative;overflow:hidden}
 .bupt-head{display:flex;align-items:center;gap:14px}
-.bupt-badge{width:54px;height:54px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;letter-spacing:.5px;color:#fff;background:var(--accent);box-shadow:0 0 0 4px rgba(128,128,128,.14);font-family:Georgia,"Times New Roman",serif}
+.bupt-badge{width:56px;height:56px;border-radius:50%;flex-shrink:0;background:#fff;padding:2px;box-shadow:0 0 0 4px rgba(128,128,128,.14);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.bupt-badge img{width:100%;height:100%;display:block;border-radius:50%;object-fit:cover}
 .bupt-cn{font-family:"STKaiti","KaiTi","Kaiti SC","Songti SC",serif;font-size:25px;font-weight:700;letter-spacing:2px;line-height:1.25}
 .bupt-en{font-size:11px;color:var(--text-dim);letter-spacing:.02em;line-height:1.5;margin-top:4px;font-family:Georgia,"Times New Roman",serif}
 .bupt-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px dashed rgba(128,128,128,.25);font-size:12px;color:var(--text-dim)}
@@ -355,6 +356,93 @@ a.link{color:var(--accent);text-decoration:none;word-break:break-all;font-size:1
 .ddl-cal .sc-d.today.has::after{background:#fff}
 .ddl-cal .sc-d.sel{box-shadow:0 0 0 2px var(--accent) inset}
 body.dark .ddl-cal .sc-d.today{color:#14220f}
+
+/* ==== 专注页改版：概览 4 格 / 番茄钟 + 手动记录 / 热力图 ==== */
+#page-focus.on{gap:16px}
+.focus-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;padding:18px 6px}
+.fstat{text-align:center;padding:2px 8px;border-left:1px solid var(--line);min-width:0}
+.fstat:first-child{border-left:none}
+.fstat b{display:block;font-size:clamp(22px,2.4vw,30px);font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fstat b .unit{font-size:12px;font-weight:400;color:var(--text-dim);margin-left:3px;letter-spacing:0}
+.fstat small{display:block;margin-top:6px;font-size:12px;color:var(--text-dim);line-height:1.4}
+.fstat-act{display:inline-flex;gap:5px;margin-top:6px}
+.fstat-act button{font-family:inherit;font-size:11px;line-height:1;padding:4px 9px;border-radius:20px;border:1px solid rgba(128,128,128,.28);background:transparent;color:var(--text-dim);cursor:pointer;min-height:24px}
+.fstat-act button:hover{border-color:var(--accent);color:var(--accent)}
+.fstat-act button:active{transform:scale(.95)}
+.focus-loglist{margin-top:12px;max-height:240px;overflow:auto;padding-right:4px;scrollbar-width:thin}
+.fl-day{font-size:11px;color:var(--text-dim);margin:10px 0 2px;font-weight:600;letter-spacing:.03em}
+.fl-day:first-child{margin-top:4px}
+.fl-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;border-bottom:1px dashed rgba(128,128,128,.18)}
+.fl-row:last-child{border-bottom:none}
+.fl-row .fl-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fl-row .fl-min{font-variant-numeric:tabular-nums;color:var(--text-dim);flex-shrink:0}
+.fl-row .del{color:var(--text-dim);font-size:14px;background:none;border:none;cursor:pointer;padding:2px 4px;flex-shrink:0;line-height:1;min-height:0;margin:0}
+@media(max-width:639.98px){
+  .focus-overview{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px;padding:16px 4px}
+  .fstat:nth-child(3){border-left:none}
+}
+
+/* ==== 北邮工具（内置 Where To Study 功能） ==== */
+.wts-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.wts-tabs button{font-family:inherit;font-size:13px;cursor:pointer;padding:7px 12px;border-radius:20px;border:1px solid rgba(128,128,128,.25);background:transparent;color:var(--text);min-height:34px}
+.wts-tabs button:hover{border-color:var(--accent);color:var(--accent)}
+.wts-tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+body.dark .wts-tabs button.on{color:#14220f}
+.wts-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.wts-seg{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:rgba(128,128,128,.1);flex-wrap:wrap}
+.wts-seg button{font-family:inherit;font-size:12px;cursor:pointer;border:none;background:transparent;color:var(--text-dim);padding:6px 11px;border-radius:9px;min-height:30px;line-height:1.2}
+.wts-seg button.on{background:var(--card);color:var(--accent);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+body.dark .wts-seg button.on{background:rgba(255,255,255,.1);color:var(--accent)}
+.wts-slots{display:flex;flex-wrap:wrap;gap:5px}
+.wts-slot{font-family:inherit;font-size:12px;width:36px;height:30px;border-radius:9px;border:1px solid rgba(128,128,128,.25);background:transparent;color:var(--text);cursor:pointer;padding:0;font-variant-numeric:tabular-nums}
+.wts-slot.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+body.dark .wts-slot.on{color:#14220f}
+.wts-meta{font-size:11px;color:var(--text-dim);margin:2px 0 10px;line-height:1.6}
+.wts-loading{font-size:13px;color:var(--text-dim);padding:18px 0;text-align:center}
+.wts-group{margin-bottom:12px}
+.wts-group h4{font-size:13px;font-weight:600;margin:0 0 6px;display:flex;align-items:center;gap:6px}
+.wts-group h4 .tag{font-weight:400}
+.wts-rooms{display:flex;flex-wrap:wrap;gap:6px}
+.wts-room{font-size:13px;padding:4px 9px;border-radius:8px;background:rgba(128,128,128,.1);font-variant-numeric:tabular-nums;line-height:1.5}
+.wts-room small{font-size:10px;color:var(--text-dim);margin-left:3px}
+.wts-times{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:8px}
+.wts-time{border:1px solid var(--line);border-radius:12px;padding:8px 10px;line-height:1.3}
+.wts-time b{display:block;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.wts-time small{display:block;font-size:11px;color:var(--text-dim);margin-top:2px}
+.wts-time.next{border-color:var(--accent);background:rgba(128,128,128,.06)}
+.wts-time.next b{color:var(--accent)}
+.wts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.wts-place{border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.wts-place.closed{opacity:.72}
+.wts-place-h{display:flex;align-items:center;gap:6px;margin-bottom:2px}
+.wts-place-h b{font-size:14px;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wts-badge{font-size:10px;padding:2px 7px;border-radius:20px;flex-shrink:0;line-height:1.5;white-space:nowrap}
+.wts-open{background:rgba(64,150,80,.14);color:#2f7d42}
+body.dark .wts-open{background:rgba(120,200,130,.16);color:#9ad9a4}
+.wts-closed{background:rgba(128,128,128,.13);color:var(--text-dim)}
+.wts-place .wts-loc{font-size:11px;color:var(--text-dim);line-height:1.5}
+.wts-place .wts-hours{font-size:12px;margin-top:5px;line-height:1.6;font-variant-numeric:tabular-nums}
+.wts-place .wts-note{font-size:11px;color:var(--text-dim);margin-top:4px;line-height:1.5}
+.wts-scroll{max-height:400px;overflow:auto;padding-right:4px;scrollbar-width:thin}
+.wts-notice{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-bottom:1px dashed rgba(128,128,128,.2)}
+.wts-notice:last-child{border-bottom:none}
+.wts-notice .grow{flex:1;min-width:0}
+.wts-notice a{font-size:14px;color:var(--text);text-decoration:none;line-height:1.5}
+.wts-notice a:hover{color:var(--accent);text-decoration:underline}
+.wts-notice .meta{font-size:11px;color:var(--text-dim);margin-top:3px;line-height:1.6}
+.wts-search{flex:1;min-width:150px}
+.wts-link-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px}
+.wts-link{display:block;text-decoration:none;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:9px 11px;min-width:0;transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.wts-link:hover{border-color:var(--accent);transform:translateY(-1px)}
+.wts-link b{display:block;font-size:13px;font-weight:600;line-height:1.4}
+.wts-link small{display:block;font-size:11px;color:var(--accent);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wts-link span{display:block;font-size:11px;color:var(--text-dim);margin-top:3px;line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.wts-clocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.wts-clock{border:1px solid var(--line);border-radius:12px;padding:9px 12px}
+.wts-clock b{display:block;font-size:12px;font-weight:600;display:flex;justify-content:space-between;gap:6px}
+.wts-clock b em{font-style:normal;font-weight:400;color:var(--text-dim);font-size:11px}
+.wts-clock .t{display:block;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3}
+.wts-clock small{display:block;font-size:11px;color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* 超宽屏限制内容宽度并居中 */
 @media (min-width:1700px){
@@ -564,7 +652,7 @@ body.dark .btn.danger{color:#fff}
 
         <div class="card bupt-card">
           <div class="bupt-head">
-            <div class="bupt-badge" aria-hidden="true">BUPT</div>
+            <div class="bupt-badge"><img src="bupt-emblem.png" alt="北京邮电大学校徽"></div>
             <div class="grow">
               <div class="bupt-cn">北京邮电大学</div>
               <div class="bupt-en">Beijing University of Posts and Telecommunications</div>
@@ -614,13 +702,16 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">专注</div>
       <div class="page-sub">番茄钟 + 学习时长 + 刷题量 + 热力图</div>
 
-      <div class="card">
-        <h2>🍅 今日专注</h2>
-        <div class="hero num" id="focusHero">0<span class="unit">分钟 · 今天</span></div>
-        <p class="hint" id="focusSub"></p>
+      <div class="card wide focus-overview" aria-label="今日概览">
+        <div class="fstat"><b id="foToday">0<span class="unit">分钟</span></b><small>今日专注</small></div>
+        <div class="fstat"><b id="foQuiz">0<span class="unit">道</span></b><small>今日刷题</small>
+          <span class="fstat-act"><button onclick="Focus.qMinus()" aria-label="减一道">−1</button><button onclick="Focus.qPlus()" aria-label="加一道">+1</button></span>
+        </div>
+        <div class="fstat"><b id="foWeek">0<span class="unit">分钟</span></b><small>本周累计</small></div>
+        <div class="fstat"><b id="foStreak">0<span class="unit">天</span></b><small>连续专注</small></div>
       </div>
 
-      <div class="card">
+      <div class="card focus-timer">
         <h2>⏱ 番茄钟</h2>
         <div class="clock" id="pomoTime">25:00</div>
         <div class="seg" id="pomoSeg">
@@ -635,25 +726,14 @@ body.dark .btn.danger{color:#fff}
         <p class="hint">走完一轮会自动记一笔学习时长。计时中别关页面；网页没法后台响铃，到点了回来瞄一眼。</p>
       </div>
 
-      <div class="card">
+      <div class="card focus-log">
         <h2>✍️ 手动记一笔</h2>
         <div class="row">
           <input type="number" id="focusMin" placeholder="分钟" min="1" inputmode="numeric" aria-label="分钟">
           <input type="text" id="focusSubj" placeholder="学了什么（可留空）">
           <button class="btn" onclick="Focus.addLog()">记上</button>
         </div>
-        <div id="focusLogList" style="margin-top:4px"></div>
-      </div>
-
-      <div class="card">
-        <h2>🧮 今日刷题</h2>
-        <div class="row" style="justify-content:space-between">
-          <div class="num" style="font-size:32px;font-weight:600" id="focusQ">0<span class="unit">道</span></div>
-          <div class="row" style="gap:8px;flex:0 0 auto">
-            <button class="btn ghost" onclick="Focus.qMinus()" aria-label="减一道">−1</button>
-            <button class="btn" onclick="Focus.qPlus()" aria-label="加一道">+1</button>
-          </div>
-        </div>
+        <div id="focusLogList" class="focus-loglist"></div>
       </div>
 
       <div class="card wide">
@@ -801,18 +881,17 @@ body.dark .btn.danger{color:#fff}
       </div>
 
       <div class="card wide" id="wtsCard">
-        <h2>🧭 北邮工具 <span class="tag" style="margin-left:auto">来自 Where To Study</span></h2>
-        <div class="link-grid">
-          <a class="link-btn" href="https://where-to-study.cn/classrooms" target="_blank" rel="noopener">空教室查询 ↗</a>
-          <a class="link-btn" href="https://where-to-study.cn/shuttle" target="_blank" rel="noopener">两校区班车 ↗</a>
-          <a class="link-btn" href="https://where-to-study.cn/dining" target="_blank" rel="noopener">食堂 / 服务时间 ↗</a>
-          <a class="link-btn" href="https://where-to-study.cn/campus-map/" target="_blank" rel="noopener">3D 校园地图 ↗</a>
-          <a class="link-btn" href="https://where-to-study.cn/contest-notices" target="_blank" rel="noopener">校内竞赛通知 ↗</a>
-          <a class="link-btn" href="https://where-to-study.cn/campus-links" target="_blank" rel="noopener">北邮常用平台 ↗</a>
-          <a class="link-btn" href="https://where-to-study.cn/clock" target="_blank" rel="noopener">世界时钟 / 会议 ⏱</a>
-          <a class="link-btn" href="https://where-to-study.cn/download" target="_blank" rel="noopener">下载客户端 ↗</a>
+        <h2>🧭 北邮工具 <span class="tag" id="wtsTag" style="margin-left:auto">已内置 · 自动更新</span></h2>
+        <div class="wts-tabs" id="wtsTabs">
+          <button data-t="rooms" onclick="WTS.go('rooms')">空教室</button>
+          <button data-t="shuttle" onclick="WTS.go('shuttle')">两校区班车</button>
+          <button data-t="dining" onclick="WTS.go('dining')">服务时间</button>
+          <button data-t="notices" onclick="WTS.go('notices')">竞赛通知</button>
+          <button data-t="links" onclick="WTS.go('links')">校内平台</button>
+          <button data-t="clock" onclick="WTS.go('clock')">世界时钟</button>
         </div>
-        <p class="hint" style="margin-top:10px">数据与页面由开源项目 <a href="https://github.com/Nemoyuzx/where_to_study" target="_blank" rel="noopener">Where To Study</a>（GPL-3.0）提供，点开在新标签页使用。查空教室、班车、竞赛通知无需登录；个人课表、成绩、教学云作业需在官方页面登录，账号密码不经过这里。</p>
+        <div id="wtsBody"><div class="wts-loading">正在读取工具数据…</div></div>
+        <p class="hint" id="wtsFoot">空教室、班车、服务时间、竞赛通知直接在工作台里查看和筛选，不再跳转外部页面。数据来自北邮教务 / 后勤公开信息；功能移植自开源项目 Where To Study（GPL-3.0），少量数据仍会联网自动刷新。</p>
       </div>
     </section>
     <!-- ==== 功能：校内 END ==== -->
@@ -912,12 +991,13 @@ body.dark .btn.danger{color:#fff}
       <div class="card wide">
         <h2>🖼️ 照片墙 <span class="hint" style="margin:0 0 0 auto;font-size:var(--fs-meta)">点一张自己裁剪</span></h2>
         <p class="hint" style="margin-top:0;margin-bottom:10px">
-          不满意哪张取景？点它 → 拖动方框选范围 → 保存。也可以点今日页照片放大后再裁。<br>
+          点一张 → 拖动方框选范围 → 保存。点缩略图右上角 ✕ 可以删除自己传的照片，或隐藏内置照片（随时可恢复）。<br>
           裁剪范围会跟着数据同步到两台设备，随时能恢复默认。
         </p>
         <div class="pe-grid" id="photoAdminGrid"></div>
         <div class="row" style="margin-top:12px">
-          <button class="btn" onclick="document.getElementById('photoUpload').click()">＋ 上传新照片</button>
+          <button class="btn" onclick="document.getElementById('photoUpload').click()">＋ 添加新照片</button>
+          <button class="btn ghost" id="photoRestoreRow" style="display:none" onclick="Photos.restoreHidden()">↩ 恢复已隐藏的内置照片</button>
         </div>
         <input type="file" id="photoUpload" accept="image/*" style="display:none" onchange="Photos.pickUpload(this)">
         <p class="hint" id="photoUploadHint"></p>
@@ -1139,6 +1219,7 @@ body.dark .btn.danger{color:#fff}
 <div class="toast" id="toast"></div>
 
 <script src="cet-words.js"></script>
+<script src="wts.js"></script>
 <script>
 /* ═══════════════════════════════════════════════════════════
    Store · 存储抽象层
@@ -1521,13 +1602,21 @@ const Photos = {
 
   orig(i){ return 'photos/orig/photo' + (i + 1) + '.jpg'; },
 
-  /** 全部照片：内置 14 张在前，自己上传的接在后面 */
+  hiddenSet(){
+    const s = new Set();
+    Store.list('photo_hidden').forEach(it => { if (it && it.id) s.add(it.id); });
+    return s;
+  },
+  hiddenCount(){ return Store.list('photo_hidden').length; },
+
+  /** 全部照片：内置 14 张在前（可隐藏），自己上传的接在后面 */
   entries(){
     if (this._ent) return this._ent;
+    const hid = this.hiddenSet();
     const arr = this.list.map((src, i) => ({
       kind: 'builtin', num: i + 1, key: 'p' + (i + 1),
       finalSrc: src, origSrc: this.orig(i), def: this.defs[i]
-    }));
+    })).filter(e => !hid.has(e.key));
     Store.list('photo_custom').forEach(it => {
       if (it && it.id && it.data) arr.push({
         kind: 'custom', id: it.id, key: it.id,
@@ -1591,7 +1680,7 @@ const Photos = {
       const rb = document.getElementById('zoomReset');
       if (rb) rb.style.display = this.cropOf(ent.key) ? '' : 'none';
       const db = document.getElementById('zoomDel');
-      if (db) db.style.display = ent.kind === 'custom' ? '' : 'none';
+      if (db) db.style.display = '';
     }
   },
   shuffle(){
@@ -1890,6 +1979,7 @@ const Photos = {
     UI.toast('已加进照片墙 ✅' + (Sync && Sync.on() ? ' 会自动同步到另一台设备' : ''));
   },
   removeCustom(id){
+    if (this.entries().length <= 1) return UI.toast('至少留一张照片');
     if (!confirm('删掉这张上传的照片？')) return;
     Store.softDelete('photo_custom', id);
     const wasZoom = this.zoomIdx != null && this.entries()[this.zoomIdx] && this.entries()[this.zoomIdx].id === id;
@@ -1897,11 +1987,33 @@ const Photos = {
     this.reload();
     UI.toast('已删除');
   },
-  delThumb(e, id){ if (e) e.stopPropagation(); this.removeCustom(id); },
+  removeBuiltin(key){
+    if (this.entries().length <= 1) return UI.toast('至少留一张照片');
+    if (!confirm('隐藏这张内置照片？之后可在设置里恢复')) return;
+    Store.upsert('photo_hidden', { id: key });
+    this.closeZoom();
+    this.reload();
+    UI.toast('已隐藏，设置里可恢复');
+  },
+  restoreHidden(){
+    const n = this.hiddenCount();
+    if (!n) return UI.toast('没有隐藏的内置照片');
+    Store.list('photo_hidden').forEach(it => Store.softDelete('photo_hidden', it.id));
+    this.reload();
+    UI.toast('已恢复 ' + n + ' 张内置照片');
+  },
+  delEntry(e, key){
+    if (e) e.stopPropagation();
+    const ent = this.entries().find(x => (x.id === key) || (x.key === key));
+    if (!ent) return;
+    if (ent.kind === 'custom') this.removeCustom(ent.id);
+    else this.removeBuiltin(ent.key);
+  },
+  delThumb(e, id){ this.delEntry(e, id); },
   deleteZoomed(){
     if (this.zoomIdx == null) return;
     const ent = this.entries()[this.zoomIdx];
-    if (ent && ent.kind === 'custom') this.removeCustom(ent.id);
+    if (ent) this.delEntry(null, ent.kind === 'custom' ? ent.id : ent.key);
   },
   resetZoomed(){
     if (this.zoomIdx == null) return;
@@ -2232,23 +2344,46 @@ const Focus = {
   left: 25 * 60,
   running: false,
   timer: null,
+  minsOf(ds){
+    return Store.list('focus_log:' + ds).reduce((s, x) => s + (Number(x.mins) || 0), 0);
+  },
+  streak(){
+    let n = 0;
+    const d = new Date();
+    if (!this.minsOf(Util.dateOf(d))) d.setDate(d.getDate() - 1);
+    while (n < 400 && this.minsOf(Util.dateOf(d)) > 0) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  },
   render(){
-    const log = Store.list('focus_log:' + Util.today());
+    const today = Util.today();
+    const log = Store.list('focus_log:' + today);
     const mins = log.reduce((s, x) => s + (Number(x.mins) || 0), 0);
-    const q = Store.count('focus_q:' + Util.today());
-    document.getElementById('focusHero').innerHTML = mins + '<span class="unit">分钟 · 今天</span>';
-    const week = Util.weekDates().reduce((s, d) =>
-      s + Store.list('focus_log:' + d).reduce((a, x) => a + (Number(x.mins) || 0), 0), 0);
-    const days = Util.weekDates().filter(d => Store.list('focus_log:' + d).length > 0).length;
-    document.getElementById('focusSub').textContent = '本周累计 ' + Util.fmtMins(week) + ' · 本周学了 ' + days + ' 天';
-    document.getElementById('focusQ').innerHTML = q + '<span class="unit">道</span>';
+    const q = Store.count('focus_q:' + today);
+    const week = Util.weekDates().reduce((s, d) => s + this.minsOf(d), 0);
+    const streak = this.streak();
+    const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+    set('foToday', mins + '<span class="unit">分钟</span>');
+    set('foQuiz', q + '<span class="unit">道</span>');
+    set('foWeek', week >= 60
+      ? Math.floor(week / 60) + '<span class="unit">小时</span>' + (week % 60 ? ' ' + (week % 60) + '<span class="unit">分</span>' : '')
+      : week + '<span class="unit">分钟</span>');
+    set('foStreak', streak + '<span class="unit">天</span>');
 
-    document.getElementById('focusLogList').innerHTML = log.length ? log.slice().reverse().map(x =>
-      '<div class="item">' +
-        '<span class="grow" style="font-size:14px">' + Util.esc(x.subject || '学习') +
-          ' <span class="tag" style="margin-left:4px">' + (Number(x.mins) || 0) + ' 分钟</span></span>' +
-        '<button class="del" onclick="Focus.delLog(\'' + x.id + '\')" aria-label="删除">✕</button>' +
-      '</div>').join('') : '<div class="hint">今天还没有记录</div>';
+    // 最近 7 天记录，按日期分组、单行紧凑显示
+    let html = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const ds = Util.dateOf(d);
+      const items = Store.list('focus_log:' + ds);
+      if (!items.length) continue;
+      html += '<div class="fl-day">' + (i === 0 ? '今天' : i === 1 ? '昨天' : ds.slice(5)) + '</div>';
+      items.slice().reverse().forEach(x => {
+        html += '<div class="fl-row"><span class="fl-name">' + Util.esc(x.subject || '学习') + '</span>' +
+          '<span class="fl-min">' + (Number(x.mins) || 0) + ' 分钟</span>' +
+          '<button class="del" onclick="Focus.delLog(\'' + ds + '\',\'' + x.id + '\')" aria-label="删除">✕</button></div>';
+      });
+    }
+    set('focusLogList', html || '<div class="hint">最近 7 天还没有记录，记一笔试试</div>');
 
     this.heat();
     this.paint();
@@ -2305,7 +2440,11 @@ const Focus = {
     document.getElementById('focusSubj').value = '';
     this.render();
   },
-  delLog(id){ Store.softDelete('focus_log:' + Util.today(), id); this.render(); },
+  delLog(ds, id){
+    if (!id) { id = ds; ds = Util.today(); }   // 兼容旧调用
+    Store.softDelete('focus_log:' + ds, id);
+    this.render();
+  },
   qPlus(){ Store.incrDaily('focus_q'); this.render(); },
   qMinus(){ Store.decrDaily('focus_q'); this.render(); }
 };
@@ -2692,6 +2831,7 @@ const Campus = {
       '</div>' +
       '<button class="del" onclick="Campus.delItem(\'' + x.id + '\')" aria-label="删除">✕</button></div>'
     ).join('') : '<div class="empty">还没有收藏，看到有用的竞赛 / 通知就存进来</div>';
+    if (typeof WTS !== 'undefined') WTS.ensure();
   },
   setFilter(t){ this.filter = t; this.render(); },
   addLink(){
@@ -2893,11 +3033,10 @@ const Settings = {
     let h = '';
     ents.forEach((e, i) => {
       const tip = e.kind === 'custom' ? '上传的照片 · 点击重新裁剪' : ('第 ' + e.num + ' 张 · 点击重新裁剪');
+      const delKey = e.kind === 'custom' ? e.id : e.key;
       h += '<button class="pe-thumb" type="button" title="' + tip + '" onclick="Photos.openEditor(' + i + ')">' +
              '<img alt="照片">' +
-             (e.kind === 'custom'
-               ? '<span class="pe-del" title="删除这张" onclick="Photos.delThumb(event,\'' + e.id + '\')">✕</span>'
-               : '') +
+             '<span class="pe-del" title="删除这张" onclick="Photos.delThumb(event,\'' + delKey + '\')">✕</span>' +
            '</button>';
     });
     g.innerHTML = h;
@@ -2905,10 +3044,15 @@ const Settings = {
     const hint = document.getElementById('photoUploadHint');
     if (hint) {
       const c = Photos.customCount();
-      hint.textContent = c >= Photos.MAX_CUSTOM
-        ? '已传 ' + c + ' 张（上限 ' + Photos.MAX_CUSTOM + ' 张），想换新的先删一张'
-        : '新照片会裁成小方图存进来，双端同步（还能再传 ' + (Photos.MAX_CUSTOM - c) + ' 张）';
+      const hid = Photos.hiddenCount();
+      hint.textContent = '现在展示 ' + ents.length + ' 张（内置 ' + (ents.length - c) + ' 张 + 自己传的 ' + c + ' 张）' +
+        (hid ? '，已隐藏 ' + hid + ' 张' : '') +
+        (c >= Photos.MAX_CUSTOM
+          ? '。上传已达上限 ' + Photos.MAX_CUSTOM + ' 张，想换新的先删一张'
+          : '。点缩略图右上角 ✕ 可删除 / 隐藏，内置照片随时能恢复。');
     }
+    const rr = document.getElementById('photoRestoreRow');
+    if (rr) rr.style.display = Photos.hiddenCount() ? '' : 'none';
   },
 
   refreshTheme(){
