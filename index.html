@@ -215,6 +215,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
 .pe-thumb{position:relative;overflow:hidden;aspect-ratio:1/1;padding:0;border:1px solid var(--line);border-radius:11px;background:var(--line);cursor:pointer}
 .pe-thumb img{position:absolute;left:0;top:0;max-width:none;display:block;pointer-events:none}
 .pe-thumb:active{transform:scale(.95)}
+.pe-del{position:absolute;right:2px;top:2px;width:20px;height:20px;border-radius:50%;background:rgba(20,26,18,.72);color:#fff;font-size:11px;line-height:20px;text-align:center;cursor:pointer;z-index:2}
 @media (min-width:640px){
   .today-card{gap:24px}
   .photo-wall{width:180px;gap:6px}
@@ -730,6 +731,11 @@ body.dark .btn.danger{color:#fff}
           裁剪范围会跟着数据同步到两台设备，随时能恢复默认。
         </p>
         <div class="pe-grid" id="photoAdminGrid"></div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn" onclick="document.getElementById('photoUpload').click()">＋ 上传新照片</button>
+        </div>
+        <input type="file" id="photoUpload" accept="image/*" style="display:none" onchange="Photos.pickUpload(this)">
+        <p class="hint" id="photoUploadHint"></p>
       </div>
 
       <div class="card wide">
@@ -768,6 +774,7 @@ body.dark .btn.danger{color:#fff}
   <div class="zoom-bar">
     <button class="zbtn" onclick="Photos.editZoomed()">✂️ 重新裁剪</button>
     <button class="zbtn" id="zoomReset" onclick="Photos.resetZoomed()">↩ 恢复默认</button>
+    <button class="zbtn" id="zoomDel" onclick="Photos.deleteZoomed()">🗑 删除</button>
     <button class="zbtn" onclick="Photos.closeZoom()">关闭</button>
   </div>
 </div>
@@ -1148,13 +1155,13 @@ const AI = {
 
 
 /* ═══════════════════════════════════════════════════════════
-   Photos · 照片墙（14 张，四宫格同屏；每 4 秒随机换 1 格；点任意一格看大图）
+   Photos · 照片墙（内置 14 张 + 自己上传的；四宫格同屏，每 4 秒随机换 1 格，点任意一格看大图）
    裁剪：点大图 →「重新裁剪」→ 拖方框选范围 → 保存。
-   裁剪参数只有 3 个数（x/y/s），很小，会跟数据一起双端同步、进备份。
+   内置照片的裁剪只存 3 个数（会同步）；上传的照片裁成 420px 小方图存进同步数据里。
    ═══════════════════════════════════════════════════════════ */
 const Photos = {
   list: (function(){ var a = []; for (var i = 1; i <= 14; i++) a.push('photos/photo' + i + '.jpg'); return a; })(),
-  // 每张原图（photos/orig/）的默认裁剪范围；x/y/s 都以「原图宽度」为单位
+  // 每张内置原图（photos/orig/）的默认裁剪范围；x/y/s 都以「原图宽度」为单位
   defs: [
     {x:0.0, y:0.01979, s:1.0},      // 1
     {x:0.2401, y:0.0, s:0.66615},   // 2
@@ -1171,15 +1178,35 @@ const Photos = {
     {x:0.35, y:0.23047, s:0.41953},    // 13
     {x:0.28437, y:0.13437, s:0.45}     // 14
   ],
+  MAX_CUSTOM: 8,
+  SCALE: 420,
   tiles: [],
   timer: null,
   _cm: null,
+  _ent: null,
   _ed: null,
   zoomIdx: null,
 
   orig(i){ return 'photos/orig/photo' + (i + 1) + '.jpg'; },
 
-  /** 用户自定义裁剪表：{ 'p3': {x,y,s} }；带 def 标记的视为「恢复默认」 */
+  /** 全部照片：内置 14 张在前，自己上传的接在后面 */
+  entries(){
+    if (this._ent) return this._ent;
+    const arr = this.list.map((src, i) => ({
+      kind: 'builtin', num: i + 1, key: 'p' + (i + 1),
+      finalSrc: src, origSrc: this.orig(i), def: this.defs[i]
+    }));
+    Store.list('photo_custom').forEach(it => {
+      if (it && it.id && it.data) arr.push({
+        kind: 'custom', id: it.id, key: it.id,
+        finalSrc: it.data, origSrc: it.data, def: null
+      });
+    });
+    return (this._ent = arr);
+  },
+  customCount(){ return this.entries().filter(e => e.kind === 'custom').length; },
+
+  /** 用户自定义裁剪表：{ key: {x,y,s} }；带 def 标记的视为「恢复默认」 */
   crops(){
     if (this._cm) return this._cm;
     const m = {};
@@ -1190,14 +1217,16 @@ const Photos = {
     });
     return (this._cm = m);
   },
-  cropOf(i){ return this.crops()['p' + (i + 1)] || null; },
+  cropOf(key){ return this.crops()[key] || null; },
 
-  /** 把第 i 张按裁剪范围画进 img（没改过用现成的 480 方图，改过才读原图） */
+  /** 把第 i 张按裁剪范围画进 img */
   paint(img, i){
     if (!img) return;
-    const c = this.cropOf(i);
-    if (c) {
-      img.src = this.orig(i);
+    const ent = this.entries()[i];
+    if (!ent) return;
+    const c = this.cropOf(ent.key);
+    if (c && ent.origSrc) {
+      img.src = ent.origSrc;
       img.style.width = (100 / c.s) + '%';
       img.style.height = 'auto';
       img.style.maxWidth = 'none';
@@ -1205,7 +1234,7 @@ const Photos = {
       img.style.left = (-c.x / c.s * 100) + '%';
       img.style.top  = (-c.y / c.s * 100) + '%';
     } else {
-      img.src = this.list[i];
+      img.src = ent.finalSrc;
       img.style.width = '100%';
       img.style.height = '100%';
       img.style.maxWidth = '';
@@ -1224,23 +1253,31 @@ const Photos = {
       this.paint(box.querySelector('img'), i);
     });
     if (this.zoomIdx != null) {
+      const ent = this.entries()[this.zoomIdx];
+      if (!ent) { this.closeZoom(); return; }
       this.paint(document.getElementById('photoZoomImg'), this.zoomIdx);
       const rb = document.getElementById('zoomReset');
-      if (rb) rb.style.display = this.cropOf(this.zoomIdx) ? '' : 'none';
+      if (rb) rb.style.display = this.cropOf(ent.key) ? '' : 'none';
+      const db = document.getElementById('zoomDel');
+      if (db) db.style.display = ent.kind === 'custom' ? '' : 'none';
     }
   },
   shuffle(){
-    const pool = this.list.map((_, i) => i);
+    const n = this.entries().length;
+    const pool = [];
+    for (let i = 0; i < n; i++) pool.push(i);
     for (let i = pool.length - 1; i > 0; i--){
       const j = Math.floor(Math.random() * (i + 1));
       const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
     }
-    this.tiles = pool.slice(0, 4);
+    this.tiles = pool.slice(0, Math.min(4, n));
     this.show();
   },
   rotate(){
+    const n = this.entries().length;
     const cur = new Set(this.tiles);
-    const avail = this.list.map((_, i) => i).filter(i => !cur.has(i));
+    const avail = [];
+    for (let i = 0; i < n; i++) if (!cur.has(i)) avail.push(i);
     if (!avail.length) return;
     const k = Math.floor(Math.random() * 4);
     const next = avail[Math.floor(Math.random() * avail.length)];
@@ -1256,11 +1293,9 @@ const Photos = {
   },
   zoom(i){
     i = Number(i);
-    if (!this.list[i]) return;
+    if (!this.entries()[i]) return;
     this.zoomIdx = i;
-    this.paint(document.getElementById('photoZoomImg'), i);
-    const rb = document.getElementById('zoomReset');
-    if (rb) rb.style.display = this.cropOf(i) ? '' : 'none';
+    this.show();
     document.getElementById('photoZoom').classList.add('on');
   },
   zoomBg(e){ if (e.target === e.currentTarget) this.closeZoom(); },
@@ -1270,40 +1305,75 @@ const Photos = {
   },
   next(){ this.rotate(); },
 
-  /** 同步拉到新数据后刷新画面（不动格子排布） */
+  /** 同步拉到新数据后刷新画面（不动格子排布；照片被删了就重排） */
   reload(){
     this._cm = null;
-    if (this.tiles.length) this.show();
+    this._ent = null;
+    const n = this.entries().length;
+    if (!this.tiles.length || this.tiles.some(i => i >= n)) this.shuffle();
+    else this.show();
     if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
   },
 
+  /* ── 上传新照片 ── */
+  pickUpload(input){
+    const f = input && input.files && input.files[0];
+    if (input) input.value = '';
+    if (!f) return;
+    if (!/^image\//.test(f.type || '')) return UI.toast('选一张图片文件（jpg / png / webp 都行）');
+    if (f.size > 20 * 1024 * 1024) return UI.toast('这张图太大了（超过 20MB），换一张小一点的');
+    if (this.customCount() >= this.MAX_CUSTOM) return UI.toast('最多再传 ' + this.MAX_CUSTOM + ' 张，先到设置里删掉旧的');
+    const r = new FileReader();
+    r.onload = e => this.openEditor(-1, String(e.target.result || ''));
+    r.onerror = () => UI.toast('读取图片失败，再试一次');
+    r.readAsDataURL(f);
+  },
+
   /* ── 裁剪编辑器 ── */
-  openEditor(i){
-    i = Number(i);
-    if (!this.list[i]) return;
+  openEditor(i, uploadSrc){
+    const fromUpload = typeof uploadSrc === 'string';
+    let ent = null;
+    if (!fromUpload) {
+      i = Number(i);
+      ent = this.entries()[i];
+      if (!ent) return;
+    }
     this.closeZoom();
-    document.getElementById('peWhich').textContent = '第 ' + (i + 1) + ' 张 / 共 14 张';
-    const box = document.getElementById('photoEditor');
-    box.classList.add('on');
-    const ed = this._ed = { idx: i, img: null, cx: 0, cy: 0, cs: 0, dw: 0, dh: 0, k: 1, drag: null, ctx: null };
+    const which = document.getElementById('peWhich');
+    which.textContent = fromUpload
+      ? '新照片 · 裁好后加进照片墙'
+      : '第 ' + (i + 1) + ' 张 / 共 ' + this.entries().length + ' 张';
+    const resetBtn = document.querySelector('#photoEditor .pe-actions .btn.ghost');
+    if (resetBtn) resetBtn.style.visibility = fromUpload ? 'hidden' : 'visible';
+    document.getElementById('photoEditor').classList.add('on');
+    const ed = this._ed = { idx: i, key: ent ? ent.key : null, def: ent ? ent.def : null, upload: fromUpload,
+      img: null, cx: 0, cy: 0, cs: 0, dw: 0, dh: 0, k: 1, drag: null, ctx: null };
     const img = new Image();
     img.onload = () => {
       if (this._ed !== ed) return;
-      const d = this.cropOf(i) || this.defs[i];
       const iw = img.naturalWidth, ih = img.naturalHeight;
-      const side = Math.min(d.s * iw, iw, ih);
+      const d = ed.key ? (this.cropOf(ed.key) || ed.def) : null;
       ed.img = img;
-      ed.cs = side;
-      ed.cx = Math.max(0, Math.min(iw - side, d.x * iw));
-      ed.cy = Math.max(0, Math.min(ih - side, d.y * iw));
+      if (d) {
+        const side = Math.min(d.s * iw, iw, ih);
+        ed.cs = side;
+        ed.cx = Math.max(0, Math.min(iw - side, d.x * iw));
+        ed.cy = Math.max(0, Math.min(ih - side, d.y * iw));
+      } else {
+        // 新上传的图：默认取中间最大的正方形
+        const side = Math.min(iw, ih);
+        ed.cs = side;
+        ed.cx = (iw - side) / 2;
+        ed.cy = (ih - side) / 2;
+      }
       this._layoutEditor();
       this._drawEditor();
     };
     img.onerror = () => {
-      UI.toast('原图没加载出来，稍后再试');
+      UI.toast('图片没加载出来，换一张试试');
       this.closeEditor();
     };
-    img.src = this.orig(i);
+    img.src = fromUpload ? uploadSrc : ent.origSrc;
   },
   closeEditor(){
     this._ed = null;
@@ -1430,21 +1500,28 @@ const Photos = {
   },
   editorReset(){
     const ed = this._ed; if (!ed || !ed.img) return;
-    const d = this.defs[ed.idx];
     const iw = ed.img.naturalWidth, ih = ed.img.naturalHeight;
-    const side = Math.min(d.s * iw, iw, ih);
-    ed.cs = side;
-    ed.cx = Math.max(0, Math.min(iw - side, d.x * iw));
-    ed.cy = Math.max(0, Math.min(ih - side, d.y * iw));
+    const d = ed.def;
+    if (d) {
+      const side = Math.min(d.s * iw, iw, ih);
+      ed.cs = side;
+      ed.cx = Math.max(0, Math.min(iw - side, d.x * iw));
+      ed.cy = Math.max(0, Math.min(ih - side, d.y * iw));
+    } else {
+      const side = Math.min(iw, ih);
+      ed.cs = side;
+      ed.cx = (iw - side) / 2;
+      ed.cy = (ih - side) / 2;
+    }
     this._syncSlider();
     this._drawEditor();
   },
   saveCrop(){
     const ed = this._ed; if (!ed || !ed.img) return;
+    if (ed.upload) return this._saveUpload(ed);
     const iw = ed.img.naturalWidth;
-    const pid = 'p' + (ed.idx + 1);
     Store.upsert('photo_crop', {
-      id: pid,
+      id: ed.key,
       x: +(ed.cx / iw).toFixed(5),
       y: +(ed.cy / iw).toFixed(5),
       s: +(ed.cs / iw).toFixed(5)
@@ -1455,10 +1532,50 @@ const Photos = {
     if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
     UI.toast(Sync && Sync.on() ? '已保存 ✅ 会自动同步到另一台设备' : '已保存 ✅');
   },
+  _saveUpload(ed){
+    if (this.customCount() >= this.MAX_CUSTOM) {
+      UI.toast('最多再传 ' + this.MAX_CUSTOM + ' 张，先到设置里删掉旧的');
+      return;
+    }
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = this.SCALE;
+    const ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx) { UI.toast('这台设备不支持裁剪上传'); return; }
+    ctx.drawImage(ed.img, ed.cx, ed.cy, ed.cs, ed.cs, 0, 0, this.SCALE, this.SCALE);
+    let data = cv.toDataURL('image/jpeg', 0.82);
+    // 同步请求体上限 1MB，留足余量；超了就降画质再试
+    const cur = JSON.stringify(Store.dump()).length;
+    if (cur + data.length > 600 * 1024) data = cv.toDataURL('image/jpeg', 0.66);
+    if (cur + data.length > 620 * 1024) { UI.toast('照片已经够多了，再传就超同步上限，先删几张'); return; }
+    Store.upsert('photo_custom', { id: Util.uid(), data: data });
+    this._ent = null;
+    this._cm = null;
+    this.closeEditor();
+    const n = this.entries().length;
+    if (this.tiles.length) this.tiles[0] = n - 1; else this.shuffle();
+    this.show();
+    if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
+    UI.toast('已加进照片墙 ✅' + (Sync && Sync.on() ? ' 会自动同步到另一台设备' : ''));
+  },
+  removeCustom(id){
+    if (!confirm('删掉这张上传的照片？')) return;
+    Store.softDelete('photo_custom', id);
+    const wasZoom = this.zoomIdx != null && this.entries()[this.zoomIdx] && this.entries()[this.zoomIdx].id === id;
+    if (wasZoom) this.closeZoom();
+    this.reload();
+    UI.toast('已删除');
+  },
+  delThumb(e, id){ if (e) e.stopPropagation(); this.removeCustom(id); },
+  deleteZoomed(){
+    if (this.zoomIdx == null) return;
+    const ent = this.entries()[this.zoomIdx];
+    if (ent && ent.kind === 'custom') this.removeCustom(ent.id);
+  },
   resetZoomed(){
     if (this.zoomIdx == null) return;
-    const pid = 'p' + (this.zoomIdx + 1);
-    Store.upsert('photo_crop', { id: pid, def: 1 });
+    const ent = this.entries()[this.zoomIdx];
+    if (!ent) return;
+    Store.upsert('photo_crop', { id: ent.key, def: 1 });
     this._cm = null;
     this.show();
     if (typeof Settings !== 'undefined' && Settings.renderPhotos) Settings.renderPhotos();
@@ -2250,18 +2367,30 @@ const Settings = {
     this.renderPhotos();
   },
 
-  /** 设置页「照片墙」缩略图网格：点一张进裁剪编辑器 */
+  /** 设置页「照片墙」缩略图网格：点一张进裁剪编辑器；上传的照片带删除角标 */
   renderPhotos(){
     const g = document.getElementById('photoAdminGrid');
     if (!g || typeof Photos === 'undefined') return;
-    if (!g.children.length) {
-      let h = '';
-      for (let i = 0; i < 14; i++) {
-        h += '<button class="pe-thumb" type="button" title="第 ' + (i + 1) + ' 张 · 点击重新裁剪" onclick="Photos.openEditor(' + i + ')"><img alt="照片"></button>';
-      }
-      g.innerHTML = h;
+    const ents = Photos.entries();
+    let h = '';
+    ents.forEach((e, i) => {
+      const tip = e.kind === 'custom' ? '上传的照片 · 点击重新裁剪' : ('第 ' + e.num + ' 张 · 点击重新裁剪');
+      h += '<button class="pe-thumb" type="button" title="' + tip + '" onclick="Photos.openEditor(' + i + ')">' +
+             '<img alt="照片">' +
+             (e.kind === 'custom'
+               ? '<span class="pe-del" title="删除这张" onclick="Photos.delThumb(event,\'' + e.id + '\')">✕</span>'
+               : '') +
+           '</button>';
+    });
+    g.innerHTML = h;
+    g.querySelectorAll('.pe-thumb > img').forEach((im, i) => Photos.paint(im, i));
+    const hint = document.getElementById('photoUploadHint');
+    if (hint) {
+      const c = Photos.customCount();
+      hint.textContent = c >= Photos.MAX_CUSTOM
+        ? '已传 ' + c + ' 张（上限 ' + Photos.MAX_CUSTOM + ' 张），想换新的先删一张'
+        : '新照片会裁成小方图存进来，双端同步（还能再传 ' + (Photos.MAX_CUSTOM - c) + ' 张）';
     }
-    g.querySelectorAll('.pe-thumb').forEach((b, i) => Photos.paint(b.querySelector('img'), i));
   },
 
   refreshTheme(){
