@@ -333,7 +333,15 @@ a.link{color:var(--accent);text-decoration:none;word-break:break-all;font-size:1
 }
 
 /* ==== DDL 页月历（填满左列空白） ==== */
-.ddl-left{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+.ddl-left,.ddl-right,.mist-left{display:flex;flex-direction:column;gap:var(--gap);min-width:0}
+/* 北邮名片（文本重建，不用图片） */
+.bupt-card{position:relative;overflow:hidden}
+.bupt-head{display:flex;align-items:center;gap:14px}
+.bupt-badge{width:54px;height:54px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;letter-spacing:.5px;color:#fff;background:var(--accent);box-shadow:0 0 0 4px rgba(128,128,128,.14);font-family:Georgia,"Times New Roman",serif}
+.bupt-cn{font-family:"STKaiti","KaiTi","Kaiti SC","Songti SC",serif;font-size:25px;font-weight:700;letter-spacing:2px;line-height:1.25}
+.bupt-en{font-size:11px;color:var(--text-dim);letter-spacing:.02em;line-height:1.5;margin-top:4px;font-family:Georgia,"Times New Roman",serif}
+.bupt-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px dashed rgba(128,128,128,.25);font-size:12px;color:var(--text-dim)}
+.bupt-motto{font-family:"STKaiti","KaiTi","Kaiti SC",serif;font-size:14px;color:var(--text);letter-spacing:2px}
 .ddl-cal .sc-head{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;padding:0}
 .ddl-cal .sc-head button{border:none;background:transparent;color:var(--text-dim);font-size:18px;line-height:1;width:30px;height:30px;border-radius:9px;cursor:pointer;font-family:inherit}
 .ddl-cal .sc-head button:hover{background:rgba(120,120,120,.14);color:var(--text)}
@@ -539,17 +547,33 @@ body.dark .btn.danger{color:#fff}
         </div>
       </div>
 
-      <div class="card">
-        <h2>📋 全部 DDL <span class="tag" id="ddlCount" style="margin-left:auto"></span></h2>
-        <div class="chips" id="ddlChips"></div>
-        <div id="ddlList"></div>
-        <div style="margin-top:12px">
-          <div class="row"><input type="text" id="ddlTitle" placeholder="任务名称，比如 高数第三章作业"></div>
-          <div class="row" style="margin-top:8px">
-            <input type="text" id="ddlSubject" placeholder="科目（可留空）">
-            <input type="date" id="ddlDate" aria-label="截止日期">
+      <div class="ddl-right">
+        <div class="card">
+          <h2>📋 全部 DDL <span class="tag" id="ddlCount" style="margin-left:auto"></span></h2>
+          <div class="chips" id="ddlChips"></div>
+          <div id="ddlList"></div>
+          <div style="margin-top:12px">
+            <div class="row"><input type="text" id="ddlTitle" placeholder="任务名称，比如 高数第三章作业"></div>
+            <div class="row" style="margin-top:8px">
+              <input type="text" id="ddlSubject" placeholder="科目（可留空）">
+              <input type="date" id="ddlDate" aria-label="截止日期">
+            </div>
+            <div class="row" style="margin-top:8px"><button class="btn" onclick="DDL.add()">添加 DDL</button></div>
           </div>
-          <div class="row" style="margin-top:8px"><button class="btn" onclick="DDL.add()">添加 DDL</button></div>
+        </div>
+
+        <div class="card bupt-card">
+          <div class="bupt-head">
+            <div class="bupt-badge" aria-hidden="true">BUPT</div>
+            <div class="grow">
+              <div class="bupt-cn">北京邮电大学</div>
+              <div class="bupt-en">Beijing University of Posts and Telecommunications</div>
+            </div>
+          </div>
+          <div class="bupt-foot">
+            <span class="bupt-motto">厚德博学 · 敬业乐群</span>
+            <span>1955 · 信息黄埔</span>
+          </div>
         </div>
       </div>
     </section>
@@ -560,19 +584,21 @@ body.dark .btn.danger{color:#fff}
       <div class="page-title">错题本</div>
       <div class="page-sub">按遗忘曲线自动排：1 / 2 / 4 / 7 / 15 / 30 天</div>
 
-      <div class="card">
-        <h2>🔁 今天要复习</h2>
-        <div id="mHero"></div>
-        <div id="mDueList"></div>
+      <div class="mist-left">
+        <div class="card">
+          <h2>🔁 今天要复习</h2>
+          <div id="mHero"></div>
+          <div id="mDueList"></div>
+        </div>
+
+        <div class="card">
+          <h2>📕 全部错题 <span class="tag" id="mCount" style="margin-left:auto"></span></h2>
+          <div class="chips" id="mChips"></div>
+          <div id="mAllList"></div>
+        </div>
       </div>
 
       <div class="card">
-        <h2>📕 全部错题 <span class="tag" id="mCount" style="margin-left:auto"></span></h2>
-        <div class="chips" id="mChips"></div>
-        <div id="mAllList"></div>
-      </div>
-
-      <div class="card wide">
         <h2>➕ 记一道错题</h2>
         <div class="row"><input type="text" id="mSubject" placeholder="科目，比如 数据结构"></div>
         <textarea id="mQuestion" placeholder="题目 / 题干（抄题或简述）" style="margin-top:8px"></textarea>
@@ -660,7 +686,7 @@ body.dark .btn.danger{color:#fff}
       </div>
 
       <div class="card wide">
-        <h2>🗂 全部知识点 <span class="tag" id="knowCount" style="margin-left:auto"></span></h2>
+        <h2>🗂 全部知识点 <span class="tag" id="knowCount" style="margin-left:auto"></span><button class="rc-btn" onclick="Know.openImport()">导入</button></h2>
         <div id="knowList"></div>
       </div>
     </section>
@@ -772,6 +798,21 @@ body.dark .btn.danger{color:#fff}
             <button class="btn" onclick="Campus.addItem()">收藏</button>
           </div>
         </div>
+      </div>
+
+      <div class="card wide" id="wtsCard">
+        <h2>🧭 北邮工具 <span class="tag" style="margin-left:auto">来自 Where To Study</span></h2>
+        <div class="link-grid">
+          <a class="link-btn" href="https://where-to-study.cn/classrooms" target="_blank" rel="noopener">空教室查询 ↗</a>
+          <a class="link-btn" href="https://where-to-study.cn/shuttle" target="_blank" rel="noopener">两校区班车 ↗</a>
+          <a class="link-btn" href="https://where-to-study.cn/dining" target="_blank" rel="noopener">食堂 / 服务时间 ↗</a>
+          <a class="link-btn" href="https://where-to-study.cn/campus-map/" target="_blank" rel="noopener">3D 校园地图 ↗</a>
+          <a class="link-btn" href="https://where-to-study.cn/contest-notices" target="_blank" rel="noopener">校内竞赛通知 ↗</a>
+          <a class="link-btn" href="https://where-to-study.cn/campus-links" target="_blank" rel="noopener">北邮常用平台 ↗</a>
+          <a class="link-btn" href="https://where-to-study.cn/clock" target="_blank" rel="noopener">世界时钟 / 会议 ⏱</a>
+          <a class="link-btn" href="https://where-to-study.cn/download" target="_blank" rel="noopener">下载客户端 ↗</a>
+        </div>
+        <p class="hint" style="margin-top:10px">数据与页面由开源项目 <a href="https://github.com/Nemoyuzx/where_to_study" target="_blank" rel="noopener">Where To Study</a>（GPL-3.0）提供，点开在新标签页使用。查空教室、班车、竞赛通知无需登录；个人课表、成绩、教学云作业需在官方页面登录，账号密码不经过这里。</p>
       </div>
     </section>
     <!-- ==== 功能：校内 END ==== -->
@@ -991,6 +1032,21 @@ body.dark .btn.danger{color:#fff}
     </div>
   </aside>
   <!-- ==== 功能：右栏 END ==== -->
+</div>
+
+<div class="tt-m" id="knowImpModal" onclick="Know.impBg(event)">
+  <div class="tt-panel" style="width:min(94vw,540px)">
+    <div class="rc-h"><span>📥 导入知识点</span>
+      <span class="rc-act"><button class="pe-x" onclick="Know.closeImport()" aria-label="关闭">✕</button></span>
+    </div>
+    <p class="hint" style="margin-top:0">每张卡片第一行写 <b>科目 | 标题</b>，下面几行写正文；多张卡片之间用一行 <b>---</b> 分开。也支持一行写完：<b>科目 | 标题 | 正文</b>（正文里的换行可写 <b>\n</b>）。导入后会出现在「全部知识点」里，并参与每日一张轮换。</p>
+    <textarea id="knowImpText" style="margin-top:8px;min-height:150px" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">
+      <button class="btn sm" onclick="Know.doImport()">导入</button>
+      <button class="btn sm ghost" onclick="Know.impSample()">填入示例</button>
+    </div>
+    <p class="hint" id="knowImpMsg"></p>
+  </div>
 </div>
 
 <div class="tt-m" id="impModal" onclick="Rail.impBg(event)">
@@ -2330,7 +2386,66 @@ const Know = {
       out.textContent = e.message;
     }
   },
-  del(id){ Store.softDelete('know_cards', id); this.render(); }
+  del(id){ Store.softDelete('know_cards', id); this.render(); },
+  openImport(){
+    const m = document.getElementById('knowImpModal');
+    if (!m) return;
+    document.getElementById('knowImpText').value = '';
+    document.getElementById('knowImpMsg').textContent = '';
+    m.classList.add('on');
+  },
+  closeImport(){
+    const m = document.getElementById('knowImpModal');
+    if (m) m.classList.remove('on');
+  },
+  impBg(e){ if (e.target && e.target.id === 'knowImpModal') this.closeImport(); },
+  impSample(){
+    document.getElementById('knowImpText').value =
+      '高等数学 | 等价无穷小替换\n' +
+      'x→0 时：sin x ~ x，tan x ~ x，1−cos x ~ x²/2，ln(1+x) ~ x，e^x−1 ~ x\n' +
+      '注意：加减法中不能随意替换，乘除中可以。\n' +
+      '---\n' +
+      '数据结构 | 栈与队列\n' +
+      '栈：后进先出，push / pop / top 都是 O(1)\n' +
+      '队列：先进先出，入队、出队 O(1)（循环队列）\n' +
+      '考点：用两个栈实现队列；循环队列判满 (rear+1)%n == front。';
+  },
+  doImport(){
+    const ta = document.getElementById('knowImpText');
+    const msg = document.getElementById('knowImpMsg');
+    const raw = String(ta.value || '').replace(/\r/g, '');
+    if (!raw.trim()) return UI.toast('先贴点内容进来');
+    let blocks = raw.split(/\n\s*-{3,}\s*\n/).map(x => x.trim()).filter(Boolean);
+    const firstLines = blocks[0] ? blocks[0].split('\n').map(x => x.trim()).filter(Boolean) : [];
+    // 没有 --- 且每一行都是「科目 | 标题 | 正文」的单行格式 → 按行拆成多张
+    if (blocks.length === 1 && firstLines.length > 1 && firstLines.every(l => l.split('|').length >= 3)) {
+      blocks = firstLines;
+    }
+    const seen = new Set(this.all().map(c => (String(c.subject || '') + '|' + String(c.title || '')).toLowerCase()));
+    let ok = 0, dup = 0, bad = 0;
+    blocks.forEach(block => {
+      const lines = block.split('\n').map(x => x.trim()).filter(Boolean);
+      if (!lines.length) { bad++; return; }
+      const p = lines[0].split('|').map(x => x.trim());
+      let subject = '自选', title = '', body = '';
+      if (lines.length === 1) {
+        if (p.length >= 3) { subject = p[0] || '自选'; title = p[1]; body = p.slice(2).join('|').replace(/\\n/g, '\n'); }
+        else if (p.length === 2) { subject = p[0] || '自选'; title = p[1]; }
+        else { bad++; return; }
+      } else {
+        if (p.length >= 2) { subject = p[0] || '自选'; title = p[1]; body = lines.slice(1).join('\n'); }
+        else { subject = '自选'; title = p[0]; body = lines.slice(1).join('\n'); }
+      }
+      if (!title || !body) { bad++; return; }
+      const key = (subject + '|' + title).toLowerCase();
+      if (seen.has(key)) { dup++; return; }
+      seen.add(key);
+      Store.upsert('know_cards', { subject, title, body, imported: true });
+      ok++;
+    });
+    if (ok) { ta.value = ''; this.render(); }
+    msg.textContent = '导入 ' + ok + ' 张' + (dup ? '，重复跳过 ' + dup + ' 张' : '') + (bad ? '，格式不对 ' + bad + ' 段' : '') + '。';
+  }
 };
 /* ==== 功能：知识点 END ==== */
 
