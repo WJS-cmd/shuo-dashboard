@@ -346,7 +346,16 @@ a.link{color:var(--accent);text-decoration:none;word-break:break-all;font-size:1
 .sc-d.today{background:var(--sidebar-active);color:var(--ontext);font-weight:700;opacity:1}
 .sc-d.today.has::after{background:#b5532a}
 @media (max-width:699.98px){.side-cal{display:none}}
-@media (max-height:700px){.side-cal{display:none}}
+@media (max-height:560px){.side-cal{display:none}}
+/* 屏幕较矮时压缩侧栏高度，让月历仍能完整露出 */
+@media (max-height:760px) and (min-width:700px){
+  .brand{margin-bottom:12px}
+  .nav button{padding:8px 14px}
+  .side-cal{padding-top:10px}
+  .side-cal .sc-head{margin-bottom:4px}
+  .sc-d,.sc-empty{height:21px}
+  .side-cal .sc-week span{padding-bottom:1px}
+}
 
 /* 超宽屏限制内容宽度并居中 */
 @media (min-width:1700px){
