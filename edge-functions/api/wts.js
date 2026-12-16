@@ -52,12 +52,9 @@ async function handle(request) {
   }
 }
 
-export async function onRequestGet(context) {
-  return handle(context.request);
-}
-
 export async function onRequest(context) {
-  if (context.request.method === 'OPTIONS') {
+  const req = context.request;
+  if (req.method === 'OPTIONS') {
     return new Response(null, {
       status: 204,
       headers: {
@@ -67,5 +64,6 @@ export async function onRequest(context) {
       }
     });
   }
-  return handle(context.request);
+  if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: 'method not allowed' }, 405);
+  return handle(req);
 }
