@@ -221,6 +221,12 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
   .photo-wall{width:180px;gap:6px}
   .pw-tile{border-radius:16px}
 }
+/* 手机：照片墙改成底部一行小图，避免卡片被撑出屏幕 */
+@media (max-width:639.98px){
+  .page.on > *{min-width:0}
+  .today-card{flex-direction:column;gap:12px}
+  .photo-wall{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:1fr}
+}
 
 /* ==== 进度条 / 统计网格 ==== */
 .bar{height:8px;background:rgba(128,128,128,.15);border-radius:4px;overflow:hidden;margin-top:10px}
@@ -409,9 +415,22 @@ body.dark .calc-k.eq{color:#14220f}
 .tt-row .tt-row-t{flex:1;min-width:0;line-height:1.5;word-break:break-word}
 .tt-row .tt-row-sub{font-size:11.5px;color:var(--text-dim)}
 
+/* 窄屏：右栏做成右侧抽屉，顶部按钮唤出 */
+.rail-toggle{position:fixed;top:18px;right:20px;z-index:90;display:inline-flex;align-items:center;gap:5px;font-family:inherit;font-size:12.5px;line-height:1;color:var(--text);background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:9px 13px;cursor:pointer;min-height:34px;white-space:nowrap}
+.rail-toggle:hover{color:var(--accent);border-color:var(--accent)}
+.rail-toggle:active{transform:scale(.96)}
+.rail-mask{position:fixed;inset:0;z-index:75;background:rgba(18,24,16,.42);opacity:0;pointer-events:none;transition:opacity .22s var(--ease)}
+.rail-mask.on{opacity:1;pointer-events:auto}
+@media (max-width:1339.98px){
+  .rail{display:flex;flex-direction:column;gap:12px;position:fixed;top:0;right:0;bottom:0;z-index:80;width:min(90vw,324px);background:var(--bg);padding:58px 14px 36px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;box-shadow:-14px 0 44px rgba(0,0,0,.22);transform:translateX(103%);transition:transform .26s var(--ease);scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+  .rail.open{transform:none}
+  body.rail-open{overflow:hidden}
+}
 @media (min-width:1340px){
   .rail{display:flex;flex-direction:column;gap:12px;width:292px;flex-shrink:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:36px 20px 44px 0;scrollbar-width:none}
   .rail::-webkit-scrollbar{display:none}
+  .rail-toggle,.rail-mask{display:none}
 }
 
 /* 夜间模式下，强调色底上的文字用深色保证对比度 */
@@ -850,6 +869,8 @@ body.dark .btn.danger{color:#fff}
   </main>
 
   <!-- ==== 功能：右栏 START ==== -->
+  <button class="rail-toggle" id="railBtn" onclick="Rail.toggle()" aria-controls="rail" aria-expanded="false">小工具</button>
+  <div class="rail-mask" id="railMask" onclick="Rail.toggle(false)"></div>
   <aside class="rail" id="rail" aria-label="右侧栏">
     <div class="rail-card" id="railEn">
       <div class="rc-h">🇬🇧 英语
@@ -2859,6 +2880,17 @@ const Rail = {
     if (!document.getElementById('rail')) return;
     this._rollDay();
     this.refresh();
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') this.toggle(false); });
+  },
+  toggle(force){
+    const rail = document.getElementById('rail'), btn = document.getElementById('railBtn'), mask = document.getElementById('railMask');
+    if (!rail || !btn) return;
+    const on = typeof force === 'boolean' ? force : !rail.classList.contains('open');
+    rail.classList.toggle('open', on);
+    if (mask) mask.classList.toggle('on', on);
+    document.body.classList.toggle('rail-open', on);
+    btn.textContent = on ? '✕' : '小工具';
+    btn.setAttribute('aria-expanded', on ? 'true' : 'false');
   },
   refresh(){
     if (!document.getElementById('rail')) return;
