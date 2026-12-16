@@ -364,6 +364,12 @@ body.dark .ddl-cal .sc-d.today{color:#14220f}
 .rc-btn:disabled{opacity:.5;cursor:default}
 .rc-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .rc-note{font-size:11px;color:var(--text-dim);white-space:nowrap}
+/* 音乐：评分星星 */
+.star-pick{display:inline-flex;gap:1px;flex-shrink:0}
+.star-btn{border:none;background:transparent;font-size:20px;line-height:1;padding:2px 3px;cursor:pointer;color:#d9a441;border-radius:8px;font-family:inherit}
+.star-btn:hover{background:rgba(120,120,120,.12)}
+.star-btn.off{color:rgba(128,128,128,.34)}
+.stars{color:#d9a441;letter-spacing:1px;font-size:13px;white-space:nowrap}
 .en-foot{margin-top:9px;padding-top:8px;border-top:1px dashed rgba(128,128,128,.22)}
 body.dark .rc-btn.on{color:#14220f}
 .rail .empty{padding:8px 0;text-align:left;line-height:1.7}
@@ -663,7 +669,7 @@ body.dark .btn.danger{color:#fff}
     <!-- ==== 功能：音乐 START ==== -->
     <section class="page" id="page-music">
       <div class="page-title">音乐</div>
-      <div class="page-sub">玩音乐 · 追新专辑 · 听歌</div>
+      <div class="page-sub">听歌记录 · 歌手关注 · 追新专辑</div>
 
       <div class="card">
         <h2>🎸 玩音乐 <span class="tag" style="margin-left:auto">练习打卡</span></h2>
@@ -699,16 +705,32 @@ body.dark .btn.danger{color:#fff}
       </div>
 
       <div class="card">
-        <h2>🎧 听歌</h2>
-        <div class="link-grid">
-          <a class="link-btn" href="https://music.163.com/" target="_blank" rel="noopener">网易云音乐 ↗</a>
-          <a class="link-btn" href="https://y.qq.com/" target="_blank" rel="noopener">QQ 音乐 ↗</a>
+        <h2>❤️ 歌手关注 <span class="tag" id="artistCount" style="margin-left:auto"></span></h2>
+        <div class="row">
+          <input type="text" id="artistName" placeholder="歌手名">
+          <input type="text" id="artistNote" placeholder="备注，比如生日 / 出道日" onkeydown="if(event.key==='Enter')Music.addArtist()">
+          <button class="btn" onclick="Music.addArtist()">关注</button>
+        </div>
+        <div id="artistList" style="margin-top:6px"></div>
+      </div>
+
+      <div class="card wide">
+        <h2>🎵 听歌记录 <span class="tag" id="mlCount" style="margin-left:auto"></span></h2>
+        <div class="row">
+          <input type="text" id="mlSong" placeholder="歌名">
+          <input type="text" id="mlArtist" placeholder="歌手（可空）">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="mlNote" placeholder="一句短评（可空）" onkeydown="if(event.key==='Enter')Music.addLog()">
+          <div class="star-pick" id="mlStars" aria-label="评分"></div>
+          <button class="btn" onclick="Music.addLog()">记下</button>
         </div>
         <div class="row" style="margin-top:10px">
-          <input type="text" id="musicNoteInput" placeholder="今天单曲循环的是…" onkeydown="if(event.key==='Enter')Music.addNote()">
-          <button class="btn" onclick="Music.addNote()">记下</button>
+          <input type="text" id="mlSearch" placeholder="搜歌名 / 歌手 / 短评" oninput="Music.setQuery(this.value)">
         </div>
-        <div id="musicNoteList" style="margin-top:6px"></div>
+        <div class="chips" id="mlChips" style="margin-top:8px"></div>
+        <div id="mlList"></div>
+        <p class="hint">听歌去：<a href="https://music.163.com/" target="_blank" rel="noopener">网易云音乐 ↗</a> · <a href="https://y.qq.com/" target="_blank" rel="noopener">QQ 音乐 ↗</a></p>
       </div>
     </section>
     <!-- ==== 功能：音乐 END ==== -->
@@ -2315,6 +2337,39 @@ const Know = {
 
 /* ==== 功能：音乐 START ==== */
 const Music = {
+  logQ: '',
+  logArtist: '',
+  logArtistChips: [''],
+  newRating: 0,
+  _migrateNotes(){
+    try {
+      if (localStorage.getItem('bysdash$music_notes_v2')) return;
+      const old = Store.list('music_notes');
+      (old || []).forEach(n => {
+        Store.upsert('music_logs', { song: (n.text || '').trim() || '未命名', artist: '', rating: 0, note: '', date: n.date || Util.today() });
+        Store.softDelete('music_notes', n.id);
+      });
+      localStorage.setItem('bysdash$music_notes_v2', '1');
+    } catch(e){}
+  },
+  _stars(r){
+    r = Number(r) || 0;
+    if (!r) return '';
+    r = Math.max(1, Math.min(5, Math.round(r)));
+    return '<span class="stars" title="我的评分">' + '★'.repeat(r) + '☆'.repeat(5 - r) + '</span>';
+  },
+  renderStars(){
+    const box = document.getElementById('mlStars');
+    if (!box) return;
+    let h = '';
+    for (let i = 1; i <= 5; i++) h += '<button type="button" class="star-btn' + (i <= this.newRating ? '' : ' off') +
+      '" onclick="Music.setNewRating(' + i + ')" aria-label="' + i + ' 星">★</button>';
+    box.innerHTML = h;
+  },
+  setNewRating(n){
+    this.newRating = this.newRating === n ? 0 : n;
+    this.renderStars();
+  },
   render(){
     const today = Util.today();
     const week = Util.weekDates();
@@ -2351,11 +2406,59 @@ const Music = {
         '<button class="del" onclick="Music.delAlbum(\'' + a.id + '\')" aria-label="删除">✕</button></div>';
     }).join('') : '<div class="empty">还没有在追的新专辑</div>';
 
-    const notes = Store.list('music_notes');
-    document.getElementById('musicNoteList').innerHTML = notes.length ? notes.map(n =>
-      '<div class="item"><span class="grow" style="font-size:14px">' + Util.esc(n.text) + '</span>' +
-      '<button class="del" onclick="Music.delNote(\'' + n.id + '\')" aria-label="删除">✕</button></div>'
-    ).join('') : '<div class="empty">还没有听歌记录</div>';
+    this._migrateNotes();
+
+    // 歌手关注
+    const logs = Store.list('music_logs');
+    const artists = Store.list('artists').slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh'));
+    const cntBy = {};
+    logs.forEach(l => { const k = String(l.artist || '').trim().toLowerCase(); if (k) cntBy[k] = (cntBy[k] || 0) + 1; });
+    const aTag = document.getElementById('artistCount');
+    if (aTag) aTag.textContent = artists.length ? artists.length + ' 位' : '';
+    const aBox = document.getElementById('artistList');
+    if (aBox) aBox.innerHTML = artists.length ? artists.map(a => {
+      const c = cntBy[String(a.name || '').trim().toLowerCase()] || 0;
+      return '<div class="item"><div class="grow">' +
+        '<div style="font-size:15px;line-height:1.5">' + Util.esc(a.name) + '</div>' +
+        (a.note ? '<div class="hint" style="margin-top:2px">' + Util.esc(a.note) + '</div>' : '') +
+      '</div>' +
+      (c ? '<button class="rc-btn" onclick="Music.focusArtistById(\'' + a.id + '\')">听过 ' + c + ' 首</button>' : '<span class="rc-btn" style="opacity:.55;cursor:default">还没记过</span>') +
+      '<button class="del" onclick="Music.delArtist(\'' + a.id + '\')" aria-label="取消关注">✕</button></div>';
+    }).join('') : '<div class="empty">还没有关注的歌手，把常听的歌手加进来</div>';
+
+    // 听歌记录
+    const all = logs.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.id || '').localeCompare(String(a.id || '')));
+    const mCount = document.getElementById('mlCount');
+    if (mCount) mCount.textContent = all.length ? all.length + ' 首' : '';
+    const names = [...new Set(all.map(x => String(x.artist || '').trim()).filter(Boolean))];
+    this.logArtistChips = [''].concat(names);
+    if (this.logArtist && names.indexOf(this.logArtist) < 0) this.logArtist = '';
+    const chipsBox = document.getElementById('mlChips');
+    if (chipsBox) {
+      chipsBox.innerHTML = (names.length > 1 || this.logQ)
+        ? [''].concat(names).map((n, i) => '<button class="chip ' + (this.logArtist === n ? 'on' : '') +
+            '" onclick="Music.setArtistFilter(' + i + ')">' + (n ? Util.esc(n) : '全部') + '</button>').join('')
+        : '';
+    }
+    const q = this.logQ.trim().toLowerCase();
+    const list = all.filter(x => {
+      if (this.logArtist && String(x.artist || '').trim() !== this.logArtist) return false;
+      if (!q) return true;
+      return (String(x.song || '') + ' ' + String(x.artist || '') + ' ' + String(x.note || '')).toLowerCase().includes(q);
+    });
+    const lBox = document.getElementById('mlList');
+    if (lBox) lBox.innerHTML = list.length ? list.map(x =>
+      '<div class="item"><div class="grow">' +
+        '<div style="font-size:15px;line-height:1.5">' + Util.esc(x.song || '未命名') +
+          (x.artist ? ' <span class="tag">' + Util.esc(x.artist) + '</span>' : '') + '</div>' +
+        '<div style="font-size:12px;color:var(--text-dim);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+          this._stars(x.rating) + '<span>' + Util.esc(x.date || '') + '</span></div>' +
+        (x.note ? '<div style="font-size:13px;margin-top:5px;line-height:1.6">' + Util.esc(x.note) + '</div>' : '') +
+      '</div>' +
+      '<button class="del" onclick="Music.delLog(\'' + x.id + '\')" aria-label="删除">✕</button></div>'
+    ).join('') : '<div class="empty">' + ((this.logQ || this.logArtist) ? '没有匹配的记录' : '还没有记录，记一首最近在听的歌吧') + '</div>';
+
+    this.renderStars();
   },
   addPractice(){
     const t = document.getElementById('musicWhat').value.trim();
@@ -2390,15 +2493,51 @@ const Music = {
     this.render();
   },
   delAlbum(id){ Store.softDelete('albums', id); this.render(); },
-  addNote(){
-    const el = document.getElementById('musicNoteInput');
-    const text = el.value.trim();
-    if (!text) return UI.toast('写点什么再记');
-    Store.upsert('music_notes', { text, date: Util.today() });
-    el.value = '';
+  addArtist(){
+    const nameEl = document.getElementById('artistName');
+    const noteEl = document.getElementById('artistNote');
+    const name = nameEl.value.trim();
+    if (!name) return UI.toast('写一下歌手的名字');
+    const exists = Store.list('artists').some(x => String(x.name || '').trim().toLowerCase() === name.toLowerCase());
+    if (exists) return UI.toast('已经在关注里了');
+    Store.upsert('artists', { name, note: noteEl.value.trim(), date: Util.today() });
+    nameEl.value = '';
+    noteEl.value = '';
+    UI.toast('已关注 ❤️');
     this.render();
   },
-  delNote(id){ Store.softDelete('music_notes', id); this.render(); }
+  delArtist(id){ Store.softDelete('artists', id); this.render(); },
+  focusArtistById(id){
+    const a = Store.list('artists').find(x => x.id === id);
+    if (!a) return;
+    this.logArtist = String(a.name || '').trim();
+    this.logQ = '';
+    const s = document.getElementById('mlSearch');
+    if (s) s.value = '';
+    this.render();
+    const card = document.getElementById('mlList');
+    if (card && card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  },
+  addLog(){
+    const sEl = document.getElementById('mlSong');
+    const aEl = document.getElementById('mlArtist');
+    const nEl = document.getElementById('mlNote');
+    const song = sEl.value.trim();
+    if (!song) return UI.toast('写一下歌名');
+    Store.upsert('music_logs', { song, artist: aEl.value.trim(), rating: this.newRating, note: nEl.value.trim(), date: Util.today() });
+    sEl.value = '';
+    aEl.value = '';
+    nEl.value = '';
+    this.newRating = 0;
+    UI.toast('已记下 🎵');
+    this.render();
+  },
+  delLog(id){ Store.softDelete('music_logs', id); this.render(); },
+  setQuery(v){ this.logQ = String(v || ''); this.render(); },
+  setArtistFilter(i){
+    this.logArtist = this.logArtistChips[i] || '';
+    this.render();
+  }
 };
 /* ==== 功能：音乐 END ==== */
 
