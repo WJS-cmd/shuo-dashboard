@@ -173,18 +173,23 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent)}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 
 /* ==== 追星小图：卡片角落 54px，点一下换一张 ==== */
-.today-card{display:flex;align-items:center;gap:14px}
+.today-card{display:flex;align-items:stretch;gap:14px}
 .today-main{flex:1;min-width:0}
-.corner-photo{
-  width:96px;height:96px;border-radius:20px;object-fit:cover;display:block;
-  flex-shrink:0;cursor:pointer;align-self:center;
-  border:3px solid var(--card);box-shadow:0 3px 12px rgba(47,58,44,.22);
-  transition:transform .2s var(--ease);
-}
-.corner-photo:active{transform:scale(.94)}
+.photo-wall{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,1fr);gap:5px;width:136px;flex-shrink:0}
+.pw-tile{width:100%;aspect-ratio:1/1;border-radius:13px;object-fit:cover;display:block;cursor:zoom-in;background:var(--line);transition:opacity .2s var(--ease),transform .2s var(--ease)}
+.pw-tile:active{transform:scale(.94)}
+.pw-tile.flip{opacity:0}
+.today-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.tstat{background:rgba(128,128,128,.07);border-radius:12px;padding:8px 10px;min-width:0}
+.tstat b{display:block;font-size:18px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tstat small{display:block;font-size:11px;color:var(--text-dim);line-height:1.4;margin-top:2px}
+.photo-zoom{position:fixed;inset:0;background:rgba(18,24,16,.82);display:none;align-items:center;justify-content:center;z-index:99;padding:24px;cursor:zoom-out}
+.photo-zoom.on{display:flex}
+.photo-zoom img{max-width:min(86vw,520px);max-height:80vh;border-radius:20px;border:4px solid rgba(255,255,255,.88);box-shadow:0 14px 48px rgba(0,0,0,.45);background:var(--card)}
 @media (min-width:640px){
   .today-card{gap:24px}
-  .corner-photo{width:150px;height:150px;border-radius:28px}
+  .photo-wall{width:180px;gap:6px}
+  .pw-tile{border-radius:16px}
 }
 
 /* ==== 进度条 / 统计网格 ==== */
@@ -330,8 +335,18 @@ body.dark .btn.danger{color:#fff}
           <div class="hero" id="todayHero">0<span class="unit">/ 0 件 · 今天</span></div>
           <div class="bar"><i id="todayBar" style="width:0%"></i></div>
           <p class="hint" id="todayHint"></p>
+          <div class="today-stats">
+            <div class="tstat"><b id="tsFocus">0</b><small>今日专注</small></div>
+            <div class="tstat"><b id="tsDdl">—</b><small>最近 DDL</small></div>
+            <div class="tstat"><b id="tsRev">0</b><small>待复习</small></div>
+          </div>
         </div>
-        <img class="corner-photo" id="cornerPhoto" src="photos/photo1.jpg" alt="照片" title="点一下换一张" onclick="nextPhoto()">
+        <div class="photo-wall" id="photoWall" aria-label="照片墙">
+          <img class="pw-tile" alt="照片" onclick="Photos.zoom(this.dataset.idx)">
+          <img class="pw-tile" alt="照片" onclick="Photos.zoom(this.dataset.idx)">
+          <img class="pw-tile" alt="照片" onclick="Photos.zoom(this.dataset.idx)">
+          <img class="pw-tile" alt="照片" onclick="Photos.zoom(this.dataset.idx)">
+        </div>
       </div>
 
       <div class="card">
@@ -708,6 +723,10 @@ body.dark .btn.danger{color:#fff}
   </main>
 </div>
 
+<div class="photo-zoom" id="photoZoom" onclick="Photos.closeZoom()">
+  <img id="photoZoomImg" src="" alt="照片大图">
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1058,23 +1077,59 @@ const AI = {
 
 
 /* ═══════════════════════════════════════════════════════════
-   Photos · 追星小图轮播（7 张，4 秒自动换，点一下也能换）
+   Photos · 照片墙（14 张，四宫格同屏；每 4 秒随机换 1 格；点任意一格看大图）
    ═══════════════════════════════════════════════════════════ */
 const Photos = {
-  list: ['photos/photo1.jpg','photos/photo2.jpg','photos/photo3.jpg','photos/photo4.jpg','photos/photo5.jpg','photos/photo6.jpg','photos/photo7.jpg'],
-  idx: 0,
+  list: (function(){ var a = []; for (var i = 1; i <= 14; i++) a.push('photos/photo' + i + '.jpg'); return a; })(),
+  tiles: [],
   timer: null,
   show(){
-    const src = this.list[this.idx];
-    document.querySelectorAll('.corner-photo').forEach(el => { el.src = src; });
+    const els = document.querySelectorAll('.photo-wall .pw-tile');
+    els.forEach((el, k) => {
+      const i = this.tiles[k];
+      if (i == null) return;
+      el.dataset.idx = i;
+      if (el.getAttribute('src') !== this.list[i]) el.src = this.list[i];
+    });
   },
-  next(){ this.idx = (this.idx + 1) % this.list.length; this.show(); },
-  start(){
-    this.idx = Math.floor(Math.random() * this.list.length);
+  shuffle(){
+    const pool = this.list.map((_, i) => i);
+    for (let i = pool.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    this.tiles = pool.slice(0, 4);
     this.show();
+  },
+  rotate(){
+    const cur = new Set(this.tiles);
+    const avail = this.list.map((_, i) => i).filter(i => !cur.has(i));
+    if (!avail.length) return;
+    const k = Math.floor(Math.random() * 4);
+    const next = avail[Math.floor(Math.random() * avail.length)];
+    const el = document.querySelectorAll('.photo-wall .pw-tile')[k];
+    this.tiles[k] = next;
+    if (!el) return;
+    el.classList.add('flip');
+    setTimeout(() => {
+      el.src = this.list[next];
+      el.dataset.idx = next;
+      el.classList.remove('flip');
+    }, 180);
+  },
+  zoom(i){
+    i = Number(i);
+    if (!this.list[i]) return;
+    document.getElementById('photoZoomImg').src = this.list[i];
+    document.getElementById('photoZoom').classList.add('on');
+  },
+  closeZoom(){ document.getElementById('photoZoom').classList.remove('on'); },
+  next(){ this.rotate(); },
+  start(){
+    this.shuffle();
     // jsdom（自动化测试环境）里不挂定时器，否则测试进程退不出去；真实浏览器正常轮播
     if (/jsdom/i.test(navigator.userAgent)) return;
-    this.timer = setInterval(() => this.next(), 4000);
+    this.timer = setInterval(() => this.rotate(), 4000);
   }
 };
 function nextPhoto(){ Photos.next(); }
@@ -1102,6 +1157,16 @@ const Today = {
     document.getElementById('todayHint').textContent = total
       ? (finished === total ? '今天的事都搞定了，去玩会儿音乐吧 🎸' : '还剩 ' + (total - finished) + ' 件，加油')
       : '还没有安排，在下面加一条固定日程或随手待办';
+
+    // 今日速览：专注分钟 / 最近 DDL / 待复习错题（都来自其他功能已存的数据）
+    const mins = Store.list('focus_log:' + Util.today()).reduce((a, x) => a + (Number(x.mins) || 0), 0);
+    document.getElementById('tsFocus').textContent = mins;
+    const upcoming = Store.list('ddls')
+      .filter(x => Util.daysUntil(x.date) !== null && Util.daysUntil(x.date) >= 0)
+      .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const due = upcoming.length ? Util.daysUntil(upcoming[0].date) : null;
+    document.getElementById('tsDdl').textContent = due === null ? '—' : (due === 0 ? '今天' : due);
+    document.getElementById('tsRev').textContent = Store.list('mistakes').filter(x => x.next && x.next <= Util.today()).length;
 
     document.getElementById('planList').innerHTML = tpls.length ? tpls.map(t => {
       const on = doneSet.has(t.id);
