@@ -331,6 +331,89 @@ a.link{color:var(--accent);text-decoration:none;word-break:break-all;font-size:1
   .main > .page.on{max-width:1400px;margin:0 auto}
 }
 
+/* ==== 右栏：宽屏常驻（< 1340px 自动隐藏） ==== */
+.rail{display:none}
+.rail-card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:13px 14px;transition:background .25s,border-color .25s}
+.rc-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1.35;margin-bottom:9px;white-space:nowrap}
+.rc-act{margin-left:auto;display:flex;gap:5px;align-items:center}
+.rc-btn{font-family:inherit;font-size:11px;line-height:1;color:var(--text-dim);background:transparent;border:1px solid var(--line);border-radius:20px;padding:5px 8px;cursor:pointer;min-height:26px;white-space:nowrap}
+.rc-btn:hover{color:var(--accent);border-color:var(--accent)}
+.rc-btn:active{transform:scale(.96)}
+.rc-btn:disabled{opacity:.5;cursor:default}
+.rc-btn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+body.dark .rc-btn.on{color:#14220f}
+.rail .empty{padding:8px 0;text-align:left;line-height:1.7}
+.rail .empty a{color:var(--accent)}
+
+/* 英语 */
+.en-w{font-size:21px;font-weight:600;line-height:1.3;letter-spacing:.01em;word-break:break-word}
+.en-ph{font-family:var(--mono);font-size:12px;color:var(--text-dim);margin:2px 0 5px}
+.en-cn{font-size:14px;line-height:1.55}
+.en-ex{font-size:12px;line-height:1.65;color:var(--text-dim);margin-top:8px;padding-top:8px;border-top:1px dashed rgba(128,128,128,.22)}
+.en-ex b{display:block;font-weight:400;color:var(--text);font-size:12.5px}
+
+/* 今日热搜 */
+.hot-it{display:flex;gap:7px;align-items:flex-start;padding:4px 0;text-decoration:none;color:var(--text);font-size:12.5px;line-height:1.5}
+.hot-it:hover{color:var(--accent)}
+.hot-r{flex:0 0 15px;text-align:right;font-family:var(--mono);font-size:11px;color:var(--text-dim);padding-top:1px}
+.hot-it:nth-child(-n+3) .hot-r{color:#b5532a;font-weight:600}
+.hot-t{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hot-meta{font-size:11px;color:var(--text-dim);margin-top:5px}
+
+/* 每日一题 */
+.qz-meta{display:flex;gap:6px;align-items:center;margin-bottom:5px;font-size:11px;color:var(--text-dim)}
+.qz-q{font-size:13.5px;line-height:1.65;margin-bottom:8px;word-break:break-word;white-space:pre-wrap}
+.qz-opt{display:block;width:100%;text-align:left;font-family:inherit;font-size:12.5px;line-height:1.5;color:var(--text);background:rgba(128,128,128,.06);border:1px solid transparent;border-radius:10px;padding:7px 9px;margin-top:5px;cursor:pointer}
+.qz-opt:hover{border-color:var(--line)}
+.qz-opt.ok{background:rgba(74,103,65,.14);border-color:var(--accent)}
+.qz-opt.bad{background:rgba(200,85,61,.13);border-color:#c8553d}
+.qz-opt.dim{opacity:.55}
+.qz-exp{font-size:12px;line-height:1.65;color:var(--text-dim);margin-top:8px;padding:8px 9px;background:rgba(128,128,128,.06);border-radius:10px;word-break:break-word}
+.qz-foot{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+
+/* 金句 */
+.q-text{font-family:Georgia,"Songti SC","STSong",serif;font-size:14px;line-height:1.8;letter-spacing:.01em;word-break:break-word}
+.q-by{font-size:12px;color:var(--text-dim);margin-top:7px;text-align:right}
+
+/* 计算器 */
+.calc-disp{font-family:var(--mono);font-size:21px;font-weight:600;text-align:right;padding:7px 10px;background:rgba(128,128,128,.07);border-radius:10px;min-height:44px;overflow-x:auto;white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.5}
+.calc-disp.err{color:#c8553d}
+.calc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}
+.calc-k{font-family:var(--mono);font-size:15px;border:none;background:rgba(128,128,128,.08);color:var(--text);border-radius:9px;min-height:36px;cursor:pointer;padding:0;line-height:1}
+.calc-k:active{transform:scale(.95)}
+.calc-k.op{color:var(--accent);font-weight:600}
+.calc-k.eq{background:var(--accent);color:#fff}
+body.dark .calc-k.eq{color:#14220f}
+
+/* 课表 */
+.tt-day{font-size:11px;color:var(--text-dim);margin-bottom:4px}
+.tt-it{display:flex;gap:9px;align-items:flex-start;padding:6px 0;border-bottom:1px dashed rgba(128,128,128,.18)}
+.tt-it:last-of-type{border-bottom:none}
+.tt-it.past{opacity:.45}
+.tt-time{flex:0 0 42px;font-family:var(--mono);font-size:11px;line-height:1.45;color:var(--text-dim);padding-top:1px}
+.tt-time b{display:block;font-weight:600;color:var(--text);font-size:12px}
+.tt-it.next .tt-time b{color:var(--accent)}
+.tt-info{flex:1;min-width:0}
+.tt-name{font-size:13px;line-height:1.45;word-break:break-word}
+.tt-room{font-size:11.5px;color:var(--text-dim);line-height:1.45;margin-top:1px;word-break:break-word}
+.tt-tag{font-size:10px;color:var(--accent);border:1px solid var(--accent);border-radius:20px;padding:1px 6px;margin-left:3px;white-space:nowrap}
+.tt-foot{font-size:11px;color:var(--text-dim);margin-top:7px}
+
+/* 课表编辑弹窗 */
+.tt-m{position:fixed;inset:0;background:rgba(18,24,16,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:14px}
+.tt-m.on{display:flex}
+.tt-panel{width:min(94vw,420px);max-height:88vh;overflow:auto;background:var(--card);color:var(--text);border-radius:18px;padding:16px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+.tt-panel .rc-h{font-size:15px;margin-bottom:10px}
+.tt-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed rgba(128,128,128,.2);font-size:13px}
+.tt-row:last-child{border-bottom:none}
+.tt-row .tt-row-t{flex:1;min-width:0;line-height:1.5;word-break:break-word}
+.tt-row .tt-row-sub{font-size:11.5px;color:var(--text-dim)}
+
+@media (min-width:1340px){
+  .rail{display:flex;flex-direction:column;gap:12px;width:292px;flex-shrink:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:36px 20px 44px 0;scrollbar-width:none}
+  .rail::-webkit-scrollbar{display:none}
+}
+
 /* 夜间模式下，强调色底上的文字用深色保证对比度 */
 body.dark .btn:not(.ghost),body.dark .banner,body.dark .chip.on,body.dark .seg button.on,body.dark .box{color:#14220f}
 body.dark .btn.danger{color:#fff}
@@ -765,6 +848,118 @@ body.dark .btn.danger{color:#fff}
     <!-- ==== 功能：设置 END ==== -->
 
   </main>
+
+  <!-- ==== 功能：右栏 START ==== -->
+  <aside class="rail" id="rail" aria-label="右侧栏">
+    <div class="rail-card" id="railEn">
+      <div class="rc-h">🇬🇧 英语
+        <span class="rc-act">
+          <button class="rc-btn" onclick="Rail.speakEn()" aria-label="朗读单词和例句">🔊</button>
+          <button class="rc-btn" onclick="Rail.nextWord()">换一个</button>
+        </span>
+      </div>
+      <div id="enBody"></div>
+    </div>
+
+    <div class="rail-card" id="railHot">
+      <div class="rc-h">🔥 今日热搜
+        <span class="rc-act">
+          <button class="rc-btn" data-src="weibo" onclick="Rail.setHot('weibo')">微博</button>
+          <button class="rc-btn" data-src="zhihu" onclick="Rail.setHot('zhihu')">知乎</button>
+          <button class="rc-btn" onclick="Rail.refreshHot()" aria-label="刷新热搜">↻</button>
+        </span>
+      </div>
+      <div id="hotList"></div>
+      <div class="hot-meta" id="hotMeta"></div>
+    </div>
+
+    <div class="rail-card" id="railQuiz">
+      <div class="rc-h">📝 题目
+        <span class="rc-act"><button class="rc-btn" onclick="Rail.nextQuiz()">换一题</button></span>
+      </div>
+      <div id="quizBody"></div>
+    </div>
+
+    <div class="rail-card" id="railQuote">
+      <div class="rc-h">❝ 金句
+        <span class="rc-act">
+          <button class="rc-btn" onclick="Rail.copyQuote()">复制</button>
+          <button class="rc-btn" onclick="Rail.nextQuote()">换一句</button>
+        </span>
+      </div>
+      <div id="quoteBody"></div>
+    </div>
+
+    <div class="rail-card" id="railCalc">
+      <div class="rc-h">🧮 计算器
+        <span class="rc-act"><button class="rc-btn" onclick="Rail.calcKey('C')">清空</button></span>
+      </div>
+      <div class="calc-disp" id="calcDisp" aria-live="polite">0</div>
+      <div class="calc-keys">
+        <button class="calc-k op" data-k="(" onclick="Rail.calcKey(this.dataset.k)">(</button>
+        <button class="calc-k op" data-k=")" onclick="Rail.calcKey(this.dataset.k)">)</button>
+        <button class="calc-k op" data-k="%" onclick="Rail.calcKey(this.dataset.k)">%</button>
+        <button class="calc-k op" data-k="÷" onclick="Rail.calcKey(this.dataset.k)">÷</button>
+        <button class="calc-k" data-k="7" onclick="Rail.calcKey(this.dataset.k)">7</button>
+        <button class="calc-k" data-k="8" onclick="Rail.calcKey(this.dataset.k)">8</button>
+        <button class="calc-k" data-k="9" onclick="Rail.calcKey(this.dataset.k)">9</button>
+        <button class="calc-k op" data-k="×" onclick="Rail.calcKey(this.dataset.k)">×</button>
+        <button class="calc-k" data-k="4" onclick="Rail.calcKey(this.dataset.k)">4</button>
+        <button class="calc-k" data-k="5" onclick="Rail.calcKey(this.dataset.k)">5</button>
+        <button class="calc-k" data-k="6" onclick="Rail.calcKey(this.dataset.k)">6</button>
+        <button class="calc-k op" data-k="−" onclick="Rail.calcKey(this.dataset.k)">−</button>
+        <button class="calc-k" data-k="1" onclick="Rail.calcKey(this.dataset.k)">1</button>
+        <button class="calc-k" data-k="2" onclick="Rail.calcKey(this.dataset.k)">2</button>
+        <button class="calc-k" data-k="3" onclick="Rail.calcKey(this.dataset.k)">3</button>
+        <button class="calc-k op" data-k="+" onclick="Rail.calcKey(this.dataset.k)">+</button>
+        <button class="calc-k" data-k="0" onclick="Rail.calcKey(this.dataset.k)">0</button>
+        <button class="calc-k" data-k="." onclick="Rail.calcKey(this.dataset.k)">.</button>
+        <button class="calc-k" data-k="⌫" onclick="Rail.calcKey(this.dataset.k)" aria-label="退格">⌫</button>
+        <button class="calc-k eq" data-k="=" onclick="Rail.calcKey(this.dataset.k)">=</button>
+      </div>
+    </div>
+
+    <div class="rail-card" id="railTt">
+      <div class="rc-h">📘 课表
+        <span class="rc-act"><button class="rc-btn" onclick="Rail.openTt()">编辑</button></span>
+      </div>
+      <div id="ttBody"></div>
+    </div>
+  </aside>
+  <!-- ==== 功能：右栏 END ==== -->
+</div>
+
+<div class="tt-m" id="ttModal" onclick="Rail.ttBg(event)">
+  <div class="tt-panel">
+    <div class="rc-h">📘 编辑课表
+      <span class="rc-act"><button class="pe-x" onclick="Rail.closeTt()" aria-label="关闭">✕</button></span>
+    </div>
+    <div id="ttEditList"></div>
+    <div class="row" style="margin-top:10px">
+      <select id="ttDay" aria-label="星期" style="flex:0 0 88px">
+        <option value="1">周一</option>
+        <option value="2">周二</option>
+        <option value="3">周三</option>
+        <option value="4">周四</option>
+        <option value="5">周五</option>
+        <option value="6">周六</option>
+        <option value="7">周日</option>
+      </select>
+      <input type="text" id="ttName" placeholder="课程名，比如 信号与系统">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="ttRoom" placeholder="教室（可留空），比如 3-201">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input type="time" id="ttStart" aria-label="上课时间">
+      <span style="color:var(--text-dim);font-size:12px;flex-shrink:0">到</span>
+      <input type="time" id="ttEnd" aria-label="下课时间">
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" onclick="Rail.addClass()">添加课程</button>
+    </div>
+    <p class="hint">按星期几每周循环显示，右栏会自动标出今天的课和「下一节」。</p>
+  </div>
 </div>
 
 <div class="photo-zoom" id="photoZoom" onclick="Photos.zoomBg(event)">
@@ -2564,6 +2759,538 @@ const Sync = {
 /* ==== 双端同步 END ==== */
 
 
+/* ==== 功能：右栏 START ====
+   宽屏右栏：英语 / 今日热搜 / 题目 / 金句 / 计算器 / 课表
+   课表走 Store（随同步）；热搜只缓存在内存里，不写进备份和同步。 */
+const Rail = {
+  DAYS: ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+
+  EN: [
+    { w:'ubiquitous', ph:'/juːˈbɪkwɪtəs/', pos:'adj.', cn:'无处不在的；普遍存在的', ex:'Smartphones have become ubiquitous in modern life.', exCn:'智能手机在现代生活中已无处不在。' },
+    { w:'resilient', ph:'/rɪˈzɪliənt/', pos:'adj.', cn:'有韧性的；能迅速恢复的', ex:'She remained resilient despite repeated setbacks.', exCn:'尽管屡遭挫折，她依然坚韧。' },
+    { w:'alleviate', ph:'/əˈliːvieɪt/', pos:'v.', cn:'减轻，缓解', ex:'The new policy aims to alleviate the burden on students.', exCn:'新政策旨在减轻学生负担。' },
+    { w:'coherent', ph:'/kəʊˈhɪərənt/', pos:'adj.', cn:'连贯的；有条理的', ex:'Please give a coherent explanation of your idea.', exCn:'请把你的想法有条理地讲清楚。' },
+    { w:'deteriorate', ph:'/dɪˈtɪəriəreɪt/', pos:'v.', cn:'恶化，变坏', ex:'His health began to deteriorate under the pressure.', exCn:'在压力下，他的健康开始恶化。' },
+    { w:'meticulous', ph:'/məˈtɪkjələs/', pos:'adj.', cn:'一丝不苟的；细致的', ex:'She kept meticulous notes of every experiment.', exCn:'她为每次实验都做了细致的记录。' },
+    { w:'pragmatic', ph:'/præɡˈmætɪk/', pos:'adj.', cn:'务实的；实用主义的', ex:'We need a pragmatic approach to solving this problem.', exCn:'我们需要用务实的方法解决这个问题。' },
+    { w:'ambiguous', ph:'/æmˈbɪɡjuəs/', pos:'adj.', cn:'模棱两可的；含糊的', ex:'His answer was deliberately ambiguous.', exCn:'他的回答故意含糊其辞。' },
+    { w:'inevitable', ph:'/ɪnˈevɪtəbl/', pos:'adj.', cn:'不可避免的', ex:'Change is inevitable, so we might as well embrace it.', exCn:'变化不可避免，不如坦然接受。' },
+    { w:'scrutinize', ph:'/ˈskruːtənaɪz/', pos:'v.', cn:'仔细检查；审视', ex:'Reviewers will scrutinize every detail of the report.', exCn:'审稿人会仔细检查报告的每个细节。' },
+    { w:'negligible', ph:'/ˈneɡlɪdʒəbl/', pos:'adj.', cn:'微不足道的', ex:'The difference in cost is negligible.', exCn:'成本上的差别微乎其微。' },
+    { w:'profound', ph:'/prəˈfaʊnd/', pos:'adj.', cn:'深刻的；深远的', ex:'The book had a profound influence on my thinking.', exCn:'这本书对我的思想有深远影响。' },
+    { w:'plausible', ph:'/ˈplɔːzəbl/', pos:'adj.', cn:'看似合理的；可信的', ex:'She offered a plausible explanation for being late.', exCn:'她为迟到给出了一个看似合理的解释。' },
+    { w:'rigorous', ph:'/ˈrɪɡərəs/', pos:'adj.', cn:'严格的；严谨的', ex:'The study was conducted with rigorous methods.', exCn:'这项研究采用了严谨的方法。' },
+    { w:'subtle', ph:'/ˈsʌtl/', pos:'adj.', cn:'微妙的；细微的', ex:'There is a subtle difference between the two words.', exCn:'这两个词之间有细微的差别。' },
+    { w:'tangible', ph:'/ˈtændʒəbl/', pos:'adj.', cn:'有形的；实实在在的', ex:'We need tangible results, not just promises.', exCn:'我们需要实实在在的结果，而不只是承诺。' },
+    { w:'versatile', ph:'/ˈvɜːsətaɪl/', pos:'adj.', cn:'多才多艺的；多用途的', ex:'Python is a versatile language for both web and data work.', exCn:'Python 是一门兼顾网页和数据的通用语言。' },
+    { w:'vulnerable', ph:'/ˈvʌlnərəbl/', pos:'adj.', cn:'脆弱的；易受伤害的', ex:'Young trees are vulnerable to strong winds.', exCn:'幼树容易受到大风的伤害。' },
+    { w:'accommodate', ph:'/əˈkɒmədeɪt/', pos:'v.', cn:'容纳；适应；顾及', ex:'The hall can accommodate up to 500 people.', exCn:'这个大厅最多能容纳 500 人。' },
+    { w:'advocate', ph:'/ˈædvəkeɪt/', pos:'v.', cn:'提倡；主张', ex:'Many experts advocate regular exercise for mental health.', exCn:'许多专家提倡规律运动以促进心理健康。' }
+  ],
+
+  QUOTES: [
+    { t:'凡是过往，皆为序章。', b:'莎士比亚《暴风雨》' },
+    { t:'世界上只有一种真正的英雄主义，那就是认清生活的真相后依然热爱生活。', b:'罗曼·罗兰' },
+    { t:'愿中国青年都摆脱冷气，只是向上走，不必听自暴自弃者流的话。', b:'鲁迅《热风》' },
+    { t:'且视他人之疑目如盏盏鬼火，大胆地去走你的夜路。', b:'史铁生《病隙碎笔》' },
+    { t:'博观而约取，厚积而薄发。', b:'苏轼《稼说送张琥》' },
+    { t:'道阻且长，行则将至。', b:'古语' },
+    { t:'人间有味是清欢。', b:'苏轼《浣溪沙》' },
+    { t:'满地都是六便士，他却抬头看见了月亮。', b:'毛姆《月亮与六便士》' },
+    { t:'黑夜给了我黑色的眼睛，我却用它寻找光明。', b:'顾城《一代人》' },
+    { t:'万物皆有裂痕，那是光照进来的地方。', b:'莱昂纳德·科恩《颂歌》' },
+    { t:'纵有疾风起，人生不言弃。', b:'保罗·瓦雷里《海滨墓园》' },
+    { t:'岁月不居，时节如流。', b:'孔融《论盛孝章书》' },
+    { t:'没有比脚更长的路，没有比人更高的山。', b:'汪国真《山高路远》' },
+    { t:'The best way out is always through.', b:'Robert Frost' },
+    { t:'Not all those who wander are lost.', b:'J. R. R. Tolkien' },
+    { t:'We are all in the gutter, but some of us are looking at the stars.', b:'Oscar Wilde' },
+    { t:"It always seems impossible until it's done.", b:'Nelson Mandela' },
+    { t:'Stay hungry, stay foolish.', b:'Steve Jobs' }
+  ],
+
+  QUIZ: [
+    { s:'高数', q:'lim(x→0) sin(3x) / (2x) 的值是？', o:['0','2/3','3/2','不存在'], a:2, e:'x→0 时 sin 3x ~ 3x，所以原式 ~ 3x/(2x) = 3/2。' },
+    { s:'高数', q:'∫₀¹ 2x dx 等于？', o:['1/2','1','2','4'], a:1, e:'∫2x dx = x²，代入上下限得 1 − 0 = 1。' },
+    { s:'高数', q:'d/dx ln(x² + 1) 等于？', o:['1/(x²+1)','2x/(x²+1)','2x/(x²+1)²','1/(2x)'], a:1, e:'复合函数求导：1/(x²+1) · 2x = 2x/(x²+1)。' },
+    { s:'信号', q:'单位冲激信号 δ(t) 的傅里叶变换是？', o:['1','δ(ω)','1/(jω)','2πδ(ω)'], a:0, e:'按 F(ω)=∫f(t)e^(−jωt)dt 的定义，δ(t) 的傅里叶变换为常数 1。' },
+    { s:'线代', q:'n 阶方阵 A 可逆的充要条件是？', o:['tr(A) ≠ 0','|A| ≠ 0','A 有特征值 0','A 是对称矩阵'], a:1, e:'方阵可逆 ⇔ 行列式非零 ⇔ 满秩 ⇔ 0 不是特征值。' },
+    { s:'概率', q:'同时掷两枚公平硬币，至少有一枚正面的概率是？', o:['1/4','1/2','3/4','2/3'], a:2, e:'对立事件是两枚都是反面，概率 1/4，所以至少一枚正面为 1 − 1/4 = 3/4。' },
+    { s:'概率', q:'设 X ~ U(0, 2)，则 E(X) 等于？', o:['1/2','1','2','4'], a:1, e:'均匀分布 U(a, b) 的期望是 (a+b)/2，代入得 1。' },
+    { s:'数据结构', q:'栈（stack）的存取特点是？', o:['先进先出','后进先出','随机存取','按优先级出队'], a:1, e:'栈只在栈顶操作，后进先出（LIFO）；队列才是先进先出。' },
+    { s:'计网', q:'TCP 建立连接需要几次握手？', o:['1 次','2 次','3 次','4 次'], a:2, e:'TCP 三次握手：SYN → SYN+ACK → ACK，用来同步双方初始序列号并确认收发能力。' },
+    { s:'操作系统', q:'下列哪一项是资源分配的基本单位？', o:['线程','进程','程序','指令'], a:1, e:'进程是资源分配的基本单位，线程是 CPU 调度的基本单位。' },
+    { s:'离散', q:'集合 {1, 2, 3} 的子集个数是？', o:['3','6','8','9'], a:2, e:'含 n 个元素的集合共有 2ⁿ 个子集，2³ = 8。' },
+    { s:'英语', q:'“ubiquitous” 的意思是？', o:['稀有的','无处不在的','模糊的','短暂的'], a:1, e:'ubiquitous 意为“无处不在的、普遍存在的”，如 Smartphones are ubiquitous。' },
+    { s:'英语', q:'The new policy aims to ___ the burden on students.', o:['alleviate','aggravate','allocate','accumulate'], a:0, e:'alleviate 意为“减轻、缓解”，alleviate the burden 是常见搭配；其余三项分别是加重、分配、积累。' },
+    { s:'英语', q:'The results are ___ with our hypothesis.', o:['consistent','persistent','sufficient','convenient'], a:0, e:'be consistent with 意为“与……一致”，是固定搭配。' }
+  ],
+
+  hotSource: 'weibo',
+  _hot: {},
+  _hotSeq: 0,
+  _day: '',
+  enOff: 0,
+  quoteOff: 0,
+  quizIdx: null,
+  quizPicked: null,
+  quizSaved: false,
+  calcExpr: '',
+  calcErr: false,
+
+  _dayNum(){
+    const d = new Date();
+    return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  },
+  _rollDay(){
+    const t = Util.today();
+    if (this._day === t) return false;
+    this._day = t;
+    this.enOff = 0;
+    this.quoteOff = 0;
+    this.quizIdx = ((this._dayNum() % this.QUIZ.length) + this.QUIZ.length) % this.QUIZ.length;
+    this.quizPicked = null;
+    this.quizSaved = false;
+    this._hot = {};
+    return true;
+  },
+
+  init(){
+    if (!document.getElementById('rail')) return;
+    this._rollDay();
+    this.refresh();
+  },
+  refresh(){
+    if (!document.getElementById('rail')) return;
+    this._rollDay();
+    this.renderEn();
+    this.renderHot();
+    this.renderQuiz();
+    this.renderQuote();
+    this.paintCalc();
+    this.renderTt();
+  },
+
+  /* ── 英语单词卡 ── */
+  _word(){
+    const n = this.EN.length;
+    return this.EN[((this._dayNum() + this.enOff) % n + n) % n];
+  },
+  renderEn(){
+    const box = document.getElementById('enBody');
+    if (!box) return;
+    const w = this._word();
+    box.innerHTML =
+      '<div class="en-w">' + Util.esc(w.w) + '</div>' +
+      '<div class="en-ph">' + Util.esc(w.ph) + ' · ' + Util.esc(w.pos) + '</div>' +
+      '<div class="en-cn">' + Util.esc(w.cn) + '</div>' +
+      '<div class="en-ex"><b>' + Util.esc(w.ex) + '</b>' + Util.esc(w.exCn) + '</div>';
+  },
+  nextWord(){ this.enOff++; this.renderEn(); },
+  speakEn(){
+    const w = this._word();
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      return UI.toast('这个浏览器不支持朗读');
+    }
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(w.w + '. ' + w.ex);
+      u.lang = 'en-US';
+      u.rate = 0.9;
+      speechSynthesis.speak(u);
+    } catch (e) { UI.toast('朗读失败，换个浏览器试试'); }
+  },
+
+  /* ── 今日热搜（60s 公开接口，内存缓存，不写进备份） ── */
+  renderHot(){
+    if (!document.getElementById('hotList')) return;
+    this._paintHotSrc();
+    const c = this._hot[this.hotSource];
+    if (c) return this._paintHot(c);
+    this._fetchHot(this.hotSource);
+  },
+  setHot(src){
+    if (src !== 'weibo' && src !== 'zhihu') return;
+    if (this.hotSource === src) return;
+    this.hotSource = src;
+    this.renderHot();
+  },
+  refreshHot(){
+    delete this._hot[this.hotSource];
+    this.renderHot();
+  },
+  _paintHotSrc(){
+    document.querySelectorAll('#railHot [data-src]').forEach(b =>
+      b.classList.toggle('on', b.dataset.src === this.hotSource));
+  },
+  _fetchHot(src){
+    const list = document.getElementById('hotList');
+    if (!list) return;
+    const seq = ++this._hotSeq;
+    list.innerHTML = '<div class="empty">正在拉取热榜…</div>';
+    const meta = document.getElementById('hotMeta');
+    if (meta) meta.textContent = '';
+    if (typeof fetch !== 'function') {
+      list.innerHTML = '<div class="empty">当前环境不能联网。</div>';
+      return;
+    }
+    const ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => { try { if (ac) ac.abort(); } catch (e) {} }, 9000);
+    fetch('https://60s.viki.moe/v2/' + src, { cache: 'no-store', signal: ac ? ac.signal : undefined })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(j => {
+        const items = (j.data || []).slice(0, 8).map(x => ({
+          t: String(x.title || '').trim(),
+          u: /^https?:\/\//i.test(String(x.link || '')) ? String(x.link) : ''
+        })).filter(x => x.t);
+        if (!items.length) throw new Error('empty');
+        this._hot[src] = { d: Util.today(), items, at: Date.now() };
+        if (seq === this._hotSeq && this.hotSource === src) this._paintHot(this._hot[src]);
+      })
+      .catch(() => {
+        if (seq !== this._hotSeq || this.hotSource !== src) return;
+        const old = this._hot[src];
+        if (old && old.items && old.items.length) return this._paintHot(old, '刷新失败，显示上次结果');
+        list.innerHTML = '<div class="empty">热搜暂时拉不到。<a class="link" href="' +
+          (src === 'zhihu' ? 'https://www.zhihu.com/hot' : 'https://s.weibo.com/top/summary') +
+          '" target="_blank" rel="noopener">直接去' + (src === 'zhihu' ? '知乎' : '微博') + '看 ↗</a></div>';
+      })
+      .finally(() => clearTimeout(timer));
+  },
+  _paintHot(c, note){
+    const list = document.getElementById('hotList');
+    const meta = document.getElementById('hotMeta');
+    if (!list) return;
+    const fallback = this.hotSource === 'zhihu' ? 'https://www.zhihu.com/hot' : 'https://s.weibo.com/top/summary';
+    list.innerHTML = c.items.map((x, i) =>
+      '<a class="hot-it" href="' + Util.esc(x.u || fallback) + '" target="_blank" rel="noopener">' +
+        '<span class="hot-r">' + (i + 1) + '</span>' +
+        '<span class="hot-t">' + Util.esc(x.t) + '</span>' +
+      '</a>').join('');
+    if (meta) {
+      const at = new Date(c.at || Date.now());
+      const hm = String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
+      meta.textContent = note || ((this.hotSource === 'weibo' ? '微博' : '知乎') + '热榜 · ' + hm + ' 更新 · 点条目跳转');
+    }
+  },
+
+  /* ── 每日一题 ── */
+  renderQuiz(){
+    const box = document.getElementById('quizBody');
+    if (!box) return;
+    if (this.quizIdx === null) this._rollDay();
+    const it = this.QUIZ[this.quizIdx];
+    const L = ['A', 'B', 'C', 'D'];
+    let h = '<div class="qz-meta"><span class="tag">' + Util.esc(it.s) + '</span><span>每日一题</span></div>' +
+      '<div class="qz-q">' + Util.esc(it.q) + '</div>';
+    it.o.forEach((opt, i) => {
+      let cls = 'qz-opt', dis = '';
+      if (this.quizPicked !== null) {
+        dis = ' disabled';
+        if (i === it.a) cls += ' ok';
+        else if (i === this.quizPicked) cls += ' bad';
+        else cls += ' dim';
+      }
+      h += '<button type="button" class="' + cls + '"' + dis + ' onclick="Rail.pickQuiz(' + i + ')">' +
+        L[i] + '. ' + Util.esc(opt) + '</button>';
+    });
+    if (this.quizPicked !== null) {
+      h += '<div class="qz-exp">' + (this.quizPicked === it.a ? '✅ 答对了。' : '❌ 正确答案是 ' + L[it.a] + '。') +
+        Util.esc(it.e) + '</div>';
+      if (this.quizPicked !== it.a) {
+        h += '<div class="qz-foot"><button class="rc-btn" onclick="Rail.saveQuiz()"' +
+          (this.quizSaved ? ' disabled' : '') + '>' + (this.quizSaved ? '已存进错题本 ✓' : '记进错题本') + '</button></div>';
+      }
+    }
+    box.innerHTML = h;
+  },
+  pickQuiz(i){
+    if (this.quizPicked !== null) return;
+    const it = this.QUIZ[this.quizIdx];
+    if (i < 0 || i >= it.o.length) return;
+    this.quizPicked = i;
+    this.renderQuiz();
+    UI.toast(i === it.a ? '答对了 🎉' : '答错了，看看解析');
+  },
+  nextQuiz(){
+    if (this.quizIdx === null) this._rollDay();
+    this.quizIdx = (this.quizIdx + 1) % this.QUIZ.length;
+    this.quizPicked = null;
+    this.quizSaved = false;
+    this.renderQuiz();
+  },
+  saveQuiz(){
+    const it = this.QUIZ[this.quizIdx];
+    if (!it || this.quizPicked === null || this.quizSaved || this.quizPicked === it.a) return;
+    const opts = it.o.map((s, i) => 'ABCD'[i] + '. ' + s).join('\n');
+    Store.upsert('mistakes', {
+      subject: it.s,
+      question: it.q + '\n' + opts,
+      reason: '正确答案：' + 'ABCD'[it.a] + '。' + it.e,
+      stage: 0,
+      next: Util.addDays(1),
+      created: Date.now()
+    });
+    this.quizSaved = true;
+    this.renderQuiz();
+    UI.toast('已存进错题本，明天提醒你复习');
+  },
+
+  /* ── 金句 ── */
+  _quote(){
+    const n = this.QUOTES.length;
+    return this.QUOTES[((this._dayNum() + this.quoteOff) % n + n) % n];
+  },
+  renderQuote(){
+    const box = document.getElementById('quoteBody');
+    if (!box) return;
+    const q = this._quote();
+    box.innerHTML = '<div class="q-text">' + Util.esc(q.t) + '</div>' +
+      '<div class="q-by">— ' + Util.esc(q.b) + '</div>';
+  },
+  nextQuote(){ this.quoteOff++; this.renderQuote(); },
+  copyQuote(){
+    const q = this._quote();
+    const txt = q.t + ' —— ' + q.b;
+    const done = () => UI.toast('已复制');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(done).catch(() => this._copyFallback(txt, done));
+    } else {
+      this._copyFallback(txt, done);
+    }
+  },
+  _copyFallback(txt, done){
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      done();
+    } catch (e) { UI.toast('复制失败，长按选中复制吧'); }
+  },
+
+  /* ── 计算器（自己解析，不用 eval） ── */
+  calcKey(k){
+    if (k === 'C') { this.calcExpr = ''; this.calcErr = false; return this.paintCalc(); }
+    if (k === '=') return this.calcEvalNow();
+    if (k === '⌫') { this.calcExpr = this.calcExpr.slice(0, -1); this.calcErr = false; return this.paintCalc(); }
+    const map = { '÷': '/', '×': '*', '−': '-' };
+    const ch = map[k] || k;
+    if (this.calcErr) { this.calcExpr = ''; this.calcErr = false; }
+    if ('+-*/%'.indexOf(ch) >= 0) {
+      if (!this.calcExpr) { if (ch !== '-') return; }
+      else if ('+-*/%('.indexOf(this.calcExpr.slice(-1)) >= 0) {
+        if (!(ch === '-' && this.calcExpr.slice(-1) === '(')) this.calcExpr = this.calcExpr.slice(0, -1);
+      }
+    }
+    if (ch === '.') {
+      const tail = this.calcExpr.split(/[^\d.]/).pop();
+      if (tail.indexOf('.') >= 0) return;
+      if (!tail) {
+        if (this.calcExpr && !/[+\-*/%(]/.test(this.calcExpr.slice(-1))) return;
+        this.calcExpr += '0.';
+        return this.paintCalc();
+      }
+    }
+    if (ch === ')') {
+      const opens = (this.calcExpr.match(/\(/g) || []).length;
+      const closes = (this.calcExpr.match(/\)/g) || []).length;
+      if (!this.calcExpr || closes >= opens || '+-*/%('.indexOf(this.calcExpr.slice(-1)) >= 0) return;
+    }
+    if (this.calcExpr.length >= 42) return;
+    this.calcExpr += ch;
+    this.paintCalc();
+  },
+  paintCalc(){
+    const el = document.getElementById('calcDisp');
+    if (!el) return;
+    el.classList.toggle('err', !!this.calcErr);
+    el.textContent = this.calcErr ? '错误' : (this.calcExpr
+      ? this.calcExpr.replace(/\*/g, '×').replace(/\//g, '÷').replace(/-/g, '−')
+      : '0');
+  },
+  calcEvalNow(){
+    if (!this.calcExpr || this.calcErr) return;
+    try {
+      let r = this._calcEval(this.calcExpr);
+      if (!isFinite(r)) throw new Error('bad');
+      r = Math.round(r * 1e10) / 1e10;
+      this.calcExpr = String(r);
+      this.calcErr = false;
+      this.paintCalc();
+    } catch (e) {
+      this.calcExpr = '';
+      this.calcErr = true;
+      this.paintCalc();
+      UI.toast('算式看不太懂，检查一下');
+    }
+  },
+  _calcEval(s){
+    let i = 0;
+    const peek = () => s[i] || '';
+    const expr = () => {
+      let v = term();
+      while (peek() === '+' || peek() === '-') {
+        const op = s[i++];
+        const r = term();
+        v = op === '+' ? v + r : v - r;
+      }
+      return v;
+    };
+    const term = () => {
+      let v = factor();
+      while (peek() === '*' || peek() === '/' || peek() === '%') {
+        const op = s[i++];
+        const r = factor();
+        if (op === '*') v *= r;
+        else if (op === '/') { if (r === 0) throw new Error('div0'); v /= r; }
+        else v %= r;
+      }
+      return v;
+    };
+    const factor = () => {
+      if (peek() === '-') { i++; return -factor(); }
+      if (peek() === '+') { i++; return factor(); }
+      if (peek() === '(') {
+        i++;
+        const v = expr();
+        if (peek() !== ')') throw new Error('paren');
+        i++;
+        return v;
+      }
+      const start = i;
+      while (/[\d.]/.test(peek())) i++;
+      if (i === start) throw new Error('num');
+      const n = Number(s.slice(start, i));
+      if (isNaN(n)) throw new Error('num');
+      return n;
+    };
+    const r = expr();
+    if (i < s.length) throw new Error('tail');
+    return r;
+  },
+
+  /* ── 课表 ── */
+  renderTt(){
+    const box = document.getElementById('ttBody');
+    if (!box) return;
+    const all = Store.list('timetable');
+    if (!all.length) {
+      box.innerHTML = '<div class="empty">还没有课表。点右上角「编辑」把课加进来，这里会显示今天的课和下一节。</div>';
+      return;
+    }
+    const now = new Date();
+    const dow = now.getDay() || 7;
+    const cur = now.getHours() * 60 + now.getMinutes();
+    const byStart = (a, b) => String(a.start || '').localeCompare(String(b.start || ''));
+    const today = all.filter(x => Number(x.day) === dow).sort(byStart);
+    let title = '今天 · ' + this.DAYS[dow];
+    let list = today;
+    let isToday = true;
+    if (!today.length) {
+      for (let k = 1; k <= 7; k++) {
+        const d = ((dow - 1 + k) % 7) + 1;
+        const l = all.filter(x => Number(x.day) === d).sort(byStart);
+        if (l.length) {
+          list = l;
+          title = (k === 1 ? '明天' : '下一次课') + ' · ' + this.DAYS[d];
+          isToday = false;
+          break;
+        }
+      }
+    }
+    let h = '<div class="tt-day">' + title + ' · ' + list.length + ' 节</div>';
+    if (!isToday) {
+      list.forEach(x => { h += this._ttRow(x, false, false, ''); });
+      box.innerHTML = h;
+      return;
+    }
+    let nextMarked = false, anyLeft = false;
+    list.forEach(x => {
+      const s = this._hm(x.start), e = this._hm(x.end || x.start);
+      let past = false, next = false, tag = '';
+      if (e <= cur) past = true;
+      else {
+        anyLeft = true;
+        if (!nextMarked) {
+          nextMarked = true;
+          next = true;
+          tag = s > cur ? '<span class="tt-tag">下一节</span>' : '<span class="tt-tag">上课中</span>';
+        }
+      }
+      h += this._ttRow(x, past, next, tag);
+    });
+    h += '<div class="tt-foot">' + (anyLeft ? '按每周课表自动显示' : '今天的课都上完啦 🎉') + '</div>';
+    box.innerHTML = h;
+  },
+  _hm(t){
+    const p = String(t || '').split(':');
+    return (Number(p[0]) || 0) * 60 + (Number(p[1]) || 0);
+  },
+  _ttRow(x, past, next, tag){
+    return '<div class="tt-it' + (past ? ' past' : '') + (next ? ' next' : '') + '">' +
+      '<div class="tt-time"><b>' + Util.esc(x.start || '') + '</b>' + Util.esc(x.end || '') + '</div>' +
+      '<div class="tt-info"><div class="tt-name">' + Util.esc(x.name) + tag + '</div>' +
+      (x.room ? '<div class="tt-room">' + Util.esc(x.room) + '</div>' : '') +
+      '</div></div>';
+  },
+  openTt(){
+    const m = document.getElementById('ttModal');
+    if (!m) return;
+    m.classList.add('on');
+    this.renderTtEditor();
+  },
+  closeTt(){ const m = document.getElementById('ttModal'); if (m) m.classList.remove('on'); },
+  ttBg(e){ if (e.target && e.target.id === 'ttModal') this.closeTt(); },
+  renderTtEditor(){
+    const box = document.getElementById('ttEditList');
+    if (!box) return;
+    const all = Store.list('timetable').slice().sort((a, b) =>
+      (Number(a.day) - Number(b.day)) || String(a.start || '').localeCompare(String(b.start || '')));
+    box.innerHTML = all.length ? all.map(x =>
+      '<div class="tt-row"><div class="tt-row-t">' +
+        Util.esc(this.DAYS[Number(x.day)] || '') + ' ' + Util.esc(x.start || '') +
+        (x.end ? '–' + Util.esc(x.end) : '') + ' · ' + Util.esc(x.name) +
+        (x.room ? ' · <span class="tt-row-sub">' + Util.esc(x.room) + '</span>' : '') +
+      '</div>' +
+      '<button class="del" style="min-width:32px;min-height:32px;padding:4px 6px;margin:0" onclick="Rail.delClass(\'' + x.id + '\')" aria-label="删除课程">✕</button></div>'
+    ).join('') : '<div class="empty" style="padding:10px 0;text-align:left">还没有课，在下面加第一节</div>';
+  },
+  addClass(){
+    const dayEl = document.getElementById('ttDay');
+    const nameEl = document.getElementById('ttName');
+    const roomEl = document.getElementById('ttRoom');
+    const startEl = document.getElementById('ttStart');
+    const endEl = document.getElementById('ttEnd');
+    if (!dayEl || !nameEl || !startEl || !endEl) return;
+    const day = Number(dayEl.value) || 1;
+    const name = nameEl.value.trim();
+    const room = roomEl ? roomEl.value.trim() : '';
+    const start = startEl.value, end = endEl.value;
+    if (!name) return UI.toast('写一下课程名');
+    if (!start) return UI.toast('选一下上课时间');
+    if (!end) return UI.toast('选一下下课时间');
+    if (end <= start) return UI.toast('下课时间要晚于上课时间');
+    Store.upsert('timetable', { day, name, room, start, end });
+    nameEl.value = '';
+    if (roomEl) roomEl.value = '';
+    this.renderTtEditor();
+    this.renderTt();
+    UI.toast('已加进课表');
+  },
+  delClass(id){
+    Store.softDelete('timetable', id);
+    this.renderTtEditor();
+    this.renderTt();
+  }
+};
+/* ==== 功能：右栏 END ==== */
+
+
 /* ═══════════════════════════════════════════════════════════
    App · 路由与启动
    ═══════════════════════════════════════════════════════════ */
@@ -2602,12 +3329,14 @@ const App = {
     this.go(this.routes.some(r => r.id === last) ? last : this.routes[0].id);
 
     Photos.start();
+    if (typeof Rail !== 'undefined') Rail.init();
     this.checkBackup();
     if (typeof Sync !== 'undefined') Sync.init();
   },
 
   refresh(){
     if (typeof Photos !== 'undefined') Photos.reload();
+    if (typeof Rail !== 'undefined') Rail.refresh();
     const cur = document.querySelector('.page.on');
     if (!cur) return;
     const id = cur.id.replace('page-', '');
