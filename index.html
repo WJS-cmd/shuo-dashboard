@@ -720,35 +720,61 @@ body.dark .btn.danger{color:#fff}
     </section>
     <!-- ==== 功能：DDL END ==== -->
 
-    <!-- ==== 功能：错题本 START ==== -->
-    <section class="page" id="page-mistakes">
-      <div class="page-title">错题本</div>
-      <div class="page-sub">按遗忘曲线自动排：1 / 2 / 4 / 7 / 15 / 30 天</div>
+    <!-- ==== 功能：学习 START ==== -->
+    <section class="page" id="page-study">
+      <div class="page-title">学习</div>
+      <div class="page-sub">错题和知识点合成一套卡：先自己回忆，再翻面看答案，按遗忘曲线排下次</div>
 
-      <div class="mist-left">
-        <div class="card">
-          <h2>🔁 今天要复习</h2>
-          <div id="mHero"></div>
-          <div id="mDueList"></div>
-        </div>
-
-        <div class="card">
-          <h2>📕 全部错题 <span class="tag" id="mCount" style="margin-left:auto"></span></h2>
-          <div class="chips" id="mChips"></div>
-          <div id="mAllList"></div>
-        </div>
+      <div class="card wide">
+        <h2>🔁 今天要复习 <span class="tag" id="stCount" style="margin-left:auto"></span></h2>
+        <div id="stHero"></div>
+        <div id="stSession"></div>
       </div>
 
       <div class="card">
-        <h2>➕ 记一道错题</h2>
-        <div class="row"><input type="text" id="mSubject" placeholder="科目，比如 数据结构"></div>
-        <textarea id="mQuestion" placeholder="题目 / 题干（抄题或简述）" style="margin-top:8px"></textarea>
-        <textarea id="mReason" placeholder="错因 / 正确思路（可留空，AI 讲题会参考）" style="margin-top:8px"></textarea>
-        <div class="row" style="margin-top:10px"><button class="btn" onclick="Mistakes.add()">存进错题本</button></div>
-        <p class="hint">存进去后明天开始第一轮复习。点「会了」间隔拉长，点「忘了」从头再来。</p>
+        <h2>➕ 加一张卡</h2>
+        <div class="chips" id="stTabs">
+          <button class="chip on" data-kind="mistake" onclick="Study.setTab('mistake')">错题</button>
+          <button class="chip" data-kind="know" onclick="Study.setTab('know')">知识点</button>
+        </div>
+        <div class="row"><input type="text" id="stSubj" placeholder="科目，比如 高等数学 / C 语言"></div>
+        <div id="stFields">
+          <div id="stF-mistake">
+            <textarea id="stQuestion" placeholder="题目 / 题干（正面）" style="margin-top:8px"></textarea>
+            <textarea id="stReason" placeholder="答案 / 正确思路（背面，复习时先盖住）" style="margin-top:8px"></textarea>
+          </div>
+          <div id="stF-know" style="display:none">
+            <input type="text" id="stTitle" placeholder="知识点标题，比如 等价无穷小替换" style="margin-top:8px">
+            <textarea id="stBody" placeholder="正文 / 要点（背面，复习时先盖住）" style="margin-top:8px"></textarea>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn" onclick="Study.add()">存进复习队列</button></div>
+        <p class="hint">存进去今天就能复习一遍。只写自己会忘的，一张卡只考一件事。</p>
+      </div>
+
+      <div class="card">
+        <h2>📚 全部卡片 <span class="tag" id="stListCount" style="margin-left:auto"></span></h2>
+        <div class="chips" id="stChips"></div>
+        <div id="stList"></div>
+        <div class="row" style="margin-top:10px;flex-wrap:wrap">
+          <button class="btn ghost sm" onclick="Study.pickFile()">📄 从文件导入</button>
+          <button class="btn ghost sm" onclick="Study.openImport()">粘贴导入知识点</button>
+        </div>
+        <input type="file" id="stFileInput" accept=".txt,.md,.markdown,.csv,.tsv,.json,.srt,.docx,.pptx,.xlsx,.pdf" multiple style="display:none" onchange="Study.onFiles(this)">
+        <p class="hint">文件导入支持 txt / md / csv / docx / pptx / xlsx / pdf；文件只在这台设备上解析，不会上传。</p>
+      </div>
+
+      <div class="card wide">
+        <h2>✨ AI 整理一张知识点</h2>
+        <div class="row">
+          <input type="text" id="stAiTopic" placeholder="输入主题，比如 傅里叶变换 / 进程调度" onkeydown="if(event.key==='Enter')Study.generate()">
+          <button class="btn" onclick="Study.generate()">生成</button>
+        </div>
+        <p class="hint">生成后会直接进复习队列。AI 内容可能会有小错，自己核对一遍再背。</p>
+        <div id="stAiOut" class="ai-out" style="display:none"></div>
       </div>
     </section>
-    <!-- ==== 功能：错题本 END ==== -->
+    <!-- ==== 功能：学习 END ==== -->
 
     <!-- ==== 功能：专注 START ==== -->
     <section class="page" id="page-focus">
@@ -796,34 +822,6 @@ body.dark .btn.danger{color:#fff}
       </div>
     </section>
     <!-- ==== 功能：专注 END ==== -->
-
-    <!-- ==== 功能：知识点 START ==== -->
-    <section class="page" id="page-know">
-      <div class="page-title">知识点</div>
-      <div class="page-sub">打开就有，飞行模式也能看</div>
-
-      <div class="card">
-        <h2>📚 今日一张</h2>
-        <div id="knowToday"></div>
-        <p class="hint" id="knowDay"></p>
-      </div>
-
-      <div class="card">
-        <h2>✨ AI 生成一张</h2>
-        <div class="row">
-          <input type="text" id="knowTopic" placeholder="输入主题，比如 傅里叶变换 / 进程调度" onkeydown="if(event.key==='Enter')Know.generate()">
-          <button class="btn" onclick="Know.generate()">生成</button>
-        </div>
-        <p class="hint">AI 生成的内容可能会有小错，自己核对一遍再背。</p>
-        <div id="knowAiOut" class="ai-out" style="display:none"></div>
-      </div>
-
-      <div class="card wide">
-        <h2>🗂 全部知识点 <span class="tag" id="knowCount" style="margin-left:auto"></span><button class="rc-btn" onclick="Know.openImport()">导入</button></h2>
-        <div id="knowList"></div>
-      </div>
-    </section>
-    <!-- ==== 功能：知识点 END ==== -->
 
     <!-- ==== 功能：音乐 START ==== -->
     <section class="page" id="page-music">
@@ -1175,18 +1173,33 @@ body.dark .btn.danger{color:#fff}
   <!-- ==== 功能：右栏 END ==== -->
 </div>
 
-<div class="tt-m" id="knowImpModal" onclick="Know.impBg(event)">
+<div class="tt-m" id="knowImpModal" onclick="Study.impBg(event)">
   <div class="tt-panel" style="width:min(94vw,540px)">
     <div class="rc-h"><span>📥 导入知识点</span>
-      <span class="rc-act"><button class="pe-x" onclick="Know.closeImport()" aria-label="关闭">✕</button></span>
+      <span class="rc-act"><button class="pe-x" onclick="Study.closeImport()" aria-label="关闭">✕</button></span>
     </div>
-    <p class="hint" style="margin-top:0">每张卡片第一行写 <b>科目 | 标题</b>，下面几行写正文；多张卡片之间用一行 <b>---</b> 分开。也支持一行写完：<b>科目 | 标题 | 正文</b>（正文里的换行可写 <b>\n</b>）。导入后会出现在「全部知识点」里，并参与每日一张轮换。</p>
+    <p class="hint" style="margin-top:0">每张卡片第一行写 <b>科目 | 标题</b>，下面几行写正文；多张卡片之间用一行 <b>---</b> 分开。也支持一行写完：<b>科目 | 标题 | 正文</b>（正文里的换行可写 <b>\n</b>）。导入后会进「学习」的复习队列，今天就能开始复习。</p>
     <textarea id="knowImpText" style="margin-top:8px;min-height:150px" spellcheck="false"></textarea>
     <div class="row" style="margin-top:8px;flex-wrap:wrap">
-      <button class="btn sm" onclick="Know.doImport()">导入</button>
-      <button class="btn sm ghost" onclick="Know.impSample()">填入示例</button>
+      <button class="btn sm" onclick="Study.doImport()">导入</button>
+      <button class="btn sm ghost" onclick="Study.impSample()">填入示例</button>
     </div>
     <p class="hint" id="knowImpMsg"></p>
+  </div>
+</div>
+
+<div class="tt-m" id="stFileModal" onclick="Study.fileBg(event)">
+  <div class="tt-panel" style="width:min(94vw,560px)">
+    <div class="rc-h"><span>📄 从文件导入</span>
+      <span class="rc-act"><button class="pe-x" onclick="Study.closeFile()" aria-label="关闭">✕</button></span>
+    </div>
+    <p class="hint" style="margin-top:0">支持 <b>.txt / .md / .csv / .docx / .pptx / .xlsx / .pdf</b>。文件只在你的设备上解析，不会上传；扫描版 PDF、图片型 PPT 提不出文字。提取出来的卡片先给你过目，勾选后才会进复习队列。</p>
+    <p class="hint" id="stFileMsg" style="margin:6px 0"></p>
+    <div id="stFilePreview" style="max-height:46vh;overflow:auto;margin-top:6px"></div>
+    <div class="row" style="margin-top:8px;flex-wrap:wrap">
+      <button class="btn sm" id="stFileOk" onclick="Study.doFileImport()" style="display:none">导入选中的卡</button>
+      <button class="btn sm ghost" onclick="Study.closeFile()">取消</button>
+    </div>
   </div>
 </div>
 
@@ -2300,7 +2313,7 @@ const Today = {
       .sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const due = upcoming.length ? Util.daysUntil(upcoming[0].date) : null;
     document.getElementById('tsDdl').textContent = due === null ? '—' : (due === 0 ? '今天' : due);
-    document.getElementById('tsRev').textContent = Store.list('mistakes').filter(x => x.next && x.next <= Util.today()).length;
+    document.getElementById('tsRev').textContent = typeof Study !== 'undefined' ? Study.dueCount() : 0;
 
     document.getElementById('planList').innerHTML = tpls.length ? tpls.map(t => {
       const on = doneSet.has(t.id);
@@ -2432,106 +2445,254 @@ const DDL = {
 /* ==== 功能：DDL END ==== */
 
 
-/* ==== 功能：错题本 START ==== */
-/* 艾宾浩斯复习引擎：间隔 1 / 2 / 4 / 7 / 15 / 30 天
-   stage 表示已通过的轮数：0 → 1 天后；1 → 2 天后；… 5 → 30 天后；忘了打回 0（明天再来） */
-const Mistakes = {
+/* ==== 功能：学习 START ==== */
+/* 错题和知识点合成一套「卡」：
+   正面是问题（题干 / 知识点标题），背面是答案（解析 / 正文）。
+   复习时必须先自己回忆，再翻面自评；间隔 1 / 2 / 4 / 7 / 15 / 30 天。
+   忘了 → 回到本次队列末尾，结束前再考一遍，到期日重置为明天。 */
+const Study = {
   IV: [1, 2, 4, 7, 15, 30],
+  tab: 'mistake',
   filter: '',
-  chips: [''],
+  chips: [],
+  sess: null,
+  PACK: [
+    { subject: '高等数学', title: '泰勒展开（必背 8 个）', body:
+'e^x = 1 + x + x²/2! + x³/3! + o(x³)\nsin x = x − x³/3! + x⁵/5! + o(x⁵)\ncos x = 1 − x²/2! + x⁴/4! + o(x⁴)\nln(1+x) = x − x²/2 + x³/3 + o(x³)\n(1+x)^α = 1 + αx + α(α−1)x²/2! + o(x²)\n1/(1−x) = 1 + x + x² + x³ + o(x³)\ntan x = x + x³/3 + o(x³)\narctan x = x − x³/3 + o(x³)\n考点：求极限时展开到与分母同阶；加减法里慎用等价无穷小替换。' },
+    { subject: '高等数学', title: '洛必达法则适用条件', body:
+'1. 只适用于 0/0 或 ∞/∞ 型未定式\n2. 分子分母在去心邻域内可导，且分母导数不为 0\n3. lim f′(x)/g′(x) 存在（或为 ∞）时，lim f(x)/g(x) = lim f′(x)/g′(x)\n易错：每用一次都要检查是否仍是未定式；0·∞、∞−∞、1^∞ 先化成 0/0 或 ∞/∞；能约分、能用等价无穷小的先化简再求导。' },
+    { subject: '数据结构', title: '快速排序', body:
+'思路：选基准 pivot，一趟划分把小于 pivot 的放左边、大于的放右边，再递归处理左右两段。\n时间复杂度：平均 O(n log n)，最坏 O(n²)（原本有序且取端点作 pivot）。\n空间复杂度：O(log n)（递归栈）。\n稳定性：不稳定。\n考点：一趟划分的指针移动过程；最坏情况出现的条件；优化手段：随机 pivot、三数取中。' },
+    { subject: '数据结构', title: '二叉树的四种遍历', body:
+'先序：根 → 左 → 右\n中序：左 → 根 → 右（二叉搜索树的中序是递增序列）\n后序：左 → 右 → 根\n层序：按层从上到下、从左到右，用队列实现\n考点：已知「先序 + 中序」或「后序 + 中序」可以唯一确定一棵二叉树；只有先序 + 后序不能唯一确定。' },
+    { subject: '数据结构', title: '时间复杂度速记', body:
+'O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ) < O(n!)\n二分查找、堆调整：O(log n)\n快排 / 归并 / 堆排：平均 O(n log n)\n插入 / 冒泡 / 选择排序：O(n²)\n哈希表查找：平均 O(1)，最坏 O(n)\n考点：循环嵌套看最内层语句执行次数；递归用递推式或递归树分析。' },
+    { subject: 'C 语言', title: '指针与数组要点', body:
+'a 与 &a[0] 的值相同，但类型不同：a 相当于指向首元素的指针，&a 是指向整个数组的指针。\na + i 是第 i 个元素的地址；*(a + i) 等价于 a[i]。\n数组作函数参数时会退化成指针，函数里 sizeof 得到的是指针大小，不是数组长度。\nchar s[] = "abc" 可以修改；const char *p = "abc" 指向的内容不能改。\n考点：指针数组 char *p[3] 与数组指针 char (*p)[3] 的区别。' }
+  ],
+
+  all(){
+    const one = (store, kind) => Store.list(store).map(x => ({
+      key: store + ':' + x.id,
+      store, id: x.id, kind,
+      subject: x.subject || '',
+      front: (kind === 'mistake' ? x.question : x.title) || '',
+      back: (kind === 'mistake' ? x.reason : x.body) || '',
+      stage: x.stage || 0,
+      next: x.next || '',
+      last: x.last || '',
+      created: x.created || 0,
+      raw: x
+    }));
+    return one('mistakes', 'mistake').concat(one('know_cards', 'know'));
+  },
+  isDue(c){
+    if (!c.next) return true;   // 还没排期的新卡（含旧版导入的知识点）：今天就能复习
+    return c.next <= Util.today();
+  },
+  due(){ return this.all().filter(c => this.isDue(c)); },
+  dueCount(){ return this.due().length; },
+
   render(){
-    const all = Store.list('mistakes');
-    const today = Util.today();
-    const due = all.filter(x => x.next && x.next <= today);
-    const subjects = [...new Set(all.map(x => x.subject).filter(Boolean))];
-    this.chips = [''].concat(subjects);
-    if (this.filter && !subjects.includes(this.filter)) this.filter = '';
-
-    const hb = document.getElementById('mHero');
-    if (!all.length) {
-      hb.innerHTML = '<div class="hero num">0<span class="unit">道错题</span></div><p class="hint">把做错的题记进来，系统会按遗忘曲线自动排复习</p>';
-    } else if (!due.length) {
-      hb.innerHTML = '<div class="hero num">0<span class="unit">道待复习</span></div><p class="hint">今天没有到期的错题，明天再来 👌</p>';
+    const all = this.all();
+    const due = all.filter(c => this.isDue(c));
+    const cnt = document.getElementById('stCount');
+    if (cnt) cnt.textContent = all.length ? all.length + ' 张卡' : '';
+    const heroEl = document.getElementById('stHero');
+    const sessEl = document.getElementById('stSession');
+    if (!heroEl || !sessEl) return;
+    if (this.sess) {
+      heroEl.innerHTML = '';
+      this.renderSession();
     } else {
-      hb.innerHTML = '<div class="hero num">' + due.length + '<span class="unit">道待复习 · 今天</span></div>' +
-        '<p class="hint">先别看答案，自己在草稿纸上做一遍，再点「会了」或「忘了」</p>';
+      sessEl.innerHTML = '';
+      if (!all.length) {
+        heroEl.innerHTML = '<div class="hero num">0<span class="unit">张卡</span></div>' +
+          '<p class="hint">还没有自己的卡。先在下面记一道错题或一个知识点；也可以把示例卡收进来，马上试一遍复习。</p>';
+        sessEl.innerHTML = this.samplesHtml();
+      } else if (due.length) {
+        const nm = due.filter(c => c.kind === 'mistake').length;
+        heroEl.innerHTML = '<div class="hero num">' + due.length + '<span class="unit">张待复习 · 今天</span></div>' +
+          '<p class="hint">错题 ' + nm + ' 张 · 知识点 ' + (due.length - nm) + ' 张。先自己回忆，再翻面看答案。</p>' +
+          '<div class="row" style="margin-top:10px"><button class="btn" onclick="Study.start()">开始复习</button></div>';
+      } else {
+        const nexts = all.map(c => c.next).filter(Boolean).sort();
+        const d = nexts.length ? Util.daysUntil(nexts[0]) : null;
+        const when = d === null ? '' : d <= 1 ? '明天' : d + ' 天后';
+        heroEl.innerHTML = '<div class="hero num">0<span class="unit">张待复习</span></div>' +
+          '<p class="hint">今天没有到期的卡' + (when ? '，下一张' + when + '到期' : '') + '。想多学就再记一张，或者去下面提前看。</p>';
+      }
     }
+    this.renderTabs();
+    this.renderList(all);
+  },
+  renderTabs(){
+    document.querySelectorAll('#stTabs .chip').forEach(b => b.classList.toggle('on', b.dataset.kind === this.tab));
+    const m = document.getElementById('stF-mistake'), k = document.getElementById('stF-know');
+    if (m) m.style.display = this.tab === 'mistake' ? '' : 'none';
+    if (k) k.style.display = this.tab === 'know' ? '' : 'none';
+  },
+  setTab(k){ this.tab = k === 'know' ? 'know' : 'mistake'; this.renderTabs(); },
 
-    document.getElementById('mDueList').innerHTML = due.length ? due.map(x =>
-      '<div class="rev">' +
-        '<div class="q">' + Util.esc(x.question) + '</div>' +
-        '<div class="meta">' +
-          (x.subject ? '<span class="tag">' + Util.esc(x.subject) + '</span>' : '') +
-          '<span>第 ' + Math.min((x.stage || 0) + 1, 6) + ' 轮复习</span>' +
-        '</div>' +
-        (x.reason ? '<div class="hint" style="margin-top:4px">错因：' + Util.esc(x.reason) + '</div>' : '') +
-        '<div class="row" style="margin-top:9px">' +
-          '<button class="btn sm" onclick="Mistakes.review(\'' + x.id + '\', true)">会了 ✓</button>' +
-          '<button class="btn ghost sm" onclick="Mistakes.review(\'' + x.id + '\', false)">忘了 ↻</button>' +
-        '</div>' +
-      '</div>').join('') : '<div class="empty">今天没有要复习的错题</div>';
+  /* ── 复习会话：一张一张过，先回忆再看答案 ── */
+  start(){
+    const due = this.due().sort((a, b) => String(a.next || '').localeCompare(String(b.next || '')));
+    if (!due.length) return UI.toast('今天没有要复习的卡');
+    this.sess = { queue: due.map(c => c.key), idx: 0, revealed: false, done: false, ok: 0, again: 0 };
+    this.render();
+    const pg = document.getElementById('page-study');
+    if (pg && pg.scrollIntoView) pg.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  },
+  stop(){ this.sess = null; this.render(); },
+  reveal(){ if (this.sess && !this.sess.done) { this.sess.revealed = true; this.render(); } },
+  renderSession(){
+    const s = this.sess, box = document.getElementById('stSession');
+    if (!box) return;
+    if (s.done) {
+      box.innerHTML = '<div class="rev" style="border:none;padding-top:0">' +
+        '<div class="q" style="font-size:18px;font-weight:600">这一轮复习完了 ✓</div>' +
+        '<div class="hint" style="margin:6px 0 0">会了 ' + s.ok + ' 次 · 忘了 ' + s.again + ' 次。忘了的卡重置到明天，其余按间隔排好了下次。</div>' +
+        '<div class="row" style="margin-top:12px"><button class="btn sm" onclick="Study.stop()">结束</button></div></div>';
+      return;
+    }
+    const c = this.byKey(s.queue[s.idx]);
+    if (!c) { s.idx++; if (s.idx >= s.queue.length) s.done = true; return this.renderSession(); }
+    const kindName = c.kind === 'mistake' ? '错题' : '知识点';
+    const round = Math.min(c.stage + 1, this.IV.length);
+    box.innerHTML = '<div class="rev" style="border:none;padding-top:0">' +
+      '<div class="meta">' +
+        '<span class="tag">' + kindName + '</span>' +
+        (c.subject ? '<span class="tag">' + Util.esc(c.subject) + '</span>' : '') +
+        '<span>第 ' + (s.idx + 1) + ' / ' + s.queue.length + ' 张</span>' +
+        '<span>第 ' + round + ' 轮</span>' +
+        '<button class="rc-btn" style="margin-left:auto" onclick="Study.stop()">先不复习</button>' +
+      '</div>' +
+      '<div class="q" style="margin-top:10px;font-size:17px">' + Util.esc(c.front) + '</div>' +
+      (s.revealed
+        ? '<div class="kn-body" style="padding:12px 0 0;margin-top:10px;border-top:1px dashed rgba(128,128,128,.25)">' +
+            (c.back ? Util.esc(c.back) : '<span style="color:var(--text-dim)">（这张卡没有背面内容）</span>') + '</div>' +
+          '<div class="row" style="margin-top:12px">' +
+            '<button class="btn sm" onclick="Study.grade(true)">会了 ✓</button>' +
+            '<button class="btn ghost sm" onclick="Study.grade(false)">忘了 ↻</button>' +
+          '</div>' +
+          '<p class="hint" style="margin-top:8px">「会了」→ 下次隔更久；「忘了」→ 本次结束前还会再考你一遍。</p>'
+        : '<div class="row" style="margin-top:14px"><button class="btn" onclick="Study.reveal()">显示答案</button></div>' +
+          '<p class="hint" style="margin-top:8px">先在脑子里或草稿纸上答一遍，再翻面。</p>') +
+      '</div>';
+  },
+  byKey(key){
+    const i = key.indexOf(':');
+    const store = key.slice(0, i), id = key.slice(i + 1);
+    return this.all().find(c => c.store === store && c.id === id);
+  },
+  grade(ok){
+    const s = this.sess;
+    if (!s || s.done) return;
+    const key = s.queue[s.idx];
+    const c = this.byKey(key);
+    if (!c) { s.idx++; if (s.idx >= s.queue.length) s.done = true; return this.render(); }
+    const stage = ok ? Math.min((c.stage || 0) + 1, this.IV.length) : 0;
+    const next = ok ? Util.addDays(this.IV[stage - 1]) : Util.addDays(1);
+    Store.upsert(c.store, { id: c.id, stage, next, last: Util.today() });
+    Store.upsertDaily('rev_log', { ok: ok ? 1 : 0 });
+    if (ok) s.ok++;
+    else { s.again++; s.queue.push(key); }
+    s.idx++;
+    s.revealed = false;
+    if (s.idx >= s.queue.length) s.done = true;
+    this.render();
+  },
 
-    document.getElementById('mCount').textContent = all.length + ' 道';
-    document.getElementById('mChips').innerHTML = this.chips.length > 1
-      ? this.chips.map((s, i) => '<button class="chip ' + (this.filter === s ? 'on' : '') + '" onclick="Mistakes.setFilter(' + i + ')">' + (s ? Util.esc(s) : '全部') + '</button>').join('')
-      : '';
+  samplesHtml(){
+    return '<div class="hint" style="margin-top:4px">示例卡（不是你的课程内容，只是用来把流程试一遍）</div>' +
+      this.PACK.map(c =>
+        '<details class="kn"><summary><span class="tag">' + Util.esc(c.subject) + '</span>' +
+          '<span style="flex:1">' + Util.esc(c.title) + '</span></summary>' +
+          '<div class="kn-body">' + Util.esc(c.body) + '</div></details>').join('') +
+      '<div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="Study.addSamples()">把 ' + this.PACK.length + ' 张示例卡加入复习</button></div>';
+  },
+  addSamples(){
+    const now = Date.now();
+    this.PACK.forEach(c => Store.upsert('know_cards', {
+      subject: c.subject, title: c.title, body: c.body,
+      fromPack: true, stage: 0, next: Util.today(), created: now
+    }));
+    UI.toast('已加入，点「开始复习」试一遍');
+    this.render();
+  },
 
-    const list = (this.filter ? all.filter(x => x.subject === this.filter) : all)
-      .slice().sort((a, b) => String(a.next || '').localeCompare(String(b.next || '')));
-    document.getElementById('mAllList').innerHTML = list.length ? list.map(x => {
-      const d = Util.daysUntil(x.next);
-      const when = d === null ? '—' : d < 0 ? '已到期待复习' : d === 0 ? '今天' : d + ' 天后';
+  add(){
+    const subject = (document.getElementById('stSubj').value || '').trim();
+    if (this.tab === 'mistake') {
+      const question = (document.getElementById('stQuestion').value || '').trim();
+      const reason = (document.getElementById('stReason').value || '').trim();
+      if (!question) return UI.toast('先写下题目');
+      Store.upsert('mistakes', { subject, question, reason, stage: 0, next: Util.today(), created: Date.now() });
+      document.getElementById('stQuestion').value = '';
+      document.getElementById('stReason').value = '';
+    } else {
+      const title = (document.getElementById('stTitle').value || '').trim();
+      const body = (document.getElementById('stBody').value || '').trim();
+      if (!title || !body) return UI.toast('标题和正文都写一下');
+      Store.upsert('know_cards', { subject, title, body, stage: 0, next: Util.today(), created: Date.now() });
+      document.getElementById('stTitle').value = '';
+      document.getElementById('stBody').value = '';
+    }
+    document.getElementById('stSubj').value = '';
+    UI.toast('存好了，今天就能复习一遍');
+    this.render();
+  },
+  del(store, id){
+    Store.softDelete(store, id);
+    if (this.sess) { this.sess = null; UI.toast('删掉了，已退出这次复习'); }
+    this.render();
+  },
+
+  renderList(all){
+    const listEl = document.getElementById('stList');
+    const chipsEl = document.getElementById('stChips');
+    if (!listEl || !chipsEl) return;
+    const subjects = [...new Set(all.map(c => c.subject).filter(Boolean))];
+    this.chips = [{ v: '', label: '全部' }, { v: '#mistake', label: '错题' }, { v: '#know', label: '知识点' }]
+      .concat(subjects.map(s => ({ v: s, label: s })));
+    if (this.filter && !this.chips.some(c => c.v === this.filter)) this.filter = '';
+    document.getElementById('stListCount').textContent = all.length + ' 张';
+    chipsEl.innerHTML = all.length ? this.chips.map((c, i) =>
+      '<button class="chip ' + (this.filter === c.v ? 'on' : '') + '" onclick="Study.setFilter(' + i + ')">' + Util.esc(c.label) + '</button>').join('') : '';
+    let list = all;
+    if (this.filter === '#mistake') list = all.filter(c => c.kind === 'mistake');
+    else if (this.filter === '#know') list = all.filter(c => c.kind === 'know');
+    else if (this.filter) list = all.filter(c => c.subject === this.filter);
+    list = list.slice().sort((a, b) => String(a.next || '0000').localeCompare(String(b.next || '0000')));
+    listEl.innerHTML = list.length ? list.map(c => {
+      const d = Util.daysUntil(c.next);
+      const when = !c.next ? '新卡 · 今天' : d === null ? '—' : d < 0 ? '已到期' : d === 0 ? '今天' : d + ' 天后';
+      const kindName = c.kind === 'mistake' ? '错题' : '知识点';
       return '<div class="item"><div class="grow">' +
-        '<div style="font-size:15px;line-height:1.55">' + Util.esc(x.question) + '</div>' +
+        '<div style="font-size:15px;line-height:1.55">' + Util.esc(c.front) + '</div>' +
         '<div style="font-size:12px;color:var(--text-dim);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">' +
-          (x.subject ? '<span class="tag">' + Util.esc(x.subject) + '</span>' : '') +
-          '<span>第 ' + Math.min((x.stage || 0) + 1, 6) + '/6 轮</span>' +
+          '<span class="tag">' + kindName + '</span>' +
+          (c.subject ? '<span class="tag">' + Util.esc(c.subject) + '</span>' : '') +
+          '<span>第 ' + Math.min(c.stage + 1, this.IV.length) + '/' + this.IV.length + ' 轮</span>' +
           '<span>下次复习：' + when + '</span>' +
         '</div>' +
-        '<div class="row" style="margin-top:8px;flex-wrap:wrap">' +
-          '<button class="btn ghost sm" onclick="Mistakes.ai(\'' + x.id + '\',\'explain\')">✨ AI 讲题</button>' +
-          '<button class="btn ghost sm" onclick="Mistakes.ai(\'' + x.id + '\',\'variants\')">🎲 举一反三</button>' +
-        '</div>' +
-        '<div class="ai-out" id="mAi-' + x.id + '" style="display:none"></div>' +
+        (c.kind === 'mistake'
+          ? '<div class="row" style="margin-top:8px;flex-wrap:wrap">' +
+              '<button class="btn ghost sm" onclick="Study.ai(\'' + c.id + '\',\'explain\')">✨ AI 讲题</button>' +
+              '<button class="btn ghost sm" onclick="Study.ai(\'' + c.id + '\',\'variants\')">🎲 举一反三</button>' +
+            '</div>' +
+            '<div class="ai-out" id="stAi-' + c.id + '" style="display:none"></div>'
+          : '') +
       '</div>' +
-      '<button class="del" onclick="Mistakes.del(\'' + x.id + '\')" aria-label="删除">✕</button></div>';
-    }).join('') : '<div class="empty">还没有错题，在下面记一道</div>';
+      '<button class="del" onclick="Study.del(\'' + c.store + '\',\'' + c.id + '\')" aria-label="删除">✕</button></div>';
+    }).join('') : '<div class="empty">' + (all.length ? '这个筛选下没有卡片' : '还没有卡片，在上面加一张') + '</div>';
   },
-  setFilter(i){ this.filter = this.chips[i] || ''; this.render(); },
-  review(id, ok){
-    const it = Store.list('mistakes').find(x => x.id === id);
-    if (!it) return;
-    let stage = it.stage || 0;
-    let next;
-    if (ok) {
-      stage = Math.min(stage + 1, this.IV.length - 1);
-      next = Util.addDays(this.IV[stage]);
-    } else {
-      stage = 0;
-      next = Util.addDays(1);
-    }
-    Store.upsert('mistakes', { id, stage, next, last: Util.today() });
-    Store.upsertDaily('rev_log', { ok: ok ? 1 : 0 });
-    UI.toast(ok ? '记住了，下次 ' + this.IV[stage] + ' 天后再复习' : '没关系，明天再来一遍');
-    this.render();
-  },
-  add(){
-    const subject = document.getElementById('mSubject').value.trim();
-    const question = document.getElementById('mQuestion').value.trim();
-    const reason = document.getElementById('mReason').value.trim();
-    if (!question) return UI.toast('先写下题目');
-    Store.upsert('mistakes', { subject, question, reason, stage: 0, next: Util.addDays(1), created: Date.now() });
-    document.getElementById('mSubject').value = '';
-    document.getElementById('mQuestion').value = '';
-    document.getElementById('mReason').value = '';
-    UI.toast('记下了，明天提醒你复习');
-    this.render();
-  },
-  del(id){ Store.softDelete('mistakes', id); this.render(); },
+  setFilter(i){ this.filter = (this.chips[i] || {}).v || ''; this.render(); },
+
   async ai(id, mode){
     const it = Store.list('mistakes').find(x => x.id === id);
     if (!it) return;
-    const box = document.getElementById('mAi-' + id);
+    const box = document.getElementById('stAi-' + id);
     if (!box) return;
     box.style.display = 'block';
     if (!AI.ready()) {
@@ -2549,9 +2710,427 @@ const Mistakes = {
     } catch (e) {
       box.textContent = e.message;
     }
+  },
+
+  async generate(){
+    const el = document.getElementById('stAiTopic');
+    const topic = el.value.trim();
+    if (!topic) return UI.toast('先输入一个主题');
+    const out = document.getElementById('stAiOut');
+    out.style.display = 'block';
+    if (!AI.ready()) {
+      out.innerHTML = '还没配置 DeepSeek key。<button class="btn sm" style="margin-top:8px" onclick="App.go(\'settings\')">去设置</button>';
+      return;
+    }
+    out.textContent = 'AI 正在整理「' + topic + '」的知识点，稍等几秒…';
+    const prompt = '帮我整理一张复习用的知识点卡片，主题：「' + topic + '」。\n' +
+      '严格按照下面格式输出纯文本，不要使用 markdown 符号（不要 #、*、反引号）：\n' +
+      '第 1 行：科目（2-6 个字）\n第 2 行：标题（简短）\n' +
+      '第 3 行起：正文，3-6 个要点，每个要点一行，可用 1. 2. 3. 编号，内容要准确、适合备考速记。';
+    try {
+      const txt = await AI.ask(prompt, '你是严谨的学科辅导老师，用简体中文输出，只给干货，不寒暄。');
+      const lines = txt.split('\n').map(s => s.trim().replace(/^[-*•]\s*/, '')).filter(s => s.length);
+      let subject = 'AI 生成', title = topic, body = txt;
+      if (lines.length >= 3) {
+        subject = lines[0].slice(0, 20);
+        title = lines[1].slice(0, 40);
+        body = lines.slice(2).join('\n');
+      }
+      Store.upsert('know_cards', { subject, title, body, fromAI: true, stage: 0, next: Util.today(), created: Date.now() });
+      out.textContent = '已生成并收进复习队列 ✓\n\n' + title + '\n' + body;
+      el.value = '';
+      this.render();
+    } catch (e) {
+      out.textContent = e.message;
+    }
+  },
+
+  /* ── 导入知识点（沿用旧格式） ── */
+  openImport(){
+    const m = document.getElementById('knowImpModal');
+    if (!m) return;
+    document.getElementById('knowImpText').value = '';
+    document.getElementById('knowImpMsg').textContent = '';
+    m.classList.add('on');
+  },
+  closeImport(){
+    const m = document.getElementById('knowImpModal');
+    if (m) m.classList.remove('on');
+  },
+  impBg(e){ if (e.target && e.target.id === 'knowImpModal') this.closeImport(); },
+  impSample(){
+    document.getElementById('knowImpText').value =
+      '高等数学 | 等价无穷小替换\n' +
+      'x→0 时：sin x ~ x，tan x ~ x，1−cos x ~ x²/2，ln(1+x) ~ x，e^x−1 ~ x\n' +
+      '注意：加减法中不能随意替换，乘除中可以。\n' +
+      '---\n' +
+      '数据结构 | 栈与队列\n' +
+      '栈：后进先出，push / pop / top 都是 O(1)\n' +
+      '队列：先进先出，入队、出队 O(1)（循环队列）\n' +
+      '考点：用两个栈实现队列；循环队列判满 (rear+1)%n == front。';
+  },
+  doImport(){
+    const ta = document.getElementById('knowImpText');
+    const msg = document.getElementById('knowImpMsg');
+    const raw = String(ta.value || '').replace(/\r/g, '');
+    if (!raw.trim()) return UI.toast('先贴点内容进来');
+    let blocks = raw.split(/\n\s*-{3,}\s*\n/).map(x => x.trim()).filter(Boolean);
+    const firstLines = blocks[0] ? blocks[0].split('\n').map(x => x.trim()).filter(Boolean) : [];
+    // 没有 --- 且每一行都是「科目 | 标题 | 正文」的单行格式 → 按行拆成多张
+    if (blocks.length === 1 && firstLines.length > 1 && firstLines.every(l => l.split('|').length >= 3)) {
+      blocks = firstLines;
+    }
+    const seen = new Set(this.all().map(c => (String(c.subject || '') + '|' + String(c.front || '')).toLowerCase()));
+    let ok = 0, dup = 0, bad = 0;
+    blocks.forEach(block => {
+      const lines = block.split('\n').map(x => x.trim()).filter(Boolean);
+      if (!lines.length) { bad++; return; }
+      const p = lines[0].split('|').map(x => x.trim());
+      let subject = '自选', title = '', body = '';
+      if (lines.length === 1) {
+        if (p.length >= 3) { subject = p[0] || '自选'; title = p[1]; body = p.slice(2).join('|').replace(/\\n/g, '\n'); }
+        else if (p.length === 2) { subject = p[0] || '自选'; title = p[1]; }
+        else { bad++; return; }
+      } else {
+        if (p.length >= 2) { subject = p[0] || '自选'; title = p[1]; body = lines.slice(1).join('\n'); }
+        else { subject = '自选'; title = p[0]; body = lines.slice(1).join('\n'); }
+      }
+      if (!title || !body) { bad++; return; }
+      const key = (subject + '|' + title).toLowerCase();
+      if (seen.has(key)) { dup++; return; }
+      seen.add(key);
+      Store.upsert('know_cards', { subject, title, body, imported: true, stage: 0, next: Util.today(), created: Date.now() });
+      ok++;
+    });
+    if (ok) { ta.value = ''; this.render(); }
+    msg.textContent = '导入 ' + ok + ' 张' + (dup ? '，重复跳过 ' + dup + ' 张' : '') + (bad ? '，格式不对 ' + bad + ' 段' : '') + '。';
+  },
+
+  /* ── 从文件导入：txt / md / csv / docx / pptx / xlsx / pdf ──
+     全部在浏览器本地解析，文件不上传。提取文字 → 自动切成「正面 / 背面」卡片 → 预览勾选后再入库。 */
+  fileCards: [],
+  _fileErrs: [],
+  _pdfjs: null,
+  pickFile(){
+    const inp = document.getElementById('stFileInput');
+    if (inp) { inp.value = ''; inp.click(); }
+  },
+  async onFiles(input){
+    const files = [...(input.files || [])];
+    if (!files.length) return;
+    await this.readFiles(files);
+  },
+  async readFiles(files){
+    this.fileCards = [];
+    this._fileErrs = [];
+    const m = document.getElementById('stFileModal');
+    if (m) m.classList.add('on');
+    const msg = document.getElementById('stFileMsg');
+    const box = document.getElementById('stFilePreview');
+    const okBtn = document.getElementById('stFileOk');
+    if (box) box.innerHTML = '';
+    if (okBtn) okBtn.style.display = 'none';
+    const errs = [];
+    const subjOf = name => name.replace(/\.[^.]+$/, '').replace(/[_\-\s]+/g, ' ').trim().slice(0, 20) || '导入文件';
+    const MAX = 15 * 1024 * 1024;
+    for (const file of files.slice(0, 10)) {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (file.size > MAX) { errs.push(file.name + ' 超过 15 MB，跳过'); continue; }
+      if (msg) msg.textContent = '正在读取 ' + file.name + ' …';
+      try {
+        const raw = await this.extractFile(file, ext);
+        const cards = this.chunkText(raw);
+        const subject = subjOf(file.name);
+        if (!cards.length) { errs.push(file.name + ' 里没有提取到文字'); continue; }
+        cards.forEach(c => this.fileCards.push({ subject, title: c.title, body: c.body, from: file.name }));
+      } catch (e) {
+        errs.push(file.name + '：' + (e && e.message ? e.message : '读取失败'));
+      }
+    }
+    this._fileErrs = errs;
+    this.showFilePreview();
+  },
+  showFilePreview(){
+    const box = document.getElementById('stFilePreview');
+    const okBtn = document.getElementById('stFileOk');
+    const msg = document.getElementById('stFileMsg');
+    if (!box) return;
+    const errs = this._fileErrs || [];
+    if (!this.fileCards.length) {
+      box.innerHTML = '';
+      if (okBtn) okBtn.style.display = 'none';
+      if (msg) msg.textContent = (errs.length ? errs.join('；') : '没有提取到可以做成卡片的内容。') + ' 也可以把内容复制出来，用「粘贴导入知识点」。';
+      return;
+    }
+    const preview = body => { const s = String(body || '').replace(/\n/g, ' '); return s.length > 110 ? s.slice(0, 110) + '…' : s; };
+    box.innerHTML = this.fileCards.map((c, i) =>
+      '<label class="item" style="display:flex;cursor:pointer;align-items:flex-start">' +
+        '<input type="checkbox" data-ci="' + i + '" checked style="flex:0 0 auto;width:18px;height:18px;padding:0;margin-top:3px;accent-color:var(--accent)">' +
+        '<div class="grow">' +
+          '<div style="font-size:14px;line-height:1.5;font-weight:500">' + Util.esc(c.title) + '</div>' +
+          '<div class="hint" style="margin:2px 0 0">' + Util.esc(preview(c.body)) + '</div>' +
+          '<div class="hint" style="margin:2px 0 0;opacity:.7">' + Util.esc(c.subject) + ' · 来自 ' + Util.esc(c.from) + '</div>' +
+        '</div>' +
+      '</label>').join('');
+    if (okBtn) {
+      okBtn.style.display = '';
+      okBtn.textContent = '导入选中的 ' + this.fileCards.length + ' 张卡';
+    }
+    if (msg) msg.textContent = '共提取 ' + this.fileCards.length + ' 张候选卡，勾选后才会进复习队列。' + (errs.length ? ' 部分文件没读成：' + errs.join('；') : '');
+  },
+  doFileImport(){
+    const box = document.getElementById('stFilePreview');
+    if (!box) return;
+    const picked = [...box.querySelectorAll('input[type=checkbox]')].filter(x => x.checked).map(x => +x.dataset.ci);
+    if (!picked.length) return UI.toast('先勾选要导入的卡片');
+    const seen = new Set(this.all().map(c => (c.subject + '|' + c.front).toLowerCase()));
+    let ok = 0, dup = 0;
+    picked.forEach(i => {
+      const c = this.fileCards[i];
+      if (!c) return;
+      const key = (c.subject + '|' + c.title).toLowerCase();
+      if (seen.has(key)) { dup++; return; }
+      seen.add(key);
+      Store.upsert('know_cards', { subject: c.subject, title: c.title, body: c.body, imported: true, fromFile: c.from, stage: 0, next: Util.today(), created: Date.now() });
+      ok++;
+    });
+    this.closeFile();
+    UI.toast('导入了 ' + ok + ' 张卡' + (dup ? '，' + dup + ' 张重复已跳过' : '') + '，今天就能复习');
+    this.render();
+  },
+  closeFile(){
+    const m = document.getElementById('stFileModal');
+    if (m) m.classList.remove('on');
+    this.fileCards = [];
+    this._fileErrs = [];
+  },
+  fileBg(e){ if (e.target && e.target.id === 'stFileModal') this.closeFile(); },
+
+  /* ── 文字提取 ── */
+  async extractFile(file, ext){
+    if (['txt', 'md', 'markdown', 'csv', 'tsv', 'json', 'srt'].includes(ext)) {
+      const buf = await file.arrayBuffer();
+      let text = new TextDecoder('utf-8').decode(buf);
+      if (text.includes('\ufffd')) { try { text = new TextDecoder('gbk').decode(buf); } catch (e) {} }
+      return text;
+    }
+    if (ext === 'pdf') return this.extractPdf(file);
+    if (['docx', 'pptx', 'xlsx'].includes(ext)) {
+      const buf = await file.arrayBuffer();
+      if (ext === 'docx') return this.extractDocx(buf);
+      if (ext === 'pptx') return this.extractPptx(buf);
+      return this.extractXlsx(buf);
+    }
+    if (ext === 'doc' || ext === 'ppt' || ext === 'xls') throw new Error('旧版 Office 格式不支持，请另存为 .' + ext + 'x');
+    throw new Error('暂不支持 .' + ext + ' 文件');
+  },
+  async unzip(buf){
+    const dv = new DataView(buf), u8 = new Uint8Array(buf);
+    let eocd = -1;
+    for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--) {
+      if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+    }
+    if (eocd < 0) throw new Error('文件不是有效的 Office 文档（压缩包损坏）');
+    const count = dv.getUint16(eocd + 10, true);
+    let p = dv.getUint32(eocd + 16, true);
+    const entries = {};
+    const dec = new TextDecoder('utf-8');
+    for (let n = 0; n < count; n++) {
+      if (p + 46 > u8.length || dv.getUint32(p, true) !== 0x02014b50) break;
+      const method = dv.getUint16(p + 10, true);
+      const csize = dv.getUint32(p + 20, true);
+      const nameLen = dv.getUint16(p + 28, true);
+      const extraLen = dv.getUint16(p + 30, true);
+      const cmtLen = dv.getUint16(p + 32, true);
+      const off = dv.getUint32(p + 42, true);
+      const name = dec.decode(u8.subarray(p + 46, p + 46 + nameLen));
+      entries[name] = { method, csize, off };
+      p += 46 + nameLen + extraLen + cmtLen;
+    }
+    return entries;
+  },
+  async readEntry(buf, e){
+    const dv = new DataView(buf), u8 = new Uint8Array(buf);
+    if (dv.getUint32(e.off, true) !== 0x04034b50) throw new Error('压缩包结构异常');
+    const nameLen = dv.getUint16(e.off + 26, true), extraLen = dv.getUint16(e.off + 28, true);
+    const start = e.off + 30 + nameLen + extraLen;
+    const data = u8.subarray(start, start + e.csize);
+    if (e.method === 0) return data.slice();
+    if (e.method === 8) {
+      const DS = (typeof window !== 'undefined' && window.DecompressionStream) || (typeof DecompressionStream !== 'undefined' ? DecompressionStream : null);
+      if (!DS) throw new Error('当前浏览器不支持解压，请升级浏览器后再试');
+      const stream = new Blob([data]).stream().pipeThrough(new DS('deflate-raw'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    throw new Error('不支持的压缩方式');
+  },
+  async extractDocx(buf){
+    const entries = await this.unzip(buf);
+    const ent = entries['word/document.xml'];
+    if (!ent) throw new Error('Word 文件里没找到正文');
+    const xml = new TextDecoder('utf-8').decode(await this.readEntry(buf, ent));
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    const paras = [...doc.getElementsByTagNameNS('*', 'p')];
+    const items = [];
+    paras.forEach(p => {
+      const txt = [...p.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join('').trim();
+      if (!txt) return;
+      let lvl = 0;
+      const st = p.getElementsByTagNameNS('*', 'pStyle')[0];
+      const v = st ? (st.getAttribute('w:val') || st.getAttribute('val') || '') : '';
+      if (/^heading\s*([1-6])$/i.test(v)) lvl = +RegExp.$1;
+      else if (/^[1-6]$/.test(v)) lvl = +v;
+      items.push({ txt, lvl });
+    });
+    if (!items.length) throw new Error('Word 文件里没有可提取的文字（可能是图片或扫描件）');
+    const hasH = items.some(x => x.lvl);
+    if (!hasH) return items.map(x => x.txt).join('\n\n');   // 没有标题样式：每段一张候选卡
+    const secs = [];
+    let cur = null;
+    items.forEach(x => {
+      if (x.lvl) { cur = ['# ' + x.txt]; secs.push(cur); }
+      else { if (!cur) { cur = []; secs.push(cur); } cur.push(x.txt); }
+    });
+    return secs.map(s => s.join('\n')).join('\n\n');
+  },
+  async extractPptx(buf){
+    const entries = await this.unzip(buf);
+    const num = n => parseInt((n.match(/(\d+)\.xml$/) || [0, 0])[1], 10);
+    const slides = Object.keys(entries).filter(n => /^ppt\/slides\/slide\d+\.xml$/i.test(n)).sort((a, b) => num(a) - num(b));
+    if (!slides.length) throw new Error('PPT 里没找到幻灯片');
+    const out = [];
+    const dec = new TextDecoder('utf-8');
+    for (const name of slides) {
+      const xml = dec.decode(await this.readEntry(buf, entries[name]));
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      const paras = [...doc.getElementsByTagNameNS('*', 'p')].map(p =>
+        [...p.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join('').trim()
+      ).filter(Boolean);
+      const lines = paras.filter(t => !/^\d{1,3}$/.test(t));   // 去掉纯页码
+      if (lines.length) out.push(lines.join('\n'));
+    }
+    if (!out.length) throw new Error('PPT 里没有可提取的文字（可能是图片型 PPT）');
+    return out.join('\n\n');
+  },
+  async extractXlsx(buf){
+    const entries = await this.unzip(buf);
+    const dec = new TextDecoder('utf-8');
+    let shared = [];
+    if (entries['xl/sharedStrings.xml']) {
+      const doc = new DOMParser().parseFromString(dec.decode(await this.readEntry(buf, entries['xl/sharedStrings.xml'])), 'application/xml');
+      shared = [...doc.getElementsByTagNameNS('*', 'si')].map(si =>
+        [...si.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join(''));
+    }
+    const num = n => parseInt((n.match(/(\d+)\.xml$/) || [0, 0])[1], 10);
+    const sheets = Object.keys(entries).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/i.test(n)).sort((a, b) => num(a) - num(b));
+    const out = [];
+    for (const name of sheets) {
+      const doc = new DOMParser().parseFromString(dec.decode(await this.readEntry(buf, entries[name])), 'application/xml');
+      [...doc.getElementsByTagNameNS('*', 'row')].forEach(row => {
+        const cells = [...row.getElementsByTagNameNS('*', 'c')].map(c => {
+          const t = c.getAttribute('t');
+          if (t === 's') { const v = c.getElementsByTagNameNS('*', 'v')[0]; return v ? (shared[+v.textContent] || '') : ''; }
+          if (t === 'inlineStr') return [...c.getElementsByTagNameNS('*', 't')].map(x => x.textContent).join('');
+          const v = c.getElementsByTagNameNS('*', 'v')[0];
+          return v ? v.textContent : '';
+        }).map(s => String(s).trim()).filter(Boolean);
+        if (!cells.length) return;
+        out.push(cells.length > 1 ? cells[0] + '\n' + cells.slice(1).join(' | ') : cells[0]);
+      });
+    }
+    if (!out.length) throw new Error('表格里没有可提取的文字');
+    return out.join('\n\n');
+  },
+  async loadPdfJs(){
+    if (this._pdfjs) return this._pdfjs;
+    let mod;
+    try { mod = await import('./vendor/pdf.min.mjs'); }
+    catch (e) { throw new Error('PDF 解析组件没加载出来，检查网络后重试'); }
+    mod.GlobalWorkerOptions.workerSrc = './vendor/pdf.worker.min.mjs';
+    this._pdfjs = mod;
+    return mod;
+  },
+  async extractPdf(file){
+    const pdfjs = await this.loadPdfJs();
+    const data = new Uint8Array(await file.arrayBuffer());
+    const doc = await pdfjs.getDocument({ data }).promise;
+    const pages = [];
+    const max = Math.min(doc.numPages, 80);
+    for (let i = 1; i <= max; i++) {
+      const page = await doc.getPage(i);
+      const tc = await page.getTextContent();
+      const lines = [];
+      let cur = '', lastY = null;
+      tc.items.forEach(it => {
+        if (!it.str) return;
+        const y = it.transform ? Math.round(it.transform[5]) : null;
+        if (lastY !== null && y !== null && Math.abs(y - lastY) > 2 && cur) { lines.push(cur); cur = ''; }
+        cur += it.str;
+        if (it.hasEOL) { lines.push(cur); cur = ''; lastY = null; } else lastY = y;
+      });
+      if (cur) lines.push(cur);
+      pages.push(lines.join('\n').trim());
+    }
+    const text = pages.filter(Boolean).join('\n\n');
+    if (!text.trim()) throw new Error('这个 PDF 提不出文字（可能是扫描版）');
+    return text;
+  },
+
+  /* ── 把长文字切成「正面 / 背面」候选卡 ── */
+  chunkText(raw){
+    const text = String(raw || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/\t/g, ' ').replace(/[ ]+\n/g, '\n').trim();
+    if (!text) return [];
+    let blocks = /\n[ \t]*\n/.test(text) ? text.split(/\n[ \t]*\n+/) : text.split('\n');
+    const parts = [];
+    blocks.forEach(b => b.split(/\n(?=#{1,6}\s+)/).forEach(s => { if (s.trim()) parts.push(s); }));
+    const cards = [];
+    const clean = s => String(s || '').replace(/[ \t]+/g, ' ').trim();
+    const pushCard = (title, body) => {
+      title = clean(title).replace(/^#{1,6}\s+/, '').slice(0, 40);
+      body = String(body || '').replace(/\n{3,}/g, '\n\n').trim();
+      if (!body) { if (title.length >= 6) cards.push({ title: title.slice(0, 24), body: title }); return; }
+      if (!title) title = body.slice(0, 24);
+      if (body.length <= 800) { cards.push({ title, body }); return; }
+      const units = body.split(/\n|(?<=[。！？!?；;])/).map(s => s.trim()).filter(Boolean);
+      let buf = '', part = 0;
+      const flush = () => {
+        if (!buf.trim()) return;
+        part++;
+        cards.push({ title: title + (part > 1 ? '（' + part + '）' : ''), body: buf.trim() });
+        buf = '';
+      };
+      units.forEach(u => {
+        if (buf && buf.length + u.length > 450 && buf.length > 120) flush();
+        buf += (buf && !/[。！？!?；;]$/.test(buf) ? '\n' : '') + u;
+      });
+      flush();
+    };
+    const splitSent = s => s.split(/(?<=[。！？!?；;])/).map(x => x.trim()).filter(Boolean);
+    parts.forEach(block => {
+      const lines = block.split('\n').map(s => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+      const h = lines[0].match(/^#{1,6}\s+(.+)$/);
+      if (h) { pushCard(h[1], lines.slice(1).join('\n')); return; }
+      if (lines.length >= 2 && lines[0].length <= 36 && !/[。．.？！?!；;，,：:]$/.test(lines[0]) && !/^[-*•·]/.test(lines[0])) {
+        pushCard(lines[0], lines.slice(1).join('\n'));
+        return;
+      }
+      if (lines.length >= 2) { pushCard(lines[0].slice(0, 30), lines.slice(1).join('\n')); return; }
+      // 单行段落：按句子攒成 ~160 字一张，首句当正面
+      const sents = splitSent(lines[0]);
+      let buf = [];
+      const emit = () => {
+        if (!buf.length) return;
+        pushCard(buf[0].slice(0, 30), buf.join(' '));
+        buf = [];
+      };
+      sents.forEach(s => { buf.push(s); if (buf.join('').length >= 160) emit(); });
+      if (buf.length) emit();
+    });
+    return cards.slice(0, 300);
   }
 };
-/* ==== 功能：错题本 END ==== */
+/* ==== 功能：学习 END ==== */
 
 
 /* ==== 功能：专注 START ==== */
@@ -2667,142 +3246,6 @@ const Focus = {
 /* ==== 功能：专注 END ==== */
 
 
-/* ==== 功能：知识点 START ==== */
-const Know = {
-  START: '2026-12-16',
-  PACK: [
-    { subject: '高等数学', title: '泰勒展开（必背 8 个）', body:
-'e^x = 1 + x + x²/2! + x³/3! + o(x³)\nsin x = x − x³/3! + x⁵/5! + o(x⁵)\ncos x = 1 − x²/2! + x⁴/4! + o(x⁴)\nln(1+x) = x − x²/2 + x³/3 + o(x³)\n(1+x)^α = 1 + αx + α(α−1)x²/2! + o(x²)\n1/(1−x) = 1 + x + x² + x³ + o(x³)\ntan x = x + x³/3 + o(x³)\narctan x = x − x³/3 + o(x³)\n考点：求极限时展开到与分母同阶；加减法里慎用等价无穷小替换。' },
-    { subject: '高等数学', title: '洛必达法则适用条件', body:
-'1. 只适用于 0/0 或 ∞/∞ 型未定式\n2. 分子分母在去心邻域内可导，且分母导数不为 0\n3. lim f′(x)/g′(x) 存在（或为 ∞）时，lim f(x)/g(x) = lim f′(x)/g′(x)\n易错：每用一次都要检查是否仍是未定式；0·∞、∞−∞、1^∞ 先化成 0/0 或 ∞/∞；能约分、能用等价无穷小的先化简再求导。' },
-    { subject: '数据结构', title: '快速排序', body:
-'思路：选基准 pivot，一趟划分把小于 pivot 的放左边、大于的放右边，再递归处理左右两段。\n时间复杂度：平均 O(n log n)，最坏 O(n²)（原本有序且取端点作 pivot）。\n空间复杂度：O(log n)（递归栈）。\n稳定性：不稳定。\n考点：一趟划分的指针移动过程；最坏情况出现的条件；优化手段：随机 pivot、三数取中。' },
-    { subject: '数据结构', title: '二叉树的四种遍历', body:
-'先序：根 → 左 → 右\n中序：左 → 根 → 右（二叉搜索树的中序是递增序列）\n后序：左 → 右 → 根\n层序：按层从上到下、从左到右，用队列实现\n考点：已知「先序 + 中序」或「后序 + 中序」可以唯一确定一棵二叉树；只有先序 + 后序不能唯一确定。' },
-    { subject: '数据结构', title: '时间复杂度速记', body:
-'O(1) < O(log n) < O(n) < O(n log n) < O(n²) < O(2ⁿ) < O(n!)\n二分查找、堆调整：O(log n)\n快排 / 归并 / 堆排：平均 O(n log n)\n插入 / 冒泡 / 选择排序：O(n²)\n哈希表查找：平均 O(1)，最坏 O(n)\n考点：循环嵌套看最内层语句执行次数；递归用递推式或递归树分析。' },
-    { subject: 'C 语言', title: '指针与数组要点', body:
-'a 与 &a[0] 的值相同，但类型不同：a 相当于指向首元素的指针，&a 是指向整个数组的指针。\na + i 是第 i 个元素的地址；*(a + i) 等价于 a[i]。\n数组作函数参数时会退化成指针，函数里 sizeof 得到的是指针大小，不是数组长度。\nchar s[] = "abc" 可以修改；const char *p = "abc" 指向的内容不能改。\n考点：指针数组 char *p[3] 与数组指针 char (*p)[3] 的区别。' }
-  ],
-  all(){
-    const mine = Store.list('know_cards').map(c => Object.assign({ _uid: c.id }, c));
-    return this.PACK.concat(mine);
-  },
-  render(){
-    const all = this.all();
-    const dayIndex = Math.floor((new Date(Util.today() + 'T00:00:00') - new Date(this.START + 'T00:00:00')) / 864e5);
-    const idx = ((dayIndex % all.length) + all.length) % all.length;
-    const card = all[idx];
-    document.getElementById('knowToday').innerHTML =
-      '<span class="tag">' + Util.esc(card.subject || '知识点') + '</span>' +
-      '<div style="font-size:18px;font-weight:600;margin:8px 0 6px">' + Util.esc(card.title) + '</div>' +
-      '<div class="kn-body" style="padding:0">' + Util.esc(card.body) + '</div>';
-    document.getElementById('knowDay').textContent =
-      '第 ' + (idx + 1) + ' / ' + all.length + ' 张 · 每天自动换一张（先是示例内容，以后可以换成你自己的资料）';
-    document.getElementById('knowCount').textContent = all.length + ' 张';
-    document.getElementById('knowList').innerHTML = all.map(c =>
-      '<details class="kn">' +
-        '<summary><span class="tag">' + Util.esc(c.subject || '知识点') + '</span>' +
-          '<span style="flex:1">' + Util.esc(c.title) + '</span>' +
-          (c._uid ? '<button class="del" onclick="event.preventDefault();event.stopPropagation();Know.del(\'' + c._uid + '\')" aria-label="删除">✕</button>' : '') +
-        '</summary>' +
-        '<div class="kn-body">' + Util.esc(c.body) + '</div>' +
-      '</details>').join('');
-  },
-  async generate(){
-    const el = document.getElementById('knowTopic');
-    const topic = el.value.trim();
-    if (!topic) return UI.toast('先输入一个主题');
-    const out = document.getElementById('knowAiOut');
-    out.style.display = 'block';
-    if (!AI.ready()) {
-      out.innerHTML = '还没配置 DeepSeek key。<button class="btn sm" style="margin-top:8px" onclick="App.go(\'settings\')">去设置</button>';
-      return;
-    }
-    out.textContent = 'AI 正在整理「' + topic + '」的知识点，稍等几秒…';
-    const prompt = '帮我整理一张复习用的知识点卡片，主题：「' + topic + '」。\n' +
-      '严格按照下面格式输出纯文本，不要使用 markdown 符号（不要 #、*、反引号）：\n' +
-      '第 1 行：科目（2-6 个字）\n第 2 行：标题（简短）\n' +
-      '第 3 行起：正文，3-6 个要点，每个要点一行，可用 1. 2. 3. 编号，内容要准确、适合备考速记。';
-    try {
-      const txt = await AI.ask(prompt, '你是严谨的学科辅导老师，用简体中文输出，只给干货，不寒暄。');
-      const lines = txt.split('\n').map(s => s.trim().replace(/^[-*•]\s*/, '')).filter(s => s.length);
-      let subject = 'AI 生成', title = topic, body = txt;
-      if (lines.length >= 3) {
-        subject = lines[0].slice(0, 20);
-        title = lines[1].slice(0, 40);
-        body = lines.slice(2).join('\n');
-      }
-      Store.upsert('know_cards', { subject, title, body, fromAI: true });
-      out.textContent = '已生成并收藏到下面「全部知识点」里 ✓\n\n' + title + '\n' + body;
-      el.value = '';
-      this.render();
-    } catch (e) {
-      out.textContent = e.message;
-    }
-  },
-  del(id){ Store.softDelete('know_cards', id); this.render(); },
-  openImport(){
-    const m = document.getElementById('knowImpModal');
-    if (!m) return;
-    document.getElementById('knowImpText').value = '';
-    document.getElementById('knowImpMsg').textContent = '';
-    m.classList.add('on');
-  },
-  closeImport(){
-    const m = document.getElementById('knowImpModal');
-    if (m) m.classList.remove('on');
-  },
-  impBg(e){ if (e.target && e.target.id === 'knowImpModal') this.closeImport(); },
-  impSample(){
-    document.getElementById('knowImpText').value =
-      '高等数学 | 等价无穷小替换\n' +
-      'x→0 时：sin x ~ x，tan x ~ x，1−cos x ~ x²/2，ln(1+x) ~ x，e^x−1 ~ x\n' +
-      '注意：加减法中不能随意替换，乘除中可以。\n' +
-      '---\n' +
-      '数据结构 | 栈与队列\n' +
-      '栈：后进先出，push / pop / top 都是 O(1)\n' +
-      '队列：先进先出，入队、出队 O(1)（循环队列）\n' +
-      '考点：用两个栈实现队列；循环队列判满 (rear+1)%n == front。';
-  },
-  doImport(){
-    const ta = document.getElementById('knowImpText');
-    const msg = document.getElementById('knowImpMsg');
-    const raw = String(ta.value || '').replace(/\r/g, '');
-    if (!raw.trim()) return UI.toast('先贴点内容进来');
-    let blocks = raw.split(/\n\s*-{3,}\s*\n/).map(x => x.trim()).filter(Boolean);
-    const firstLines = blocks[0] ? blocks[0].split('\n').map(x => x.trim()).filter(Boolean) : [];
-    // 没有 --- 且每一行都是「科目 | 标题 | 正文」的单行格式 → 按行拆成多张
-    if (blocks.length === 1 && firstLines.length > 1 && firstLines.every(l => l.split('|').length >= 3)) {
-      blocks = firstLines;
-    }
-    const seen = new Set(this.all().map(c => (String(c.subject || '') + '|' + String(c.title || '')).toLowerCase()));
-    let ok = 0, dup = 0, bad = 0;
-    blocks.forEach(block => {
-      const lines = block.split('\n').map(x => x.trim()).filter(Boolean);
-      if (!lines.length) { bad++; return; }
-      const p = lines[0].split('|').map(x => x.trim());
-      let subject = '自选', title = '', body = '';
-      if (lines.length === 1) {
-        if (p.length >= 3) { subject = p[0] || '自选'; title = p[1]; body = p.slice(2).join('|').replace(/\\n/g, '\n'); }
-        else if (p.length === 2) { subject = p[0] || '自选'; title = p[1]; }
-        else { bad++; return; }
-      } else {
-        if (p.length >= 2) { subject = p[0] || '自选'; title = p[1]; body = lines.slice(1).join('\n'); }
-        else { subject = '自选'; title = p[0]; body = lines.slice(1).join('\n'); }
-      }
-      if (!title || !body) { bad++; return; }
-      const key = (subject + '|' + title).toLowerCase();
-      if (seen.has(key)) { dup++; return; }
-      seen.add(key);
-      Store.upsert('know_cards', { subject, title, body, imported: true });
-      ok++;
-    });
-    if (ok) { ta.value = ''; this.render(); }
-    msg.textContent = '导入 ' + ok + ' 张' + (dup ? '，重复跳过 ' + dup + ' 张' : '') + (bad ? '，格式不对 ' + bad + ' 段' : '') + '。';
-  }
-};
-/* ==== 功能：知识点 END ==== */
 
 
 /* ==== 功能：音乐 START ==== */
@@ -3286,8 +3729,10 @@ const Recap = {
     });
     const practiceLogs = Store.list('music_practice').filter(p => days.includes(p.date));
     const weekStart = new Date(days[0] + 'T00:00:00').getTime();
-    const newM = Store.list('mistakes').filter(m => (m.created || 0) >= weekStart).length;
-    const dueM = Store.list('mistakes').filter(m => m.next && m.next <= today).length;
+    const newC = Store.list('mistakes').filter(m => (m.created || 0) >= weekStart).length +
+      Store.list('know_cards').filter(m => (m.created || 0) >= weekStart).length;
+    const dueC = typeof Study !== 'undefined' ? Study.dueCount()
+      : Store.list('mistakes').filter(m => m.next && m.next <= today).length;
     const ddls = Store.list('ddls');
     const ddlSoon = ddls.filter(x => {
       const d = Util.daysUntil(x.date);
@@ -3302,7 +3747,7 @@ const Recap = {
       else if (i === 0) continue;
       else break;
     }
-    return { days, mins, reviews, reviewsOk, doneTpl, practice: practiceLogs.length, newM, dueM, ddlSoon, streak, from: days[0], to: days[6] };
+    return { days, mins, reviews, reviewsOk, doneTpl, practice: practiceLogs.length, newC, dueC, ddlSoon, streak, from: days[0], to: days[6] };
   },
   render(){
     const r = this.collect();
@@ -3313,12 +3758,12 @@ const Recap = {
       '<div class="hero num">' + hours + '<span class="unit">小时 · 本周专注</span></div>' +
       '<p class="hint">' + r.from + ' 到 ' + r.to + ' · 连续记录 ' + r.streak + ' 天</p>' +
       '<div class="stat-grid">' +
-        '<div class="stat-box"><b class="num">' + r.reviews + '</b><span>错题复习（答对 ' + r.reviewsOk + '）</span></div>' +
-        '<div class="stat-box"><b class="num">' + r.newM + '</b><span>新录入错题</span></div>' +
+        '<div class="stat-box"><b class="num">' + r.reviews + '</b><span>卡片复习（会了 ' + r.reviewsOk + '）</span></div>' +
+        '<div class="stat-box"><b class="num">' + r.newC + '</b><span>本周新加卡片</span></div>' +
         '<div class="stat-box"><b class="num">' + r.doneTpl + '</b><span>每日计划打卡</span></div>' +
         '<div class="stat-box"><b class="num">' + r.practice + '</b><span>练琴 / 玩音乐</span></div>' +
       '</div>' +
-      '<p class="hint">' + (r.dueM ? '今天还有 ' + r.dueM + ' 道错题待复习' : '今天没有待复习的错题') +
+      '<p class="hint">' + (r.dueC ? '今天还有 ' + r.dueC + ' 张卡待复习' : '今天没有待复习的卡片') +
         ' · ' + (r.ddlSoon ? r.ddlSoon + ' 个 DDL 三天内到期' : '三天内没有到期的 DDL') + '</p>';
   },
   async ai(){
@@ -3332,12 +3777,12 @@ const Recap = {
     out.textContent = 'AI 正在读你这周的数据，稍等几秒…';
     const prompt = '下面是我这一周（' + r.from + ' 到 ' + r.to + '）的学习数据：\n' +
       '- 专注学习：' + r.mins + ' 分钟\n' +
-      '- 错题复习：' + r.reviews + ' 题，其中答对 ' + r.reviewsOk + ' 题\n' +
-      '- 本周新录入错题：' + r.newM + ' 道\n' +
+      '- 卡片复习：' + r.reviews + ' 次，其中会了 ' + r.reviewsOk + ' 次\n' +
+      '- 本周新加卡片：' + r.newC + ' 张\n' +
       '- 每日固定日程打卡：' + r.doneTpl + ' 次\n' +
       '- 练琴 / 玩音乐：' + r.practice + ' 次\n' +
       '- 连续记录：' + r.streak + ' 天\n' +
-      '- 今天待复习错题：' + r.dueM + ' 道；三天内到期 DDL：' + r.ddlSoon + ' 个\n' +
+      '- 今天待复习卡片：' + r.dueC + ' 张；三天内到期 DDL：' + r.ddlSoon + ' 个\n' +
       '请用 3-5 句中文总结我这一周：先肯定我做到的部分，再指出一个最值得改的地方，最后给一条具体可执行的建议。语气像一个靠谱的学长/学姐，直接一点，不要客套。';
     try {
       out.textContent = await AI.ask(prompt, '你是学习教练，用简体中文说话，直接、具体、不空洞。');
@@ -3381,7 +3826,7 @@ const Recap = {
     }
 
     g.fillStyle = '#2f3a2c'; g.font = F(38, 500);
-    g.fillText('错题复习 ' + r.reviews + ' 题 · 新错题 ' + r.newM + ' 道', pad + 56, 990);
+    g.fillText('卡片复习 ' + r.reviews + ' 次 · 新卡 ' + r.newC + ' 张', pad + 56, 990);
     g.fillText('计划打卡 ' + r.doneTpl + ' 次 · 练琴 ' + r.practice + ' 次', pad + 56, 1050);
 
     g.fillStyle = '#4a6741'; g.font = F(44, 600);
@@ -4008,12 +4453,12 @@ const Rail = {
       question: it.q + '\n' + opts,
       reason: '正确答案：' + 'ABCD'[it.a] + '。' + it.e,
       stage: 0,
-      next: Util.addDays(1),
+      next: Util.today(),
       created: Date.now()
     });
     this.quizSaved = true;
     this.renderQuiz();
-    UI.toast('已存进错题本，明天提醒你复习');
+    UI.toast('已存进学习卡，去「学习」里今天就能复习');
   },
 
   /* ── 导入自己的单词 / 题目 ── */
@@ -4393,9 +4838,8 @@ const App = {
   routes: [
     { id:'today',    icon:'📅', name:'今日',   onShow: () => Today.render() },
     { id:'ddl',      icon:'⏰', name:'DDL',    onShow: () => DDL.render() },
-    { id:'mistakes', icon:'📕', name:'错题',   onShow: () => Mistakes.render() },
+    { id:'study',    icon:'📚', name:'学习',   onShow: () => Study.render() },
     { id:'focus',    icon:'🍅', name:'专注',   onShow: () => Focus.render() },
-    { id:'know',     icon:'📚', name:'知识点', onShow: () => Know.render() },
     { id:'music',    icon:'🎵', name:'音乐',   onShow: () => Music.render() },
     { id:'campus',   icon:'🏫', name:'校内',   onShow: () => Campus.render() },
     { id:'recap',    icon:'📊', name:'复盘',   onShow: () => Recap.render() },

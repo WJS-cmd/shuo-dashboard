@@ -20,7 +20,7 @@ function copy(src, dest) {
 for (const file of ['index.html', 'manifest.json', 'icon.png', 'icon-full.png', 'bupt-emblem.png', 'cet-words.js', 'wts.js']) {
   copy(file, join(OUT, file));
 }
-for (const dir of ['photos', 'kg']) {
+for (const dir of ['photos', 'kg', 'vendor']) {
   copy(dir, join(OUT, dir));
 }
 console.log('netlify static build ready -> dist/');
