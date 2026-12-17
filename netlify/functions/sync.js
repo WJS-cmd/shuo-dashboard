@@ -24,9 +24,10 @@ function json(obj, statusCode = 200) {
   return { statusCode, headers: BASE_HEADERS, body: JSON.stringify(obj) };
 }
 
-/* 强一致读：电脑改完，手机刷新就能拉到最新的 */
+/* 默认一致性读（最终一致，写入后几秒内可见）。
+   Lambda 兼容模式下拿不到 uncachedEdgeURL，无法做 strong 读，否则会 502。 */
 function store() {
-  return getStore({ name: 'dashboard', consistency: 'strong' });
+  return getStore('dashboard');
 }
 
 /* key 里不放明文用户名 */
