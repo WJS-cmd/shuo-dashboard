@@ -2,8 +2,12 @@
   "name": "personal-dashboard",
   "private": true,
   "version": "1.0.0",
-  "description": "个人工作台（Blob 同步版）。平台构建时会自动安装下面的依赖。",
+  "description": "个人工作台（Netlify Functions + Blobs 同步版，同时保留 EdgeOne 版本）。平台构建时会自动安装下面的依赖。",
+  "scripts": {
+    "build": "node scripts/build-netlify.mjs"
+  },
   "dependencies": {
-    "@edgeone/pages-blob": "latest"
+    "@edgeone/pages-blob": "latest",
+    "@netlify/blobs": "^11.1.13"
   }
 }

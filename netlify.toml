@@ -1,0 +1,21 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# 前端一直在用同源的 /api/sync 和 /api/wts；这里无感转发到 Netlify Functions。
+# 页面本身一个字都不用改。
+[[redirects]]
+  from = "/api/sync"
+  to = "/.netlify/functions/sync"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/wts"
+  to = "/.netlify/functions/wts"
+  status = 200
+  force = true
