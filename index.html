@@ -728,6 +728,7 @@ body.dark .btn.danger{color:#fff}
       <div class="card wide">
         <h2>🔁 今天要复习 <span class="tag" id="stCount" style="margin-left:auto"></span></h2>
         <div id="stHero"></div>
+        <div id="stLegacyTop"></div>
         <div id="stSession"></div>
       </div>
 
@@ -755,6 +756,7 @@ body.dark .btn.danger{color:#fff}
       <div class="card">
         <h2>📚 全部卡片 <span class="tag" id="stListCount" style="margin-left:auto"></span></h2>
         <div class="chips" id="stChips"></div>
+        <div id="stLegacy" style="margin:-2px 0 4px"></div>
         <div id="stListOps" style="margin:-4px 0 4px"></div>
         <div id="stList"></div>
         <div class="row" style="margin-top:10px;flex-wrap:wrap">
@@ -2490,6 +2492,10 @@ const Study = {
     }));
     return one('mistakes', 'mistake').concat(one('know_cards', 'know'));
   },
+  /* 旧版「文件导入」切出来的卡（正面是段落标题、背面是一整段原文）：没有 cv 版本号 */
+  legacyCards(){
+    return this.all().filter(c => c.kind === 'know' && c.raw && c.raw.fromFile && !c.raw.cv);
+  },
   isDue(c){
     if (!c.next) return true;   // 还没排期的新卡（含旧版导入的知识点）：今天就能复习
     return c.next <= Util.today();
@@ -2505,6 +2511,11 @@ const Study = {
     const heroEl = document.getElementById('stHero');
     const sessEl = document.getElementById('stSession');
     if (!heroEl || !sessEl) return;
+    const legacyN = this.legacyCards().length;
+    const topEl = document.getElementById('stLegacyTop');
+    if (topEl) topEl.innerHTML = legacyN
+      ? '<div class="hint" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(200,85,61,.08);border:1px solid rgba(200,85,61,.25)">有 <b>' + legacyN + '</b> 张旧版导入的卡（正面只有段落标题，要按「显示答案」才看到整段原文）。<button class="rc-btn" onclick="Study.clearLegacy()">清除旧卡</button> 后重新导入原文件即可。</div>'
+      : '';
     if (this.sess) {
       heroEl.innerHTML = '';
       this.renderSession();
@@ -2672,6 +2683,16 @@ const Study = {
     if (opsEl) opsEl.innerHTML = (this.filter && list.length)
       ? '<button class="btn ghost sm" onclick="Study.clearFiltered()" style="color:#c8553d;border-color:rgba(200,85,61,.4)">删除「' + Util.esc(this.filter === '#mistake' ? '错题' : this.filter === '#know' ? '知识点' : this.filter) + '」下的 ' + list.length + ' 张卡</button>'
       : '';
+    const legacyEl = document.getElementById('stLegacy');
+    if (legacyEl) {
+      const legacy = this.legacyCards();
+      legacyEl.innerHTML = legacy.length
+        ? '<div class="item" style="align-items:center;gap:10px;flex-wrap:wrap;border:1px solid rgba(200,85,61,.35);background:rgba(200,85,61,.06)">' +
+            '<div class="grow" style="font-size:13px;line-height:1.55;min-width:180px">有 <b>' + legacy.length + '</b> 张旧版导入的卡（正面只是段落标题，要点「显示答案」才看到一整段原文）。切卡规则已经改好，清除后用「从文件导入」重新导入原文件即可。</div>' +
+            '<button class="btn ghost sm" style="color:#c8553d;border-color:rgba(200,85,61,.4)" onclick="Study.clearLegacy()">清除这 ' + legacy.length + ' 张旧卡</button>' +
+          '</div>'
+        : '';
+    }
     listEl.innerHTML = list.length ? list.map(c => {
       const d = Util.daysUntil(c.next);
       const when = !c.next ? '新卡 · 今天' : d === null ? '—' : d < 0 ? '已到期' : d === 0 ? '今天' : d + ' 天后';
@@ -2710,6 +2731,15 @@ const Study = {
     this.filter = '';
     if (this.sess) this.sess = null;
     UI.toast('已删除 ' + list.length + ' 张卡');
+    this.render();
+  },
+  clearLegacy(){
+    const legacy = this.legacyCards();
+    if (!legacy.length) return;
+    if (!confirm('清除 ' + legacy.length + ' 张旧版导入的卡片？删掉后需要重新导入原文件。')) return;
+    legacy.forEach(c => Store.softDelete('know_cards', c.id));
+    if (this.sess) this.sess = null;
+    UI.toast('已清除 ' + legacy.length + ' 张旧卡，可以重新导入了');
     this.render();
   },
 
@@ -2960,7 +2990,7 @@ const Study = {
       const key = (c.subject + '|' + title).toLowerCase();
       if (seen.has(key)) { dup++; return; }
       seen.add(key);
-      Store.upsert('know_cards', { subject: c.subject, title, body, imported: true, fromFile: c.from, stage: 0, next: Util.today(), created: Date.now() });
+      Store.upsert('know_cards', { subject: c.subject, title, body, imported: true, fromFile: c.from, cv: 2, stage: 0, next: Util.today(), created: Date.now() });
       ok++;
     });
     this.closeFile();
@@ -3180,7 +3210,7 @@ const Study = {
     const langOf = s => {
       const c = countCJK(s), l = countLatin(s);
       if (c + l < 2) return 'other';
-      if (l >= 5 && c / (c + l) < 0.15) return 'en';
+      if (l >= 5 && c / (c + l) < 0.3) return 'en';
       if (c >= 2 && c / (c + l) >= 0.45) return 'zh';
       return 'mixed';
     };
@@ -3191,7 +3221,7 @@ const Study = {
       const t = l.t;
       let m = t.match(/^#{1,6}\s+(.+)$/);
       if (m) return m[1].trim();
-      if (t.length <= 42 && HEAD_ZH.test(t)) return t.replace(/[：:]\s*$/, '');
+      if (t.length <= 80 && HEAD_ZH.test(t) && !/[。！？!?]$/.test(t)) return t.replace(/[：:]\s*$/, '');
       if (t.length <= 32 && HEAD_NUM.test(t) && !/[。！？!?；;]$/.test(t)) return t.replace(/[：:]\s*$/, '');
       return '';
     };
@@ -3200,12 +3230,23 @@ const Study = {
     const STOP_RE = /[。！？!?；;]$|[.…]{2,}$|\.$/;
     const SOFT_RE = /[，,、：:（(]$/;
     const META_RES = [
-      /(?:下面|以下|如下)(?:同理|类同|类似|雷同)/,
+      /(?:下面|以下|如下)(?:同理|类同|类似|雷同|几句|其[一]?句)/,
       /可从(?:下面|以下|下)(?:中)?(?:选择|选)/,
-      /(?:先|请)[^。！？]{0,12}(?:草稿纸|自己|回忆|想)[^。！？]{0,12}(?:再|然后)[^。！？]{0,8}(?:看|翻|对|答)/
+      /还(?:可|能)(?:以)?(?:使用|用)(?:下面|以下)/,
+      /(?:先|请)[^。！？]{0,12}(?:草稿纸|自己|回忆|想)[^。！？]{0,12}(?:再|然后)[^。！？]{0,8}(?:看|翻|对|答)/,
+      /三选一|二选一|四选一/,
+      /选择?一句自己喜欢|做成?自己的模板|做模板/,
+      /模板\s*[（(]/,
+      /^提示\s*[：:]/,
+      /^例文\s*[：:]?$|^参考范文$|^范文$|^正文\s*[：:]?$|^称呼$|^文中(?:已)?给出|^文中未给出/,
+      /^第\s*[一二三四五六七八九十0-9]+\s*[句条点步]/,
+      /^(?:前|后|中间|其余|以上|以下)几?[句条点段]/,
+      /^(?:开头|结尾|过渡|总起)(?:句|段|部分)?(?:\s*[（(][^）)]*[）)])?\s*(?:推荐|备用)?$/,
+      /[（(]\s*\d+\s*[-–~到至]?\s*\d*\s*句话\s*[）)]/,
+      /^[^：:，,。！？!?]{2,10}[：:]$/
     ];
-    const isMeta = s => META_RES.some(re => re.test(s));
-    const LABEL_RE = /^(?:考点|重点|易错点?|注意点?|提示|小贴士|tips?|注|要点|口诀|总结|结论|答案|解析|思路)\s*[：:]\s*/i;
+    const isMeta = s => s.length <= 60 && META_RES.some(re => re.test(s));
+    const LABEL_RE = /^(?:考点|重点|易错点?|注意点?|提示|小贴士|tips?|注|要点|口诀|总结|结论|答案|解析|思路|举例)\s*[：:]\s*/i;
 
     // ---------- 2. 按标题分节 ----------
     const sections = [];
@@ -3242,8 +3283,9 @@ const Study = {
         const shift = (lp === 'en' && lt === 'zh') || (lp === 'zh' && lt === 'en');
         let cont;
         if (l.brk) cont = false;
-        else if (shift) cont = false;
         else if (STOP_RE.test(prev)) cont = false;
+        else if (lp === 'en' && /^[a-z]/.test(t) && prev.length >= 20) cont = true;
+        else if (shift) cont = false;
         else if (/[=＝~∝≈]$/.test(prev)) cont = true;
         else if (/[=＝~∝≈]/.test(prev) || /[=＝~∝≈]/.test(t)) cont = false;
         else if (SOFT_RE.test(prev)) cont = true;
@@ -3304,8 +3346,11 @@ const Study = {
     const visibleLen = s => s.split(BLANK).join('').replace(/[\s，。、；：！？.,;:!?()（）\[\]【】"“”'‘’…·\-—－_\/｜|]/g, '').length;
 
     const clozeOf = u => {
+      const lg = langOf(u);
+      // 过长的英文句 / 以英文为主的中英混排行不做填空卡（多为 PDF 生肉行或语境不足的长句）
+      if (u.length > 110 && (lg === 'en' || (lg === 'mixed' && countLatin(u) > countCJK(u)))) return null;
       // 英文整句：挖掉最长的实词
-      if (langOf(u) === 'en') {
+      if (lg === 'en') {
         const ws = [...u.matchAll(/[A-Za-z][A-Za-z'\-]{3,}/g)].map(m => ({ w: m[0], i: m.index }));
         if (!ws.length) return null;
         ws.sort((a, b) => b.w.length - a.w.length);
@@ -3396,39 +3441,41 @@ const Study = {
         if (f.replace(/\s/g, '') === b.replace(/\s/g, '')) return;
         cards.push({ title: f, body: b });
       };
+      const clean = s => tidy(String(s || '').replace(LABEL_RE, '').replace(/^(?:译文|翻译)\s*[：:]\s*/, ''));
       let carry = '';
       let i = 0;
       while (i < units.length) {
         if (units[i].brk) carry = '';
-        let u = tidy(units[i].t);
+        let u = clean(units[i].t);
         if (!u) { i++; continue; }
-        u = u.replace(LABEL_RE, '').trim();
-        if (!u || isMeta(u)) { i++; continue; }
+        if (isMeta(u)) { i++; continue; }
 
-        // 问句 + 下一段 = 问答卡
+        // 问句 + 下一段 = 问答卡（跳过中间的说明行）
         if (/[？?]$/.test(u) && u.length <= 120) {
           let j = i + 1;
-          while (j < units.length && isMeta(units[j].t)) j++;
+          while (j < units.length && (isMeta(units[j].t) || isMeta(clean(units[j].t)))) j++;
           if (j < units.length && !/[？?]$/.test(units[j].t)) {
-            const ans = tidy(units[j].t.replace(LABEL_RE, ''));
+            const ans = clean(units[j].t);
             if (ans) { emit((carry ? carry + ' ' : '') + u, ans); i = j + 1; continue; }
           }
           i++; continue;
         }
 
-        // 中英相邻成对：中文当正面提示，英文当背面
+        // 中英相邻成对：中文当正面提示，英文当背面（中间的说明行跳过）
         const la = langOf(u);
-        if (i + 1 < units.length && (la === 'zh' || la === 'en')) {
-          const v0 = tidy(units[i + 1].t.replace(LABEL_RE, ''));
-          const lb = v0 && !isMeta(v0) ? langOf(v0) : '';
-          if ((la === 'zh' && lb === 'en') || (la === 'en' && lb === 'zh')) {
+        if (la === 'zh' || la === 'en') {
+          let j = i + 1;
+          while (j < units.length && isMeta(units[j].t)) j++;
+          const v0 = j < units.length ? clean(units[j].t) : '';
+          const lb = v0 ? langOf(v0) : '';
+          if (j < units.length && ((la === 'zh' && lb === 'en') || (la === 'en' && lb === 'zh'))) {
             const zh = la === 'zh' ? u : v0;
             const en = la === 'en' ? u : v0;
             const enMath = /[=~∝≈∞∑∫√≤≥≠]/.test(en);
             const zhLooksTerm = zh.length <= 8 && !/[，。；：！？]/.test(zh);
-            if (zh.length <= 160 && en.length <= 450 && !(enMath && zhLooksTerm)) {
+            if (!/^[A-Za-z]/.test(zh) && zh.length <= 160 && en.length <= 450 && !(enMath && zhLooksTerm)) {
               emit((carry ? carry + ' ' : '') + zh, en);
-              i += 2; continue;
+              i = j + 1; continue;
             }
           }
         }
