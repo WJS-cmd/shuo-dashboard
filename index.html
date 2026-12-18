@@ -1197,7 +1197,7 @@ body.dark .btn.danger{color:#fff}
       <span class="rc-act"><button class="pe-x" onclick="Study.closeFile()" aria-label="关闭">✕</button></span>
     </div>
     <p class="hint" style="margin-top:0">支持 <b>.txt / .md / .csv / .docx / .pptx / .xlsx / .pdf</b>。文件只在你的设备上解析，不会上传；扫描版 PDF、图片型 PPT 提不出文字。</p>
-    <p class="hint" style="margin-top:4px">切卡规则：<b>中英相邻</b> → 中文当正面、英文当背面；<b>术语：解释</b> → 术语当正面；公式 / 关键英文词 / 定义句自动<b>挖空</b>；问句 → 下一段当答案；提示语和页码会被跳过。自动切的不一定合意，点每张的「编辑」可改正面 / 背面，不要的取消勾选。</p>
+    <p class="hint" style="margin-top:4px">切卡规则：按标题 / 段落 / 编号条目切成卡，<b>正面是标题或中文提示，背面是原文知识点</b>（不挖空、不改写）；一行中文配一行英文时（作文模板、单词表），中文当正面、英文原文当背面；提示语和页码会被跳过。自动切的不一定合意，点每张的「编辑」可改正面 / 背面，不要的取消勾选。</p>
     <p class="hint" id="stFileMsg" style="margin:6px 0"></p>
     <div id="stFilePreview" style="max-height:46vh;overflow:auto;margin-top:6px"></div>
     <div class="row" style="margin-top:8px;flex-wrap:wrap">
@@ -2492,9 +2492,9 @@ const Study = {
     }));
     return one('mistakes', 'mistake').concat(one('know_cards', 'know'));
   },
-  /* 旧版「文件导入」切出来的卡（正面是段落标题、背面是一整段原文）：没有 cv 版本号 */
+  /* 旧规则（挖空 / 标题+整段分段）导入的卡：cv < 3。现在导入的规则是「正面标题、背面整块原文」 */
   legacyCards(){
-    return this.all().filter(c => c.kind === 'know' && c.raw && c.raw.fromFile && !c.raw.cv);
+    return this.all().filter(c => c.kind === 'know' && c.raw && c.raw.fromFile && !(c.raw.cv >= 3));
   },
   isDue(c){
     if (!c.next) return true;   // 还没排期的新卡（含旧版导入的知识点）：今天就能复习
@@ -2514,7 +2514,7 @@ const Study = {
     const legacyN = this.legacyCards().length;
     const topEl = document.getElementById('stLegacyTop');
     if (topEl) topEl.innerHTML = legacyN
-      ? '<div class="hint" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(200,85,61,.08);border:1px solid rgba(200,85,61,.25)">有 <b>' + legacyN + '</b> 张旧版导入的卡（正面只有段落标题，要按「显示答案」才看到整段原文）。<button class="rc-btn" onclick="Study.clearLegacy()">清除旧卡</button> 后重新导入原文件即可。</div>'
+      ? '<div class="hint" style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(200,85,61,.08);border:1px solid rgba(200,85,61,.25)">有 <b>' + legacyN + '</b> 张用旧规则导入的卡（被挖空或切得很碎）。导入现在改成直接呈现原文知识点，<button class="rc-btn" onclick="Study.clearLegacy()">清除旧卡</button> 后重新导入原文件即可。</div>'
       : '';
     if (this.sess) {
       heroEl.innerHTML = '';
@@ -2688,7 +2688,7 @@ const Study = {
       const legacy = this.legacyCards();
       legacyEl.innerHTML = legacy.length
         ? '<div class="item" style="align-items:center;gap:10px;flex-wrap:wrap;border:1px solid rgba(200,85,61,.35);background:rgba(200,85,61,.06)">' +
-            '<div class="grow" style="font-size:13px;line-height:1.55;min-width:180px">有 <b>' + legacy.length + '</b> 张旧版导入的卡（正面只是段落标题，要点「显示答案」才看到一整段原文）。切卡规则已经改好，清除后用「从文件导入」重新导入原文件即可。</div>' +
+            '<div class="grow" style="font-size:13px;line-height:1.55;min-width:180px">有 <b>' + legacy.length + '</b> 张用旧规则导入的卡（被挖空或切得很碎）。清除后用「从文件导入」重新导入原文件，新的卡只按标题/段落呈现原文知识点。</div>' +
             '<button class="btn ghost sm" style="color:#c8553d;border-color:rgba(200,85,61,.4)" onclick="Study.clearLegacy()">清除这 ' + legacy.length + ' 张旧卡</button>' +
           '</div>'
         : '';
@@ -2990,7 +2990,7 @@ const Study = {
       const key = (c.subject + '|' + title).toLowerCase();
       if (seen.has(key)) { dup++; return; }
       seen.add(key);
-      Store.upsert('know_cards', { subject: c.subject, title, body, imported: true, fromFile: c.from, cv: 2, stage: 0, next: Util.today(), created: Date.now() });
+      Store.upsert('know_cards', { subject: c.subject, title, body, imported: true, fromFile: c.from, cv: 3, stage: 0, next: Util.today(), created: Date.now() });
       ok++;
     });
     this.closeFile();
@@ -3175,10 +3175,11 @@ const Study = {
     return text;
   },
 
-  /* ── 提取出的文字 → 「正面 / 背面」候选卡 ──
-     规则：中英相邻成对（中文提示 → 英文）、术语：解释、公式/关系挖空、问句 → 下一段答案、
-     中英混排/中文按关键词、定义、分句挖空；短标题/术语给同一段后面的卡当上下文。
-     不再按字数硬切出一串同名 (2)(3) 卡。 */
+  /* ── 提取出的文字 → 知识点卡片（正面 = 标题/中文提示，背面 = 原文知识点） ──
+     不挖空、不改写原文。规则：
+       1) 按标题（#、第X段/章/节…、一、…）分节，按子标题 / 空行 / 编号条目分块；
+       2) 块里一行中文一行英文交替时，中文当正面、英文原文当背面（作文模板、单词表）；
+       3) 其余整块原文放背面，正面用「节标题｜子标题」（没有标题就用首行）。 */
   chunkText(raw){
     // ---------- 1. 清洗 ----------
     let text = String(raw || '')
@@ -3207,12 +3208,13 @@ const Study = {
 
     const countCJK = s => (s.match(/[\u3400-\u9fff]/g) || []).length;
     const countLatin = s => (s.match(/[A-Za-z]/g) || []).length;
+    // zh = 中文为主；en = 英文为主（含带中文小注的英文句）；other = 纯符号/公式
     const langOf = s => {
       const c = countCJK(s), l = countLatin(s);
       if (c + l < 2) return 'other';
-      if (l >= 5 && c / (c + l) < 0.3) return 'en';
       if (c >= 2 && c / (c + l) >= 0.45) return 'zh';
-      return 'mixed';
+      if (l >= 4) return 'en';
+      return 'other';
     };
 
     const HEAD_ZH = /^第\s*[一二三四五六七八九十百0-9]+\s*[章节部分段篇课讲回单元]/;
@@ -3226,9 +3228,19 @@ const Study = {
       return '';
     };
 
-    const ITEM_RE = /^(?:\d{1,2}(?:[、)）]|\.(?!\d))\s*|\(\d{1,2}\)\s*|（\d{1,2}）\s*|\d{1,2}\s+(?=[A-Z])|[①②③④⑤⑥⑦⑧⑨⑩]\s*|[-*•·▪◦]\s+)/;
-    const STOP_RE = /[。！？!?；;]$|[.…]{2,}$|\.$/;
-    const SOFT_RE = /[，,、：:（(]$/;
+    // 小标题行：第一句：xxx / 自我介绍：
+    const subHeadOf = s => {
+      if (s.length > 40) return '';
+      if (/^第\s*[一二三四五六七八九十0-9]+\s*[句条点步](?:\s*[：:].*)?$/.test(s)) return s.replace(/[：:]\s*$/, '');
+      const m = s.match(/^([^，,。；;！？!?\s]{2,10})[：:]$/);
+      if (m) return m[1];
+      return '';
+    };
+
+    // 编号条目行（1 xxx / ① xxx / - xxx）：另起一块
+    const ITEM_START = /^(?:\d{1,2}(?:[、)）]|\.(?!\d))\s*|\(\d{1,2}\)\s*|（\d{1,2}）\s*|\d{1,2}\s+(?=[A-Z])|[①②③④⑤⑥⑦⑧⑨⑩]\s*|[-*•·▪◦]\s+)/;
+
+    // 说明/提示行、页码等：不当作知识点内容
     const META_RES = [
       /(?:下面|以下|如下)(?:同理|类同|类似|雷同|几句|其[一]?句)/,
       /可从(?:下面|以下|下)(?:中)?(?:选择|选)/,
@@ -3239,7 +3251,7 @@ const Study = {
       /模板\s*[（(]/,
       /^提示\s*[：:]/,
       /^例文\s*[：:]?$|^参考范文$|^范文$|^正文\s*[：:]?$|^称呼$|^文中(?:已)?给出|^文中未给出/,
-      /^第\s*[一二三四五六七八九十0-9]+\s*[句条点步]/,
+      /^第\s*[一二三四五六七八九十0-9]+\s*[句条点步]\s*[：:]\s*$/,   // 只有「第X句：」没有内容的空标签
       /^(?:前|后|中间|其余|以上|以下)几?[句条点段]/,
       /^(?:开头|结尾|过渡|总起)(?:句|段|部分)?(?:\s*[（(][^）)]*[）)])?\s*(?:推荐|备用)?$/,
       /[（(]\s*\d+\s*[-–~到至]?\s*\d*\s*句话\s*[）)]/,
@@ -3258,253 +3270,103 @@ const Study = {
       cur.lines.push(l);
     });
 
-    // ---------- 3. 节内把行收成「条目」 ----------
-    const joinText = (a, b) => {
-      if (/-$/.test(a) && /^[a-z]/.test(b)) return a.slice(0, -1) + b;
-      if (/[\u3400-\u9fff]$/.test(a) && /^[\u3400-\u9fff]/.test(b)) return a + b;
-      return a + ' ' + b;
+    // ---------- 3. 逐节生成卡片 ----------
+    const tidy = s => String(s || '').replace(/[ ]{2,}/g, ' ').replace(/[ ]+([，。、；：！？）])/g, '$1').trim();
+    const clean = s => tidy(String(s || '').replace(LABEL_RE, '').replace(/^(?:译文|翻译)\s*[：:]\s*/, ''));
+    const cards = [];
+    const pushCard = (front, back) => {
+      let f = tidy(front), b = tidy(back);
+      if (!f || !b) return;
+      if (f.length > 120) f = f.slice(0, 118) + '…';
+      if (b.length > 1200) b = b.slice(0, 1198) + '…';
+      cards.push({ title: f, body: b });
     };
-    const unitsOf = lines => {
-      const units = [];
-      let last = null;   // { text, brk }
-      const flush = () => { if (last && last.text.trim()) units.push({ t: last.text.trim(), brk: last.brk }); last = null; };
-      lines.forEach(l => {
-        let t = l.t;
-        let isItem = false;
-        const m = t.match(ITEM_RE);
-        if (m) { t = t.slice(m[0].length).trim(); isItem = true; if (!t) return; }
-        if (isItem || !last) {
-          flush();
-          last = { text: t, brk: l.brk };
+
+    sections.forEach(sec => {
+      const h = tidy(sec.title);
+      // 分块：空行 / 子标题 / 编号条目 都另起一块
+      const blocks = [];
+      let blk = null;
+      const startBlock = () => { blk = { label: '', lines: [] }; blocks.push(blk); };
+      sec.lines.forEach(l => {
+        const t = clean(l.t);
+        if (!t || isMeta(t)) return;
+        const sh = subHeadOf(t);
+        if (sh) {
+          if (blk && !blk.label && !blk.lines.length) blk.label = sh;
+          else { startBlock(); blk.label = sh; }
           return;
         }
-        const prev = last.text;
-        const lp = langOf(prev), lt = langOf(t);
-        const shift = (lp === 'en' && lt === 'zh') || (lp === 'zh' && lt === 'en');
-        let cont;
-        if (l.brk) cont = false;
-        else if (STOP_RE.test(prev)) cont = false;
-        else if (lp === 'en' && /^[a-z]/.test(t) && prev.length >= 20) cont = true;
-        else if (shift) cont = false;
-        else if (/[=＝~∝≈]$/.test(prev)) cont = true;
-        else if (/[=＝~∝≈]/.test(prev) || /[=＝~∝≈]/.test(t)) cont = false;
-        else if (SOFT_RE.test(prev)) cont = true;
-        else if (lp === 'en' && /^[a-z]/.test(t) && prev.length >= 30) cont = true;
-        else cont = prev.length >= 30;
-        if (cont) last.text = joinText(prev, t);
-        else { flush(); last = { text: t, brk: l.brk }; }
+        if (!blk || l.brk || ITEM_START.test(t)) startBlock();
+        blk.lines.push(t);
       });
-      flush();
-      // 太长的条目按句子拆开（每句一则）
-      const out = [];
-      units.forEach(un => {
-        const u = un.t;
-        if (u.length <= 260) { out.push(un); return; }
-        const parts = u.split(/(?<=[。！？!?])|(?<=\.)\s+(?=[A-Z])/).map(s => s.trim()).filter(Boolean);
-        if (parts.length <= 1) { out.push(un); return; }
-        parts.forEach((p, idx) => out.push({ t: p, brk: idx === 0 ? un.brk : false }));
+
+      blocks.forEach(bl => {
+        if (!bl.lines.length) return;
+        const base = h ? (bl.label ? h + '｜' + bl.label : h) : (bl.label || '');
+        const ls = bl.lines;
+        const withFront = zh => {
+          const s = base ? base + '｜' + zh : zh;
+          return s.length > 120 ? (base || zh) : s;
+        };
+        const pair = (zh, en) => pushCard(withFront(zh), en);
+
+        // 按语言把行分组：连续中文一组、连续英文一组
+        const runs = [];
+        ls.forEach(l => {
+          const lg = langOf(l);
+          if (lg === 'other') {
+            if (runs.length) runs[runs.length - 1].lines.push(l);
+            else runs.push({ lang: 'other', lines: [l] });
+            return;
+          }
+          if (runs.length && runs[runs.length - 1].lang === lg) runs[runs.length - 1].lines.push(l);
+          else runs.push({ lang: lg, lines: [l] });
+        });
+        const hasZh = runs.some(r => r.lang === 'zh');
+        const hasEn = runs.some(r => r.lang === 'en');
+
+        // 中英交替的块：每对「中文提示 → 英文原文」一张卡
+        if (runs.length >= 2 && hasZh && hasEn) {
+          let i = 0;
+          while (i < runs.length) {
+            const a = runs[i], b2 = runs[i + 1];
+            if (b2 && a.lang === 'zh' && b2.lang === 'en') { pair(a.lines.join('\n'), b2.lines.join('\n')); i += 2; continue; }
+            if (b2 && a.lang === 'en' && b2.lang === 'zh') { pair(b2.lines.join('\n'), a.lines.join('\n')); i += 2; continue; }
+            const txt = a.lines.join('\n');
+            pushCard(base ? base + '｜' + txt : txt, txt);
+            i++;
+          }
+          return;
+        }
+
+        // 问句 + 下面的内容 → 一张问答卡
+        if (ls.length >= 2 && /[？?]$/.test(ls[0]) && ls[0].length <= 60) {
+          pushCard(base ? base + '｜' + ls[0] : ls[0], ls.slice(1).join('\n'));
+          return;
+        }
+
+        // 其余：整块原文放背面，正面用标题（没有标题就用首行）
+        const full = ls.join('\n');
+        const parts = [];
+        let chunk = '';
+        ls.forEach(line => {
+          if (chunk && (chunk + '\n' + line).length > 1000) { parts.push(chunk); chunk = line; }
+          else chunk = chunk ? chunk + '\n' + line : line;
+        });
+        if (chunk) parts.push(chunk);
+        if (parts.length === 1) {
+          pushCard(base || ls[0], full);
+        } else {
+          parts.forEach((p, k) => pushCard((base || ls[0]) + '（' + (k + 1) + '/' + parts.length + '）', p));
+        }
       });
-      return out;
-    };
-
-    // ---------- 4. 单条 → 挖空 / 术语 ----------
-    const tidy = s => String(s || '').replace(/[ ]{2,}/g, ' ').replace(/[ ]+([，。、；：！？）])/g, '$1').trim();
-    const BLANK = '＿＿＿＿';
-
-    const termOf = u => {
-      const m = u.match(/^([^：:]{1,16})[：:]\s*(.{2,})$/);
-      if (!m) return null;
-      const lhs = m[1].trim(), rhs = tidy(m[2]);
-      if (!lhs || !rhs) return null;
-      if (/[。！？!?；;，,]/.test(lhs)) return null;
-      if (/^[\d\s.\/:：]+$/.test(lhs)) return null;
-      if (LABEL_RE.test(lhs + '：')) return null;
-      if (lhs.length < 1 || lhs.length > 14) return null;
-      return { front: lhs, back: rhs };
-    };
-
-    const formulaOf = u => {
-      let idx = -1;
-      for (let k = 0; k < u.length; k++) {
-        if (u[k] !== '=') continue;
-        const pr = u[k - 1] || '', nx = u[k + 1] || '';
-        if (pr === '=' || nx === '=' || pr === '<' || pr === '>' || pr === '!' || pr === '+' || pr === '-' || pr === '*' || pr === '/') continue;
-        idx = k; break;
-      }
-      if (idx <= 0) {
-        const rm = u.match(/^([^\u3400-\u9fff，,。；;！？!?~∝≈]{1,30}?)\s*([~∝≈])\s*([^\u3400-\u9fff，,。；;！？!?]{1,40})$/);
-        if (rm) return { front: rm[1].trim() + ' ' + rm[2] + ' ' + BLANK, back: u };
-        return null;
-      }
-      const lhs = u.slice(0, idx).trim(), rhs = u.slice(idx + 1).trim();
-      if (!lhs || !rhs) return null;
-      if (lhs.length > 30 || /[。；;！？!?]/.test(lhs)) return null;
-      if (/\n/.test(lhs)) return null;
-      return { front: lhs + ' = ' + BLANK, back: u };
-    };
-
-    const visibleLen = s => s.split(BLANK).join('').replace(/[\s，。、；：！？.,;:!?()（）\[\]【】"“”'‘’…·\-—－_\/｜|]/g, '').length;
-
-    const clozeOf = u => {
-      const lg = langOf(u);
-      // 过长的英文句 / 以英文为主的中英混排行不做填空卡（多为 PDF 生肉行或语境不足的长句）
-      if (u.length > 110 && (lg === 'en' || (lg === 'mixed' && countLatin(u) > countCJK(u)))) return null;
-      // 英文整句：挖掉最长的实词
-      if (lg === 'en') {
-        const ws = [...u.matchAll(/[A-Za-z][A-Za-z'\-]{3,}/g)].map(m => ({ w: m[0], i: m.index }));
-        if (!ws.length) return null;
-        ws.sort((a, b) => b.w.length - a.w.length);
-        const hit = ws.find(x => x.w.length >= 5);
-        if (!hit) return null;
-        const front = u.slice(0, hit.i) + BLANK + u.slice(hit.i + hit.w.length);
-        if (visibleLen(front) < 3) return null;
-        return { front, back: u };
-      }
-      // 中英混排 / 中文：优先挖掉英文词、公式、数字记号
-      const toks = [];
-      const used = [];
-      const grab = re => {
-        re.lastIndex = 0;
-        let m;
-        while ((m = re.exec(u))) {
-          const s = m.index, e = s + m[0].length;
-          if (used.some(([a, b]) => s < b && e > a)) continue;
-          const raw = m[0].replace(/\s+/g, ' ').trim().replace(/^[.\s]+|[.\s]+$/g, '');
-          if (raw.length < 2) continue;
-          if (!/[A-Za-z0-9∞√]/.test(raw)) continue;
-          const mathy = /[0-9∞√&+\-*/^%=()[\]]/.test(raw);
-          if (!mathy && raw.length < 4) continue;
-          used.push([s, e]);
-          toks.push(raw);
-        }
-      };
-      grab(/[A-Za-z][A-Za-z0-9_]*\s?\([^()\u3400-\u9fff]{1,24}\)/g);
-      grab(/[A-Za-z&][A-Za-z0-9_&\[\].+\-*/^%]{1,24}/g);
-      grab(/[0-9∞√][0-9∞√+\-*/^%.]{1,24}/g);
-      const uniq = [...new Set(toks)];
-      if (uniq.length) {
-        const score = t => t.length + (/[0-9∞√&+\-*/^%=()[\]]/.test(t) ? 8 : 0);
-        uniq.sort((a, b) => score(b) - score(a));
-        const pick = uniq.slice(0, 3);
-        let front = u;
-        pick.forEach(t => { front = front.split(t).join(BLANK); });
-        if (front !== u && visibleLen(front) >= 2) return { front, back: u };
-      }
-      // 中文定义句：…是 / 称为 / 叫做 / 指的是 … → 挖掉定义部分
-      const ASK = /(?:是否|能否|可否)([^，。；、！？：\s][^，。；、！？：]{1,14})/;
-      const am = u.match(ASK);
-      if (am) {
-        const start = am.index + am[0].length - am[1].length;
-        const front = u.slice(0, start) + BLANK + u.slice(am.index + am[0].length);
-        if (visibleLen(front) >= 2) return { front, back: u };
-      }
-      const COP = /(?:称为|叫做|意味着|指的是|表示|包括|分为|定义为|简称|(?<![但于要只总还就])是(?!否))([^，。；、！？：\s][^，。；、！？：]{1,26})/;
-      const cm = u.match(COP);
-      if (cm) {
-        const start = cm.index + cm[0].length - cm[1].length;
-        const front = u.slice(0, start) + BLANK + u.slice(cm.index + cm[0].length);
-        if (visibleLen(front) >= 2) return { front, back: u };
-      }
-      // 分句：挖掉最长的分句（≥2 字），其余分句当提示
-      const segs = u.split(/([，,；;])/);
-      let bi = -1, bl = 0;
-      for (let i = 0; i < segs.length; i += 2) {
-        const L = segs[i].trim().length;
-        if (L >= 2 && L <= 50 && L >= bl) { bl = L; bi = i; }
-      }
-      if (bi >= 0 && segs.length >= 3) {
-        const cp = segs.slice();
-        cp[bi] = BLANK;
-        const front = tidy(cp.join(''));
-        if (visibleLen(front) >= 2) return { front, back: u };
-      }
-      return null;
-    };
-
-    // ---------- 5. 逐节生成卡片 ----------
-    const cards = [];
-    sections.forEach(sec => {
-      const units = unitsOf(sec.lines);
-      if (!units.length) return;
-      const title = tidy(sec.title);
-      let tag = '';
-      if (title) {
-        if (title.length <= 14) tag = title;
-        else { const m = title.match(/^(第\s*[一二三四五六七八九十0-9]+\s*[段章节部分课讲回])/); if (m) tag = m[1]; }
-      }
-      const emit = (front, back) => {
-        let f = tidy(front), b = tidy(back);
-        if (!f || !b) return;
-        if (tag && !f.startsWith(tag)) f = tag + '｜' + f;
-        if (f.length > 120) f = f.slice(0, 118) + '…';
-        if (b.length > 600) b = b.slice(0, 598) + '…';
-        if (f.replace(/\s/g, '') === b.replace(/\s/g, '')) return;
-        cards.push({ title: f, body: b });
-      };
-      const clean = s => tidy(String(s || '').replace(LABEL_RE, '').replace(/^(?:译文|翻译)\s*[：:]\s*/, ''));
-      let carry = '';
-      let i = 0;
-      while (i < units.length) {
-        if (units[i].brk) carry = '';
-        let u = clean(units[i].t);
-        if (!u) { i++; continue; }
-        if (isMeta(u)) { i++; continue; }
-
-        // 问句 + 下一段 = 问答卡（跳过中间的说明行）
-        if (/[？?]$/.test(u) && u.length <= 120) {
-          let j = i + 1;
-          while (j < units.length && (isMeta(units[j].t) || isMeta(clean(units[j].t)))) j++;
-          if (j < units.length && !/[？?]$/.test(units[j].t)) {
-            const ans = clean(units[j].t);
-            if (ans) { emit((carry ? carry + ' ' : '') + u, ans); i = j + 1; continue; }
-          }
-          i++; continue;
-        }
-
-        // 中英相邻成对：中文当正面提示，英文当背面（中间的说明行跳过）
-        const la = langOf(u);
-        if (la === 'zh' || la === 'en') {
-          let j = i + 1;
-          while (j < units.length && isMeta(units[j].t)) j++;
-          const v0 = j < units.length ? clean(units[j].t) : '';
-          const lb = v0 ? langOf(v0) : '';
-          if (j < units.length && ((la === 'zh' && lb === 'en') || (la === 'en' && lb === 'zh'))) {
-            const zh = la === 'zh' ? u : v0;
-            const en = la === 'en' ? u : v0;
-            const enMath = /[=~∝≈∞∑∫√≤≥≠]/.test(en);
-            const zhLooksTerm = zh.length <= 8 && !/[，。；：！？]/.test(zh);
-            if (!/^[A-Za-z]/.test(zh) && zh.length <= 160 && en.length <= 450 && !(enMath && zhLooksTerm)) {
-              emit((carry ? carry + ' ' : '') + zh, en);
-              i = j + 1; continue;
-            }
-          }
-        }
-
-        let front = '', back = '';
-        const term = termOf(u);
-        const fml = term ? null : formulaOf(u);
-        const cz = term || fml ? null : clozeOf(u);
-        if (term) { front = term.front; back = term.back; }
-        else if (fml) { front = fml.front; back = fml.back; }
-        else if (cz) { front = cz.front; back = cz.back; }
-        if (front) {
-          if (carry && !front.includes(carry)) front = carry + ' ' + front;
-          emit(front, back);
-          i++; continue;
-        }
-
-        // 太短、没法出卡的词条（多半是术语/小标题）：给后面几张卡当上下文
-        if (u.length <= 16 && !/[，,。！？!?；;：:]/.test(u)) {
-          if (!carry || !carry.includes(u)) carry = carry ? carry + ' ' + u : u;
-        }
-        i++;
-      }
     });
 
-    // ---------- 6. 去重 ----------
+    // ---------- 4. 去重 ----------
     const seen = new Set(), out = [];
     cards.forEach(c => {
-      const k = c.title.replace(/\s+/g, ' ').toLowerCase();
+      const k = (c.title + '|' + c.body).replace(/\s+/g, ' ').toLowerCase();
       if (seen.has(k)) return;
       seen.add(k);
       out.push(c);
