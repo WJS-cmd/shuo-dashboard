@@ -755,6 +755,7 @@ body.dark .btn.danger{color:#fff}
       <div class="card">
         <h2>📚 全部卡片 <span class="tag" id="stListCount" style="margin-left:auto"></span></h2>
         <div class="chips" id="stChips"></div>
+        <div id="stListOps" style="margin:-4px 0 4px"></div>
         <div id="stList"></div>
         <div class="row" style="margin-top:10px;flex-wrap:wrap">
           <button class="btn ghost sm" onclick="Study.pickFile()">📄 从文件导入</button>
@@ -1193,11 +1194,14 @@ body.dark .btn.danger{color:#fff}
     <div class="rc-h"><span>📄 从文件导入</span>
       <span class="rc-act"><button class="pe-x" onclick="Study.closeFile()" aria-label="关闭">✕</button></span>
     </div>
-    <p class="hint" style="margin-top:0">支持 <b>.txt / .md / .csv / .docx / .pptx / .xlsx / .pdf</b>。文件只在你的设备上解析，不会上传；扫描版 PDF、图片型 PPT 提不出文字。提取出来的卡片先给你过目，勾选后才会进复习队列。</p>
+    <p class="hint" style="margin-top:0">支持 <b>.txt / .md / .csv / .docx / .pptx / .xlsx / .pdf</b>。文件只在你的设备上解析，不会上传；扫描版 PDF、图片型 PPT 提不出文字。</p>
+    <p class="hint" style="margin-top:4px">切卡规则：<b>中英相邻</b> → 中文当正面、英文当背面；<b>术语：解释</b> → 术语当正面；公式 / 关键英文词 / 定义句自动<b>挖空</b>；问句 → 下一段当答案；提示语和页码会被跳过。自动切的不一定合意，点每张的「编辑」可改正面 / 背面，不要的取消勾选。</p>
     <p class="hint" id="stFileMsg" style="margin:6px 0"></p>
     <div id="stFilePreview" style="max-height:46vh;overflow:auto;margin-top:6px"></div>
     <div class="row" style="margin-top:8px;flex-wrap:wrap">
       <button class="btn sm" id="stFileOk" onclick="Study.doFileImport()" style="display:none">导入选中的卡</button>
+      <button class="btn sm ghost" id="stFileAll" onclick="Study.checkAllFiles(true)" style="display:none">全选</button>
+      <button class="btn sm ghost" id="stFileNone" onclick="Study.checkAllFiles(false)" style="display:none">全不选</button>
       <button class="btn sm ghost" onclick="Study.closeFile()">取消</button>
     </div>
   </div>
@@ -2664,6 +2668,10 @@ const Study = {
     else if (this.filter === '#know') list = all.filter(c => c.kind === 'know');
     else if (this.filter) list = all.filter(c => c.subject === this.filter);
     list = list.slice().sort((a, b) => String(a.next || '0000').localeCompare(String(b.next || '0000')));
+    const opsEl = document.getElementById('stListOps');
+    if (opsEl) opsEl.innerHTML = (this.filter && list.length)
+      ? '<button class="btn ghost sm" onclick="Study.clearFiltered()" style="color:#c8553d;border-color:rgba(200,85,61,.4)">删除「' + Util.esc(this.filter === '#mistake' ? '错题' : this.filter === '#know' ? '知识点' : this.filter) + '」下的 ' + list.length + ' 张卡</button>'
+      : '';
     listEl.innerHTML = list.length ? list.map(c => {
       const d = Util.daysUntil(c.next);
       const when = !c.next ? '新卡 · 今天' : d === null ? '—' : d < 0 ? '已到期' : d === 0 ? '今天' : d + ' 天后';
@@ -2688,6 +2696,22 @@ const Study = {
     }).join('') : '<div class="empty">' + (all.length ? '这个筛选下没有卡片' : '还没有卡片，在上面加一张') + '</div>';
   },
   setFilter(i){ this.filter = (this.chips[i] || {}).v || ''; this.render(); },
+  clearFiltered(){
+    const f = this.filter;
+    if (!f) return;
+    const all = this.all();
+    const list = f === '#mistake' ? all.filter(c => c.kind === 'mistake')
+      : f === '#know' ? all.filter(c => c.kind === 'know')
+      : all.filter(c => c.subject === f);
+    if (!list.length) return;
+    const name = f === '#mistake' ? '错题' : f === '#know' ? '知识点' : f;
+    if (!confirm('删除「' + name + '」下的 ' + list.length + ' 张卡片？删掉后不能恢复。')) return;
+    list.forEach(c => Store.softDelete(c.store, c.id));
+    this.filter = '';
+    if (this.sess) this.sess = null;
+    UI.toast('已删除 ' + list.length + ' 张卡');
+    this.render();
+  },
 
   async ai(id, mode){
     const it = Store.list('mistakes').find(x => x.id === id);
@@ -2828,10 +2852,12 @@ const Study = {
     const msg = document.getElementById('stFileMsg');
     const box = document.getElementById('stFilePreview');
     const okBtn = document.getElementById('stFileOk');
+    const allBtn = document.getElementById('stFileAll'), noneBtn = document.getElementById('stFileNone');
     if (box) box.innerHTML = '';
-    if (okBtn) okBtn.style.display = 'none';
+    [okBtn, allBtn, noneBtn].forEach(b => { if (b) b.style.display = 'none'; });
     const errs = [];
-    const subjOf = name => name.replace(/\.[^.]+$/, '').replace(/[_\-\s]+/g, ' ').trim().slice(0, 20) || '导入文件';
+    const subjOf = name => name.replace(/\.[^.]+$/, '').replace(/[_\-\s]+/g, ' ').trim()
+      .replace(/^\d{1,3}(?!\d)[\s._\-、)）]*(?=[\u3400-\u9fffA-Za-z])/, '').slice(0, 20) || '导入文件';
     const MAX = 15 * 1024 * 1024;
     for (const file of files.slice(0, 10)) {
       const ext = (file.name.split('.').pop() || '').toLowerCase();
@@ -2853,30 +2879,71 @@ const Study = {
   showFilePreview(){
     const box = document.getElementById('stFilePreview');
     const okBtn = document.getElementById('stFileOk');
+    const allBtn = document.getElementById('stFileAll');
+    const noneBtn = document.getElementById('stFileNone');
     const msg = document.getElementById('stFileMsg');
     if (!box) return;
     const errs = this._fileErrs || [];
+    const setBtns = show => {
+      if (okBtn) okBtn.style.display = show ? '' : 'none';
+      if (allBtn) allBtn.style.display = show ? '' : 'none';
+      if (noneBtn) noneBtn.style.display = show ? '' : 'none';
+    };
     if (!this.fileCards.length) {
       box.innerHTML = '';
-      if (okBtn) okBtn.style.display = 'none';
+      setBtns(false);
       if (msg) msg.textContent = (errs.length ? errs.join('；') : '没有提取到可以做成卡片的内容。') + ' 也可以把内容复制出来，用「粘贴导入知识点」。';
       return;
     }
-    const preview = body => { const s = String(body || '').replace(/\n/g, ' '); return s.length > 110 ? s.slice(0, 110) + '…' : s; };
+    const preview = body => { const s = String(body || '').replace(/\n/g, ' ⏎ '); return s.length > 96 ? s.slice(0, 96) + '…' : s; };
     box.innerHTML = this.fileCards.map((c, i) =>
-      '<label class="item" style="display:flex;cursor:pointer;align-items:flex-start">' +
-        '<input type="checkbox" data-ci="' + i + '" checked style="flex:0 0 auto;width:18px;height:18px;padding:0;margin-top:3px;accent-color:var(--accent)">' +
-        '<div class="grow">' +
-          '<div style="font-size:14px;line-height:1.5;font-weight:500">' + Util.esc(c.title) + '</div>' +
-          '<div class="hint" style="margin:2px 0 0">' + Util.esc(preview(c.body)) + '</div>' +
-          '<div class="hint" style="margin:2px 0 0;opacity:.7">' + Util.esc(c.subject) + ' · 来自 ' + Util.esc(c.from) + '</div>' +
+      '<div class="fc-item" data-ci="' + i + '" style="padding:8px 0;border-bottom:1px solid rgba(128,128,128,.14)">' +
+        '<div style="display:flex;gap:8px;align-items:flex-start">' +
+          '<input type="checkbox" data-ci="' + i + '" checked onchange="Study.updateFileOkLabel()" style="flex:0 0 auto;width:18px;height:18px;padding:0;margin-top:3px;accent-color:var(--accent)">' +
+          '<div class="grow" style="min-width:0">' +
+            '<div id="fcFront-' + i + '" style="font-size:14px;line-height:1.5;font-weight:600;word-break:break-word">' + Util.esc(c.title) + '</div>' +
+            '<div id="fcBack-' + i + '" class="hint" style="margin:2px 0 0;word-break:break-word">答案：' + Util.esc(preview(c.body)) + '</div>' +
+            '<div class="hint" style="margin:2px 0 0;opacity:.7">' + Util.esc(c.subject) + ' · 来自 ' + Util.esc(c.from) + '</div>' +
+          '</div>' +
+          '<button class="rc-btn" style="flex:0 0 auto" onclick="Study.toggleEditFile(' + i + ')">编辑</button>' +
         '</div>' +
-      '</label>').join('');
-    if (okBtn) {
-      okBtn.style.display = '';
-      okBtn.textContent = '导入选中的 ' + this.fileCards.length + ' 张卡';
-    }
+        '<div id="fcEdit-' + i + '" style="display:none;margin-top:6px">' +
+          '<input type="text" value="' + Util.esc(c.title) + '" placeholder="正面：问题 / 提示" oninput="Study.onFileField(this,' + i + ',\'title\')">' +
+          '<textarea placeholder="背面：答案" style="margin-top:6px;min-height:72px" oninput="Study.onFileField(this,' + i + ',\'body\')">' + Util.esc(c.body) + '</textarea>' +
+        '</div>' +
+      '</div>').join('');
+    setBtns(true);
+    this.updateFileOkLabel();
     if (msg) msg.textContent = '共提取 ' + this.fileCards.length + ' 张候选卡，勾选后才会进复习队列。' + (errs.length ? ' 部分文件没读成：' + errs.join('；') : '');
+  },
+  updateFileOkLabel(){
+    const box = document.getElementById('stFilePreview'), okBtn = document.getElementById('stFileOk');
+    if (!box || !okBtn) return;
+    const n = [...box.querySelectorAll('input[type=checkbox]')].filter(x => x.checked).length;
+    okBtn.textContent = n ? '导入选中的 ' + n + ' 张卡' : '先勾选要导入的卡';
+  },
+  checkAllFiles(on){
+    const box = document.getElementById('stFilePreview');
+    if (!box) return;
+    box.querySelectorAll('input[type=checkbox]').forEach(x => { x.checked = !!on; });
+    this.updateFileOkLabel();
+  },
+  toggleEditFile(i){
+    const el = document.getElementById('fcEdit-' + i);
+    if (!el) return;
+    el.style.display = el.style.display === 'none' ? '' : 'none';
+    if (el.style.display === '') { const inp = el.querySelector('input,textarea'); if (inp) inp.focus(); }
+  },
+  onFileField(el, i, key){
+    const c = this.fileCards[i];
+    if (!c) return;
+    c[key] = el.value;
+    if (key === 'title') { const f = document.getElementById('fcFront-' + i); if (f) f.textContent = el.value || '（正面为空）'; }
+    else {
+      const s = String(el.value || '').replace(/\n/g, ' ⏎ ');
+      const b = document.getElementById('fcBack-' + i);
+      if (b) b.textContent = '答案：' + (s.length > 96 ? s.slice(0, 96) + '…' : s);
+    }
   },
   doFileImport(){
     const box = document.getElementById('stFilePreview');
@@ -2884,18 +2951,20 @@ const Study = {
     const picked = [...box.querySelectorAll('input[type=checkbox]')].filter(x => x.checked).map(x => +x.dataset.ci);
     if (!picked.length) return UI.toast('先勾选要导入的卡片');
     const seen = new Set(this.all().map(c => (c.subject + '|' + c.front).toLowerCase()));
-    let ok = 0, dup = 0;
+    let ok = 0, dup = 0, bad = 0;
     picked.forEach(i => {
       const c = this.fileCards[i];
       if (!c) return;
-      const key = (c.subject + '|' + c.title).toLowerCase();
+      const title = String(c.title || '').trim(), body = String(c.body || '').trim();
+      if (!title || !body) { bad++; return; }
+      const key = (c.subject + '|' + title).toLowerCase();
       if (seen.has(key)) { dup++; return; }
       seen.add(key);
-      Store.upsert('know_cards', { subject: c.subject, title: c.title, body: c.body, imported: true, fromFile: c.from, stage: 0, next: Util.today(), created: Date.now() });
+      Store.upsert('know_cards', { subject: c.subject, title, body, imported: true, fromFile: c.from, stage: 0, next: Util.today(), created: Date.now() });
       ok++;
     });
     this.closeFile();
-    UI.toast('导入了 ' + ok + ' 张卡' + (dup ? '，' + dup + ' 张重复已跳过' : '') + '，今天就能复习');
+    UI.toast('导入了 ' + ok + ' 张卡' + (dup ? '，' + dup + ' 张重复已跳过' : '') + (bad ? '，' + bad + ' 张内容为空已跳过' : '') + '，今天就能复习');
     this.render();
   },
   closeFile(){
@@ -3076,60 +3145,327 @@ const Study = {
     return text;
   },
 
-  /* ── 把长文字切成「正面 / 背面」候选卡 ── */
+  /* ── 提取出的文字 → 「正面 / 背面」候选卡 ──
+     规则：中英相邻成对（中文提示 → 英文）、术语：解释、公式/关系挖空、问句 → 下一段答案、
+     中英混排/中文按关键词、定义、分句挖空；短标题/术语给同一段后面的卡当上下文。
+     不再按字数硬切出一串同名 (2)(3) 卡。 */
   chunkText(raw){
-    const text = String(raw || '').replace(/\r\n?/g, '\n').replace(/\u00a0/g, ' ').replace(/\t/g, ' ').replace(/[ ]+\n/g, '\n').trim();
-    if (!text) return [];
-    let blocks = /\n[ \t]*\n/.test(text) ? text.split(/\n[ \t]*\n+/) : text.split('\n');
-    const parts = [];
-    blocks.forEach(b => b.split(/\n(?=#{1,6}\s+)/).forEach(s => { if (s.trim()) parts.push(s); }));
-    const cards = [];
-    const clean = s => String(s || '').replace(/[ \t]+/g, ' ').trim();
-    const pushCard = (title, body) => {
-      title = clean(title).replace(/^#{1,6}\s+/, '').slice(0, 40);
-      body = String(body || '').replace(/\n{3,}/g, '\n\n').trim();
-      if (!body) { if (title.length >= 6) cards.push({ title: title.slice(0, 24), body: title }); return; }
-      if (!title) title = body.slice(0, 24);
-      if (body.length <= 800) { cards.push({ title, body }); return; }
-      const units = body.split(/\n|(?<=[。！？!?；;])/).map(s => s.trim()).filter(Boolean);
-      let buf = '', part = 0;
-      const flush = () => {
-        if (!buf.trim()) return;
-        part++;
-        cards.push({ title: title + (part > 1 ? '（' + part + '）' : ''), body: buf.trim() });
-        buf = '';
-      };
-      units.forEach(u => {
-        if (buf && buf.length + u.length > 450 && buf.length > 120) flush();
-        buf += (buf && !/[。！？!?；;]$/.test(buf) ? '\n' : '') + u;
+    // ---------- 1. 清洗 ----------
+    let text = String(raw || '')
+      .replace(/\r\n?/g, '\n')
+      .replace(/[\u00a0\u3000]/g, ' ')
+      .replace(/\t/g, ' ')
+      .replace(/[ ]+$/gm, '')
+      .replace(/[ ]{2,}/g, ' ');
+    // PDF 抽字常见：汉字之间、汉字与中文标点之间多余的半角空格
+    text = text.replace(/([\u3400-\u9fff])[ ]+(?=[\u3400-\u9fff])/g, '$1')
+               .replace(/([\u3400-\u9fff])[ ]+(?=[，。、；：？！》）】」”’])/g, '$1')
+               .replace(/([，。、；：？！（【「“‘])[ ]+(?=[\u3400-\u9fff])/g, '$1');
+
+    const PAGE_RE = /^(?:[-—–·•]?\s*\d{1,3}\s*[-—–·•]?|第\s*\d{1,3}\s*页(?:\s*[/／,，]?\s*共\s*\d{1,3}\s*页)?|\d{1,3}\s*[/／]\s*\d{1,3})$/;
+
+    const lines = [];
+    let sawBlank = true;
+    text.split('\n').forEach(s0 => {
+      const s = s0.replace(/\s+/g, ' ').trim();
+      if (!s) { sawBlank = true; return; }
+      if (PAGE_RE.test(s)) { sawBlank = true; return; }
+      lines.push({ t: s, brk: sawBlank });
+      sawBlank = false;
+    });
+    if (!lines.length) return [];
+
+    const countCJK = s => (s.match(/[\u3400-\u9fff]/g) || []).length;
+    const countLatin = s => (s.match(/[A-Za-z]/g) || []).length;
+    const langOf = s => {
+      const c = countCJK(s), l = countLatin(s);
+      if (c + l < 2) return 'other';
+      if (l >= 5 && c / (c + l) < 0.15) return 'en';
+      if (c >= 2 && c / (c + l) >= 0.45) return 'zh';
+      return 'mixed';
+    };
+
+    const HEAD_ZH = /^第\s*[一二三四五六七八九十百0-9]+\s*[章节部分段篇课讲回单元]/;
+    const HEAD_NUM = /^[一二三四五六七八九十]+[、.．]\s*\S/;
+    const headOf = l => {
+      const t = l.t;
+      let m = t.match(/^#{1,6}\s+(.+)$/);
+      if (m) return m[1].trim();
+      if (t.length <= 42 && HEAD_ZH.test(t)) return t.replace(/[：:]\s*$/, '');
+      if (t.length <= 32 && HEAD_NUM.test(t) && !/[。！？!?；;]$/.test(t)) return t.replace(/[：:]\s*$/, '');
+      return '';
+    };
+
+    const ITEM_RE = /^(?:\d{1,2}(?:[、)）]|\.(?!\d))\s*|\(\d{1,2}\)\s*|（\d{1,2}）\s*|\d{1,2}\s+(?=[A-Z])|[①②③④⑤⑥⑦⑧⑨⑩]\s*|[-*•·▪◦]\s+)/;
+    const STOP_RE = /[。！？!?；;]$|[.…]{2,}$|\.$/;
+    const SOFT_RE = /[，,、：:（(]$/;
+    const META_RES = [
+      /(?:下面|以下|如下)(?:同理|类同|类似|雷同)/,
+      /可从(?:下面|以下|下)(?:中)?(?:选择|选)/,
+      /(?:先|请)[^。！？]{0,12}(?:草稿纸|自己|回忆|想)[^。！？]{0,12}(?:再|然后)[^。！？]{0,8}(?:看|翻|对|答)/
+    ];
+    const isMeta = s => META_RES.some(re => re.test(s));
+    const LABEL_RE = /^(?:考点|重点|易错点?|注意点?|提示|小贴士|tips?|注|要点|口诀|总结|结论|答案|解析|思路)\s*[：:]\s*/i;
+
+    // ---------- 2. 按标题分节 ----------
+    const sections = [];
+    let cur = { title: '', lines: [] };
+    sections.push(cur);
+    lines.forEach(l => {
+      const h = headOf(l);
+      if (h) { cur = { title: h, lines: [] }; sections.push(cur); return; }
+      cur.lines.push(l);
+    });
+
+    // ---------- 3. 节内把行收成「条目」 ----------
+    const joinText = (a, b) => {
+      if (/-$/.test(a) && /^[a-z]/.test(b)) return a.slice(0, -1) + b;
+      if (/[\u3400-\u9fff]$/.test(a) && /^[\u3400-\u9fff]/.test(b)) return a + b;
+      return a + ' ' + b;
+    };
+    const unitsOf = lines => {
+      const units = [];
+      let last = null;   // { text, brk }
+      const flush = () => { if (last && last.text.trim()) units.push({ t: last.text.trim(), brk: last.brk }); last = null; };
+      lines.forEach(l => {
+        let t = l.t;
+        let isItem = false;
+        const m = t.match(ITEM_RE);
+        if (m) { t = t.slice(m[0].length).trim(); isItem = true; if (!t) return; }
+        if (isItem || !last) {
+          flush();
+          last = { text: t, brk: l.brk };
+          return;
+        }
+        const prev = last.text;
+        const lp = langOf(prev), lt = langOf(t);
+        const shift = (lp === 'en' && lt === 'zh') || (lp === 'zh' && lt === 'en');
+        let cont;
+        if (l.brk) cont = false;
+        else if (shift) cont = false;
+        else if (STOP_RE.test(prev)) cont = false;
+        else if (/[=＝~∝≈]$/.test(prev)) cont = true;
+        else if (/[=＝~∝≈]/.test(prev) || /[=＝~∝≈]/.test(t)) cont = false;
+        else if (SOFT_RE.test(prev)) cont = true;
+        else if (lp === 'en' && /^[a-z]/.test(t) && prev.length >= 30) cont = true;
+        else cont = prev.length >= 30;
+        if (cont) last.text = joinText(prev, t);
+        else { flush(); last = { text: t, brk: l.brk }; }
       });
       flush();
+      // 太长的条目按句子拆开（每句一则）
+      const out = [];
+      units.forEach(un => {
+        const u = un.t;
+        if (u.length <= 260) { out.push(un); return; }
+        const parts = u.split(/(?<=[。！？!?])|(?<=\.)\s+(?=[A-Z])/).map(s => s.trim()).filter(Boolean);
+        if (parts.length <= 1) { out.push(un); return; }
+        parts.forEach((p, idx) => out.push({ t: p, brk: idx === 0 ? un.brk : false }));
+      });
+      return out;
     };
-    const splitSent = s => s.split(/(?<=[。！？!?；;])/).map(x => x.trim()).filter(Boolean);
-    parts.forEach(block => {
-      const lines = block.split('\n').map(s => s.trim()).filter(Boolean);
-      if (!lines.length) return;
-      const h = lines[0].match(/^#{1,6}\s+(.+)$/);
-      if (h) { pushCard(h[1], lines.slice(1).join('\n')); return; }
-      if (lines.length >= 2 && lines[0].length <= 36 && !/[。．.？！?!；;，,：:]$/.test(lines[0]) && !/^[-*•·]/.test(lines[0])) {
-        pushCard(lines[0], lines.slice(1).join('\n'));
-        return;
+
+    // ---------- 4. 单条 → 挖空 / 术语 ----------
+    const tidy = s => String(s || '').replace(/[ ]{2,}/g, ' ').replace(/[ ]+([，。、；：！？）])/g, '$1').trim();
+    const BLANK = '＿＿＿＿';
+
+    const termOf = u => {
+      const m = u.match(/^([^：:]{1,16})[：:]\s*(.{2,})$/);
+      if (!m) return null;
+      const lhs = m[1].trim(), rhs = tidy(m[2]);
+      if (!lhs || !rhs) return null;
+      if (/[。！？!?；;，,]/.test(lhs)) return null;
+      if (/^[\d\s.\/:：]+$/.test(lhs)) return null;
+      if (LABEL_RE.test(lhs + '：')) return null;
+      if (lhs.length < 1 || lhs.length > 14) return null;
+      return { front: lhs, back: rhs };
+    };
+
+    const formulaOf = u => {
+      let idx = -1;
+      for (let k = 0; k < u.length; k++) {
+        if (u[k] !== '=') continue;
+        const pr = u[k - 1] || '', nx = u[k + 1] || '';
+        if (pr === '=' || nx === '=' || pr === '<' || pr === '>' || pr === '!' || pr === '+' || pr === '-' || pr === '*' || pr === '/') continue;
+        idx = k; break;
       }
-      if (lines.length >= 2) { pushCard(lines[0].slice(0, 30), lines.slice(1).join('\n')); return; }
-      // 单行段落：按句子攒成 ~160 字一张，首句当正面
-      const sents = splitSent(lines[0]);
-      let buf = [];
-      const emit = () => {
-        if (!buf.length) return;
-        pushCard(buf[0].slice(0, 30), buf.join(' '));
-        buf = [];
+      if (idx <= 0) {
+        const rm = u.match(/^([^\u3400-\u9fff，,。；;！？!?~∝≈]{1,30}?)\s*([~∝≈])\s*([^\u3400-\u9fff，,。；;！？!?]{1,40})$/);
+        if (rm) return { front: rm[1].trim() + ' ' + rm[2] + ' ' + BLANK, back: u };
+        return null;
+      }
+      const lhs = u.slice(0, idx).trim(), rhs = u.slice(idx + 1).trim();
+      if (!lhs || !rhs) return null;
+      if (lhs.length > 30 || /[。；;！？!?]/.test(lhs)) return null;
+      if (/\n/.test(lhs)) return null;
+      return { front: lhs + ' = ' + BLANK, back: u };
+    };
+
+    const visibleLen = s => s.split(BLANK).join('').replace(/[\s，。、；：！？.,;:!?()（）\[\]【】"“”'‘’…·\-—－_\/｜|]/g, '').length;
+
+    const clozeOf = u => {
+      // 英文整句：挖掉最长的实词
+      if (langOf(u) === 'en') {
+        const ws = [...u.matchAll(/[A-Za-z][A-Za-z'\-]{3,}/g)].map(m => ({ w: m[0], i: m.index }));
+        if (!ws.length) return null;
+        ws.sort((a, b) => b.w.length - a.w.length);
+        const hit = ws.find(x => x.w.length >= 5);
+        if (!hit) return null;
+        const front = u.slice(0, hit.i) + BLANK + u.slice(hit.i + hit.w.length);
+        if (visibleLen(front) < 3) return null;
+        return { front, back: u };
+      }
+      // 中英混排 / 中文：优先挖掉英文词、公式、数字记号
+      const toks = [];
+      const used = [];
+      const grab = re => {
+        re.lastIndex = 0;
+        let m;
+        while ((m = re.exec(u))) {
+          const s = m.index, e = s + m[0].length;
+          if (used.some(([a, b]) => s < b && e > a)) continue;
+          const raw = m[0].replace(/\s+/g, ' ').trim().replace(/^[.\s]+|[.\s]+$/g, '');
+          if (raw.length < 2) continue;
+          if (!/[A-Za-z0-9∞√]/.test(raw)) continue;
+          const mathy = /[0-9∞√&+\-*/^%=()[\]]/.test(raw);
+          if (!mathy && raw.length < 4) continue;
+          used.push([s, e]);
+          toks.push(raw);
+        }
       };
-      sents.forEach(s => { buf.push(s); if (buf.join('').length >= 160) emit(); });
-      if (buf.length) emit();
+      grab(/[A-Za-z][A-Za-z0-9_]*\s?\([^()\u3400-\u9fff]{1,24}\)/g);
+      grab(/[A-Za-z&][A-Za-z0-9_&\[\].+\-*/^%]{1,24}/g);
+      grab(/[0-9∞√][0-9∞√+\-*/^%.]{1,24}/g);
+      const uniq = [...new Set(toks)];
+      if (uniq.length) {
+        const score = t => t.length + (/[0-9∞√&+\-*/^%=()[\]]/.test(t) ? 8 : 0);
+        uniq.sort((a, b) => score(b) - score(a));
+        const pick = uniq.slice(0, 3);
+        let front = u;
+        pick.forEach(t => { front = front.split(t).join(BLANK); });
+        if (front !== u && visibleLen(front) >= 2) return { front, back: u };
+      }
+      // 中文定义句：…是 / 称为 / 叫做 / 指的是 … → 挖掉定义部分
+      const ASK = /(?:是否|能否|可否)([^，。；、！？：\s][^，。；、！？：]{1,14})/;
+      const am = u.match(ASK);
+      if (am) {
+        const start = am.index + am[0].length - am[1].length;
+        const front = u.slice(0, start) + BLANK + u.slice(am.index + am[0].length);
+        if (visibleLen(front) >= 2) return { front, back: u };
+      }
+      const COP = /(?:称为|叫做|意味着|指的是|表示|包括|分为|定义为|简称|(?<![但于要只总还就])是(?!否))([^，。；、！？：\s][^，。；、！？：]{1,26})/;
+      const cm = u.match(COP);
+      if (cm) {
+        const start = cm.index + cm[0].length - cm[1].length;
+        const front = u.slice(0, start) + BLANK + u.slice(cm.index + cm[0].length);
+        if (visibleLen(front) >= 2) return { front, back: u };
+      }
+      // 分句：挖掉最长的分句（≥2 字），其余分句当提示
+      const segs = u.split(/([，,；;])/);
+      let bi = -1, bl = 0;
+      for (let i = 0; i < segs.length; i += 2) {
+        const L = segs[i].trim().length;
+        if (L >= 2 && L <= 50 && L >= bl) { bl = L; bi = i; }
+      }
+      if (bi >= 0 && segs.length >= 3) {
+        const cp = segs.slice();
+        cp[bi] = BLANK;
+        const front = tidy(cp.join(''));
+        if (visibleLen(front) >= 2) return { front, back: u };
+      }
+      return null;
+    };
+
+    // ---------- 5. 逐节生成卡片 ----------
+    const cards = [];
+    sections.forEach(sec => {
+      const units = unitsOf(sec.lines);
+      if (!units.length) return;
+      const title = tidy(sec.title);
+      let tag = '';
+      if (title) {
+        if (title.length <= 14) tag = title;
+        else { const m = title.match(/^(第\s*[一二三四五六七八九十0-9]+\s*[段章节部分课讲回])/); if (m) tag = m[1]; }
+      }
+      const emit = (front, back) => {
+        let f = tidy(front), b = tidy(back);
+        if (!f || !b) return;
+        if (tag && !f.startsWith(tag)) f = tag + '｜' + f;
+        if (f.length > 120) f = f.slice(0, 118) + '…';
+        if (b.length > 600) b = b.slice(0, 598) + '…';
+        if (f.replace(/\s/g, '') === b.replace(/\s/g, '')) return;
+        cards.push({ title: f, body: b });
+      };
+      let carry = '';
+      let i = 0;
+      while (i < units.length) {
+        if (units[i].brk) carry = '';
+        let u = tidy(units[i].t);
+        if (!u) { i++; continue; }
+        u = u.replace(LABEL_RE, '').trim();
+        if (!u || isMeta(u)) { i++; continue; }
+
+        // 问句 + 下一段 = 问答卡
+        if (/[？?]$/.test(u) && u.length <= 120) {
+          let j = i + 1;
+          while (j < units.length && isMeta(units[j].t)) j++;
+          if (j < units.length && !/[？?]$/.test(units[j].t)) {
+            const ans = tidy(units[j].t.replace(LABEL_RE, ''));
+            if (ans) { emit((carry ? carry + ' ' : '') + u, ans); i = j + 1; continue; }
+          }
+          i++; continue;
+        }
+
+        // 中英相邻成对：中文当正面提示，英文当背面
+        const la = langOf(u);
+        if (i + 1 < units.length && (la === 'zh' || la === 'en')) {
+          const v0 = tidy(units[i + 1].t.replace(LABEL_RE, ''));
+          const lb = v0 && !isMeta(v0) ? langOf(v0) : '';
+          if ((la === 'zh' && lb === 'en') || (la === 'en' && lb === 'zh')) {
+            const zh = la === 'zh' ? u : v0;
+            const en = la === 'en' ? u : v0;
+            const enMath = /[=~∝≈∞∑∫√≤≥≠]/.test(en);
+            const zhLooksTerm = zh.length <= 8 && !/[，。；：！？]/.test(zh);
+            if (zh.length <= 160 && en.length <= 450 && !(enMath && zhLooksTerm)) {
+              emit((carry ? carry + ' ' : '') + zh, en);
+              i += 2; continue;
+            }
+          }
+        }
+
+        let front = '', back = '';
+        const term = termOf(u);
+        const fml = term ? null : formulaOf(u);
+        const cz = term || fml ? null : clozeOf(u);
+        if (term) { front = term.front; back = term.back; }
+        else if (fml) { front = fml.front; back = fml.back; }
+        else if (cz) { front = cz.front; back = cz.back; }
+        if (front) {
+          if (carry && !front.includes(carry)) front = carry + ' ' + front;
+          emit(front, back);
+          i++; continue;
+        }
+
+        // 太短、没法出卡的词条（多半是术语/小标题）：给后面几张卡当上下文
+        if (u.length <= 16 && !/[，,。！？!?；;：:]/.test(u)) {
+          if (!carry || !carry.includes(u)) carry = carry ? carry + ' ' + u : u;
+        }
+        i++;
+      }
     });
-    return cards.slice(0, 300);
+
+    // ---------- 6. 去重 ----------
+    const seen = new Set(), out = [];
+    cards.forEach(c => {
+      const k = c.title.replace(/\s+/g, ' ').toLowerCase();
+      if (seen.has(k)) return;
+      seen.add(k);
+      out.push(c);
+    });
+    return out.slice(0, 300);
   }
 };
+
 /* ==== 功能：学习 END ==== */
 
 
