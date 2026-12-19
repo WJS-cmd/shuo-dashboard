@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 4 讲 · 流程控制 · 选择与循环</title>
+  <script>try{if(localStorage.getItem("lj-theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <link rel="stylesheet" href="assets/lecture.css">
+  <style>
+    .flow3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; }
+    @media(max-width:760px){ .flow3{ grid-template-columns:1fr; } }
+    .flowbox { border:1px solid var(--line); border-radius:12px; padding:14px; background:#fff; text-align:center; }
+    .flowbox .b { display:inline-block; padding:6px 14px; border-radius:8px; margin:4px auto; background:var(--soft); color:var(--primary-ink); font-size:13px; font-family:var(--mono); }
+    .flowbox .d { display:inline-block; padding:6px 16px; margin:4px auto; background:#fff5e9; color:#b45309; border:1px solid #f6dcb8; transform:skewX(-12deg); font-size:13px; }
+    .flowbox .arr { color:var(--muted); }
+    .ascii { background:var(--code-bg); color:#9ee493; font-family:var(--mono); font-size:15px; line-height:1.4; padding:16px; border-radius:12px; white-space:pre; overflow-x:auto; min-height:120px; }
+    .sw-code { font-family:var(--mono); font-size:14px; background:var(--code-bg); color:#cdd6e4; border-radius:12px; padding:14px 16px; }
+    .sw-code .ln { padding:1px 6px; border-radius:5px; display:block; }
+    .sw-code .ln.run { background:rgba(40,200,100,0.22); }
+    .trace-log { font-family:var(--mono); font-size:13px; background:#0c1322; color:#d8e6d0; border-radius:10px; padding:12px 14px; min-height:80px; max-height:220px; overflow:auto; }
+    .trace-log .j { color:#79d0ff; } .trace-log .b { color:#9ee493; } .trace-log .e { color:#ff9d76; }
+    .validate-flow { display:grid; grid-template-columns:1fr 54px 1fr 54px 1fr; gap:8px; align-items:center; margin:14px 0; }
+    .validate-box { min-height:98px; border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--panel); text-align:center; }
+    .validate-box .label { display:block; color:var(--muted); font-size:12px; }
+    .validate-box .value { display:block; margin-top:8px; font:700 16px var(--mono); color:var(--primary-ink); }
+    .validate-box.bad { border-color:var(--red); background:#fdeeee; }
+    .validate-box.good { border-color:var(--green); background:#eefcf6; }
+    .validate-arrow { text-align:center; color:var(--primary); font-weight:800; font-size:24px; }
+    @media(max-width:720px){ .validate-flow{grid-template-columns:1fr;} .validate-arrow{transform:rotate(90deg);} }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+    <div class="logo"><img src="assets/logo.png" alt="保研团 @思课教育"></div>
+    <div><div class="course">C 语言 · 十讲交互式课程</div><div class="title">第 4 讲 · 流程控制 · 选择与循环</div></div>
+    <div class="spacer"></div><span class="pill">⏱ 约 3 小时</span>
+    <a class="pill" href="index.html" style="text-decoration:none">课程总览</a>
+  </header>
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+
+  <div class="layout">
+    <aside class="toc"><h4>本讲目录</h4><nav id="tocNav"></nav></aside>
+    <main class="content">
+      <div class="hero">
+        <div class="eyebrow">LESSON 04 · 入门 1–6</div>
+        <h1>让程序学会"做判断"和"重复做"</h1>
+        <p>默认程序从上往下顺序执行。这一讲引入<strong>选择结构</strong>（if / switch）和<strong>循环结构</strong>（while / do-while / for），再加上 break/continue/goto/return 四大跳转与循环嵌套，最后用图形打印把它们玩起来。</p>
+        <div class="meta"><span>🔀 if / switch</span><span>🔁 while / for</span><span>⤴️ 四大跳转</span><span>▲ 图形打印</span></div>
+      </div>
+      <div class="callout key"><div class="ico">🎯</div><div class="body"><strong>本讲学习目标</strong>① 掌握 if 的四种形式与 switch 及其注意点；② 熟练 while / do-while / for 三种循环及执行流程；③ 正确使用 break / continue（了解 goto / return）；④ 会用循环嵌套打印各种图形。</div></div>
+
+      <section class="block" id="s-warmup">
+        <h2><span class="num">0</span>复习与进入本讲</h2>
+        <div class="review-board">
+          <div class="review-card">
+            <h3>回顾关键结论</h3>
+            <ul class="clean">
+              <li>运算符让变量参与计算、比较和逻辑判断。</li>
+              <li><code>&amp;&amp;</code>、<code>||</code> 有短路特性，关系运算结果是 0 或 1。</li>
+              <li>进制、补码、位运算帮助我们理解计算机如何保存和处理整数。</li>
+            </ul>
+          </div>
+          <div class="review-card">
+            <h3>立即练习</h3>
+            <ol class="task-list">
+              <li>计算表达式：<code>3 + 4 * 2 &gt; 10 &amp;&amp; 5 != 6</code> 的结果。</li>
+              <li>输入一个整数，用 <code>n &amp; 1</code> 判断它是奇数还是偶数。</li>
+            </ol>
+          </div>
+        </div>
+        <div class="bridge">
+          <div class="bridge-title">为什么需要流程控制？</div>
+          <p>如果程序永远从第一行走到最后一行，它只能完成固定流程。现实问题往往需要“满足条件才做”“不满足换条路”“重复直到完成”。流程控制就是让程序从一条直线变成一张路线图。</p>
+          <div class="concept-flow">
+            <div class="node"><strong>顺序执行</strong><span>照着代码一行一行做。</span></div>
+            <div class="node"><strong>条件判断</strong><span>不同情况走不同分支。</span></div>
+            <div class="node"><strong>重复执行</strong><span>同类任务做很多次。</span></div>
+            <div class="node"><strong>组织程序</strong><span>菜单、游戏、输入校验。</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="block" id="s-three">
+        <h2><span class="num">1</span>三大流程结构</h2>
+        <p>C 提供三种流程控制结构，组合起来可以表达任意程序逻辑：</p>
+        <div class="flow3">
+          <div class="flowbox"><strong>顺序结构</strong><div style="margin-top:8px"><span class="b">语句1</span><div class="arr">↓</div><span class="b">语句2</span><div class="arr">↓</div><span class="b">语句3</span></div><p class="note-foot">从上到下依次执行</p></div>
+          <div class="flowbox"><strong>选择结构</strong><div style="margin-top:8px"><span class="d">条件?</span><div class="arr">↙ 真 &nbsp; 假 ↘</div><span class="b">分支A</span> <span class="b">分支B</span></div><p class="note-foot">按条件决定走哪条路</p></div>
+          <div class="flowbox"><strong>循环结构</strong><div style="margin-top:8px"><span class="d">条件?</span><div class="arr">↓ 真</div><span class="b">循环体</span><div class="arr">↺ 回到条件</div></div><p class="note-foot">条件成立就反复执行</p></div>
+        </div>
+      </section>
+
+      <!-- 2 if -->
+      <section class="block" id="s-if">
+        <h2><span class="num">2</span>选择结构：if</h2>
+        <div class="tabset">
+          <div class="tabs">
+            <button class="tab active" data-tab="if1">单分支</button>
+            <button class="tab" data-tab="if2">双分支</button>
+            <button class="tab" data-tab="if3">多分支</button>
+            <button class="tab" data-tab="if4">嵌套</button>
+          </div>
+          <div class="tab-panel active" data-tab="if1"><div class="code" data-name="if1.c"><pre><code>if (age >= 18) {
+    printf("开网卡\n");
+}
+printf("买烟\n");   // 条件不满足也会执行（在 if 之外）</code></pre></div></div>
+          <div class="tab-panel" data-tab="if2"><div class="code" data-name="if2.c"><pre><code>if (age > 18) {
+    printf("开网卡\n");
+} else {            // else 不能脱离 if 单独使用
+    printf("喊家长来开\n");
+}</code></pre></div></div>
+          <div class="tab-panel" data-tab="if3"><div class="code" data-name="if3.c"><pre><code>if (age > 40) {
+    printf("给房卡");
+} else if (age > 25) {
+    printf("给名片");
+} else if (age > 18) {
+    printf("给网卡");
+} else {
+    printf("给好人卡");   // 前面都不满足才执行
+}</code></pre></div><p class="note-foot">众多大括号中只有一个会被执行；前面都不满足才走 else。</p></div>
+          <div class="tab-panel" data-tab="if4"><div class="code" data-name="if4.c"><pre><code>if (表达式1) {
+    语句1;
+    if (表达式2) { 语句2; }   // if 里可以再套 if
+} else {
+    if (表达式3) { 语句3; }
+    else        { 语句4; }
+}</code></pre></div></div>
+        </div>
+
+        <div class="callout danger"><div class="ico">🚫</div><div class="body"><strong>if 的经典坑</strong>① 省略大括号时 <code>else</code> 自动与<b>最近的 if</b> 匹配；② 省略大括号后<b>不能定义变量</b>；③ <code>if(条件);</code> 后面多了分号 → if 管控的是<b>空语句</b>，大括号块照常执行；④ <code>if(a = 10)</code> 是赋值不报错但逻辑错——所以<b>把常量写前面</b>：<code>if(10 == a)</code>，写错成 <code>=</code> 编译器会报错。</div></div>
+
+        <div class="demo">
+          <div class="demo-head">🎚️ 演示：分数等级判定（多分支 if）<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls"><label style="font-size:13px;color:var(--muted)">输入分数 0–100</label>
+              <input type="range" id="scoreR" min="0" max="100" value="76" style="width:260px">
+              <strong id="scoreV" style="color:var(--primary-ink)">76</strong></div>
+            <div class="hw-explain" id="scoreOut"></div>
+            <div class="code" data-name="grade.c"><pre><code>if (s >= 90)      grade = 'A';
+else if (s >= 80) grade = 'B';
+else if (s >= 70) grade = 'C';
+else if (s >= 60) grade = 'D';
+else              grade = 'E';</code></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 switch -->
+      <section class="block" id="s-switch">
+        <h2><span class="num">3</span>选择结构：switch</h2>
+        <p>switch 针对"<strong>点</strong>"的多路选择（等值判断），是 if-else-if 的补充。</p>
+        <div class="callout warn"><div class="ico">⚠️</div><div class="body"><strong>switch 注意点</strong>① 表达式与 case 值必须是<b>整型</b>（或能提升为整型的 char/short），不能是浮点、变量；② case 值<b>不能重复</b>；③ case 里定义变量要加大括号；④ default 可省、位置任意；⑤ <b>没有 break 会"穿透"</b>到下一个 case！</div></div>
+
+        <div class="demo">
+          <div class="demo-head">⚡ 演示：switch 的"穿透"现象<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls">
+              <label style="font-size:13px;color:var(--muted)">num =</label>
+              <select id="swNum"><option>1</option><option selected>2</option><option>3</option><option>9</option></select>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:13px"><input type="checkbox" id="swBreak" checked> 每个 case 都有 break</label>
+            </div>
+            <div class="sw-code" id="swCode"></div>
+            <div class="console" id="swOut" style="margin-top:12px"></div>
+          </div>
+        </div>
+        <div class="callout key"><div class="ico">🧭</div><div class="body"><strong>if 还是 switch？</strong><code>if-else-if</code> 适合"<b>范围</b>"判断（如 a&gt;100）；<code>switch</code> 适合"<b>точ点</b>"判断（等于某几个确定值）。判断范围时别硬用 switch。</div></div>
+
+        <div class="quiz">
+          <div class="quiz-q">所有 case 都<strong>没写 break</strong>，当 <code>num = 2</code> 时下面会输出什么？<br><code>switch(num){ case 1: printf("A"); case 2: printf("B"); case 3: printf("C"); default: printf("D"); }</code></div>
+          <ul class="quiz-options">
+            <li data-correct>BCD——从 case 2 开始一路"穿透"到底</li>
+            <li>B——只执行匹配的那个 case</li>
+            <li>ABCD——从头执行所有 case</li>
+            <li>B，然后编译报错</li>
+          </ul>
+          <div class="quiz-explain">switch 只负责"<strong>跳转到</strong>"匹配的 case，之后会<strong>顺序往下执行</strong>，直到遇见 <code>break</code> 或 switch 结束。所以从 <code>case 2</code> 起，B、C、D 全部执行。这正是"穿透"——除非你刻意利用它（如多个 case 共用一段代码），否则每个 case 都要记得写 <code>break</code>。</div>
+        </div>
+      </section>
+
+      <!-- 4 循环 -->
+      <section class="block" id="s-loop">
+        <h2><span class="num">4</span>循环结构：while / do-while / for</h2>
+        <p>循环 = <strong>循环条件 + 循环体 + 能让循环结束的语句</strong>，缺一不可（否则死循环）。</p>
+        <div class="grid-3">
+          <div class="card"><strong>while（先判断后执行）</strong>
+            <div class="code" data-name="while.c"><pre><code>int count = 0;
+while (count &lt; 3) {
+    printf("发射\n");
+    count++;       // 别忘了让条件趋向假
+}</code></pre></div>
+          </div>
+          <div class="card"><strong>do-while（先执行后判断，至少 1 次）</strong>
+            <div class="code" data-name="dowhile.c"><pre><code>int num;
+do {
+    printf("输入密码\n");
+    scanf("%d", &amp;num);
+} while (123456 != num);</code></pre></div>
+          </div>
+          <div class="card"><strong>for（最常用、最灵活）</strong>
+            <div class="code" data-name="for.c"><pre><code>for (int i = 0; i &lt; 10; i++) {
+    printf("发射 %d\n", i);
+}</code></pre></div>
+          </div>
+        </div>
+        <div class="callout tip"><div class="ico">🔄</div><div class="body"><strong>for 的执行顺序</strong>：①初始化(只 1 次) → ②判断条件 → ③执行循环体 → ④执行"循环后操作" → 回到②。<strong>三种循环可互换</strong>：能用 for 就用 for（更紧凑、变量作用域更小）；需要"无论如何先执行一次"用 do-while；初值循环后还要用就用 while。死循环：<code>while(1);</code> 或 <code>for(;;);</code></div></div>
+
+        <div class="demo">
+          <div class="demo-head">👣 演示：循环执行追踪器（看 while 一步步怎么走）<span class="tag">单步</span></div>
+          <div class="demo-body">
+            <div class="controls">
+              <label style="font-size:13px;color:var(--muted)">while (count &lt; <input type="number" id="trN" value="3" min="1" max="8" style="width:60px">)</label>
+              <button class="btn primary" id="trStep">单步执行 ›</button>
+              <button class="btn" id="trAuto">自动跑</button>
+              <button class="btn" id="trReset">重置</button>
+            </div>
+            <div class="grid-2" style="align-items:start">
+              <div class="trace-log" id="trLog"></div>
+              <div>
+                <div class="mem-row"><div class="cell hi" style="min-width:90px"><span class="addr">count</span><span id="trCount">0</span></div></div>
+                <p class="note-foot" id="trStat"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head">🛂 演示：输入不合法时，循环为什么要“再问一次”？<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls">
+              <label style="font-size:13px;color:var(--muted)">输入成绩</label><input type="number" id="validScore" value="120" style="width:85px">
+              <button class="btn primary" id="validSubmit">提交</button>
+              <button class="btn ghost" id="validReset">重置记录</button>
+            </div>
+            <div class="validate-flow">
+              <div class="validate-box"><span class="label">用户输入</span><span class="value" id="validInput">等待输入</span></div>
+              <div class="validate-arrow">→</div>
+              <div class="validate-box" id="validCheck"><span class="label">while 条件</span><span class="value" id="validCondition">尚未判断</span></div>
+              <div class="validate-arrow" id="validArrow">→</div>
+              <div class="validate-box" id="validResult"><span class="label">程序下一步</span><span class="value" id="validResultText">等待输入</span></div>
+            </div>
+            <div class="trace-log" id="validLog"></div>
+          </div>
+        </div>
+
+        <div class="exercise"><div class="q">练习：① 计算 1+2+…+n 的和；② 统计 1~100 中 7 的倍数的个数。</div>
+          <details class="answer"><summary>参考答案</summary>
+            <div class="code" data-name="sum.c"><pre><code>// ① 累加求和
+int n = 100, sum = 0;
+for (int i = 1; i &lt;= n; i++) sum += i;   // sum = 5050
+
+// ② 7 的倍数个数
+int cnt = 0;
+for (int i = 1; i &lt;= 100; i++)
+    if (i % 7 == 0) cnt++;                // cnt = 14</code></pre></div>
+          </details>
+        </div>
+
+        <div class="quiz">
+          <div class="quiz-q">循环 <code>for (int i = 0; i &lt;= 5; i++)</code> 的循环体一共执行<strong>几次</strong>？</div>
+          <ul class="quiz-options">
+            <li>5 次</li>
+            <li data-correct>6 次——i 取 0、1、2、3、4、5</li>
+            <li>无限次</li>
+            <li>取决于循环体里有没有 break</li>
+          </ul>
+          <div class="quiz-explain">条件是 <code>i &lt;= 5</code>（含等号），i 从 0 开始，依次取 0,1,2,3,4,5 共 <strong>6</strong> 个值都满足条件，到 i=6 才停。这就是经典的"<strong>差一错误</strong>(off-by-one)"：<code>&lt;</code> 和 <code>&lt;=</code> 只差一个等号，循环次数却差 1。写循环时务必先想清楚边界。</div>
+        </div>
+      </section>
+
+      <!-- 5 跳转 -->
+      <section class="block" id="s-jump">
+        <h2><span class="num">5</span>四大跳转：break / continue / goto / return</h2>
+        <div class="grid-2">
+          <div class="card"><strong>break：立即跳出</strong>switch 或<strong>当前这一层</strong>循环。
+            <div class="code" data-name="break.c"><pre><code>while (1) {
+    while (2) {
+        break;     // 只跳出 while(2)，不影响 while(1)
+    }
+}</code></pre></div>
+            <p class="note-foot">break 后面不能再写语句（执行不到）；脱离循环/switch 用 break 会报错。</p>
+          </div>
+          <div class="card"><strong>continue：结束本轮，进入下一轮</strong>（只用于循环）。
+            <div class="code" data-name="continue.c"><pre><code>for (int i = 1; i &lt;= 5; i++) {
+    if (i == 3) continue;   // 跳过 i==3 这一轮
+    printf("%d ", i);       // 输出 1 2 4 5
+}</code></pre></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><strong>goto：跳到标记处</strong>（慎用，破坏结构化；跳出多重循环时偶尔有用）。
+            <div class="code" data-name="goto.c"><pre><code>while (1) {
+    while (2) {
+        goto out;    // 一次跳出多重循环
+    }
+}
+out: printf("跳过了所有循环");</code></pre></div>
+          </div>
+          <div class="card"><strong>return：结束当前函数</strong>，把结果返回给调用者。
+            <p class="note-foot">细节放到第 5 讲《函数与递归》再讲。在 main 里 <code>return 0;</code> 表示程序正常结束。</p>
+          </div>
+        </div>
+        <div class="aside history">
+          <span class="aside-tag">📜 一点历史：goto 之争</span>
+          <p>1968 年，计算机科学家 <strong>Dijkstra</strong> 发表著名短文《Go To Statement Considered Harmful（goto 有害论）》，掀起"<strong>结构化编程</strong>"运动——主张只用顺序、选择、循环三种结构组织程序，少用甚至不用 goto。这正是本讲三大结构的思想源头。今天 C 里 goto 仍保留，但通常只在"一次跳出多重循环"或"统一错误处理"时谨慎使用。</p>
+        </div>
+      </section>
+
+      <!-- 6 嵌套 + 图形 -->
+      <section class="block" id="s-nest">
+        <h2><span class="num">6</span>循环嵌套与图形打印</h2>
+        <div class="card">
+          <p>循环体里再放循环 = <strong>循环嵌套</strong>（一般不超过 3 层）。<strong>外循环控制行、内循环控制列</strong>；内循环总执行次数 = 外 × 内。</p>
+          <div class="callout tip"><div class="ico">⚡</div><div class="body"><strong>循环优化</strong>：多重循环里，把<b>最长的循环放最内层、最短的放最外层</b>，减少 CPU 跨层切换次数。</div></div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">▲ 演示：图形打印生成器（看代码 → 看输出）<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls">
+              <select id="shape">
+                <option value="rect">矩形</option>
+                <option value="triUp">直角三角（左对齐，递增）</option>
+                <option value="triDown">直角三角（递减）</option>
+                <option value="numTri">数字三角 1/12/123</option>
+                <option value="pyramid">等腰金字塔</option>
+                <option value="mul">九九乘法表</option>
+              </select>
+              <label style="font-size:13px;color:var(--muted)">规模 n</label>
+              <input type="range" id="shapeN" min="1" max="9" value="5" style="width:180px"><strong id="shapeNV">5</strong>
+            </div>
+            <div class="grid-2" style="align-items:start">
+              <div class="code" data-name="shape.c" data-dec="1"><pre><code class="c" id="shapeCode"></code></pre></div>
+              <div class="ascii" id="shapeOut"></div>
+            </div>
+          </div>
+        </div>
+        <div class="exercise"><div class="q">练习：打印一个倒等腰三角形，并把九九乘法表对齐美化。</div>
+          <details class="answer"><summary>提示</summary><p>倒金字塔：外层 i 从 0..n，先打印 <code>i</code> 个空格，再打印 <code>2*(n-i)-1</code> 个星号。乘法表对齐用制表符 <code>\t</code>：<code>printf("%d*%d=%d\t", j, i, i*j);</code>。可在上面的生成器里选"九九乘法表"对照。</p></details>
+        </div>
+      </section>
+
+      <section class="block" id="s-extend">
+        <h2><span class="num">+</span>实践与巩固</h2>
+
+        <div class="lesson-plan">
+          <div class="plan-item"><span class="time">第 1 步</span><strong>先画出程序路线</strong><p>用流程图表示判断与重复，再把图中的每一步翻译成 C 代码。</p></div>
+          <div class="plan-item"><span class="time">第 2 步</span><strong>选择合适的分支</strong><p>比较单分支、双分支、多分支和 <code>switch</code>，根据问题选择结构。</p></div>
+          <div class="plan-item"><span class="time">第 3 步</span><strong>拆开一个循环</strong><p>从“初始化、条件、循环体、更新”四部分读懂 <code>while</code>、<code>do-while</code> 和 <code>for</code>。</p></div>
+          <div class="plan-item"><span class="time">第 4 步</span><strong>完成循环菜单</strong><p>实现可反复运行的命令行菜单，并为不合法的选项给出提示。</p></div>
+          <div class="plan-item"><span class="time">第 5 步</span><strong>用双层循环打印图形</strong><p>掌握“外层控制行、内层控制列”的通用套路，再迁移到表格和二维数据。</p></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <strong>补充套路：输入校验循环</strong>
+            <p>很多程序不是“输入一次就结束”，而是要反复要求用户输入合法数据。这个模式以后写菜单、成绩系统、游戏都会用到。</p>
+            <div class="code" data-name="input_check.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+
+int main(void)
+{
+    int score;
+
+    printf("请输入 0-100 的成绩：");
+    scanf("%d", &score);
+
+    while (score &lt; 0 || score &gt; 100) {
+        printf("成绩不合法，请重新输入：");
+        scanf("%d", &score);
+    }
+
+    printf("有效成绩：%d\n", score);
+    return 0;
+}</code></pre></div>
+          </div>
+          <div class="card">
+            <strong>实践项目：简易计算器菜单</strong>
+            <div class="code" data-name="menu_calc.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+
+int main(void)
+{
+    int op;
+    double a, b;
+
+    do {
+        printf("\n1. 加法  2. 减法  0. 退出\n请选择：");
+        scanf("%d", &op);
+
+        if (op == 1 || op == 2) {
+            printf("请输入两个数：");
+            scanf("%lf%lf", &a, &b);
+            if (op == 1) printf("结果：%.2f\n", a + b);
+            else printf("结果：%.2f\n", a - b);
+        } else if (op != 0) {
+            printf("没有这个选项。\n");
+        }
+    } while (op != 0);
+
+    return 0;
+}</code></pre></div>
+          </div>
+        </div>
+
+        <div class="diagnose-grid">
+          <div class="diagnose-card"><strong>if 后误加分号</strong><p><code>if (x &gt; 0);</code> 会让判断体变成空语句，后面的代码总会执行。</p></div>
+          <div class="diagnose-card"><strong>switch 忘记 break</strong><p>没有 <code>break</code> 会继续执行后续 case，除非你刻意利用这种“穿透”。</p></div>
+          <div class="diagnose-card"><strong>死循环</strong><p>循环条件一直为真，多半是更新语句漏写或更新方向写反。</p></div>
+          <div class="diagnose-card"><strong>边界差一</strong><p><code>i &lt; n</code> 和 <code>i &lt;= n</code> 只差一个等号，但循环次数完全不同。</p></div>
+        </div>
+
+        <div class="exercise">
+          <div class="q">巩固练习：写一个“猜数字”小游戏。</div>
+          <details class="answer"><summary>展开要求</summary>
+            <ul class="clean">
+              <li>基础版：预设一个答案，用户反复猜，提示“大了/小了”。</li>
+              <li>进阶版：统计猜测次数，猜中后询问是否再玩一局。</li>
+              <li>挑战版：限制最多 7 次，并对非法输入给出提示。</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <!-- codex-course-projects:start -->
+      <section class="block" id="s-qt-projects">
+        <h2><span class="num">Qt</span>配套 Qt Creator 代码项目</h2>
+        <div class="callout key"><div class="ico">🧩</div><div class="body"><strong>使用方式</strong>本节配套代码已按章节放在 <code>lectures/code/lesson04</code>。每个目录都有 <code>.pro</code> 文件，Qt Creator 选择“打开文件或项目”后打开对应 <code>.pro</code> 即可运行。</div></div>
+        <div class="project-grid">
+          <article class="project-card warmup">
+            <div class="project-kicker">课前小问题</div>
+            <h3>循环跟踪热身</h3>
+            <p>用于上课前 5 到 10 分钟快速唤醒上一讲知识。建议先让学生预测输出，再在 Qt Creator 中运行验证。</p>
+            <p class="project-open">Qt Creator：<a href="code/lesson04/warmup_loop_trace/warmup_loop_trace.pro">warmup_loop_trace.pro</a></p>
+          </article>
+          
+          <article class="project-card">
+            <div class="project-kicker">课堂项目</div>
+            <h3>自助售票菜单模拟器</h3>
+            <p><strong>提出问题：</strong>用循环菜单完成成人票、学生票购买和总价统计。</p>
+            <p><strong>分析问题：</strong>while 保持程序运行 -> switch 分派选择 -> 变量累计状态</p>
+            <p><strong>讲解方式：</strong>网页先讲题目和整体架构，代码讲解切到 Qt Creator，打开 <a href="code/lesson04/ticket_menu/ticket_menu.pro">ticket_menu.pro</a> 逐段运行。</p>
+          </article>
+        </div>
+        
+      </section>
+      <!-- codex-course-projects:end -->
+
+
+      <section class="block" id="s-resources">
+        <h2><span class="num">★</span>延伸学习与工具</h2>
+        <p class="note-foot">循环最容易因为“想当然”而出错。把 <code>for</code> 或 <code>while</code> 放进 Python Tutor 单步运行，观察每一轮变量如何变化。</p>
+        <div class="resources">
+          <a class="res-item video" href="https://search.bilibili.com/all?keyword=%E7%BF%81%E6%81%BA%20C%E8%AF%AD%E8%A8%80%20%E5%BE%AA%E7%8E%AF" target="_blank" rel="noopener">
+            <span class="res-ico">▶</span>
+            <span class="res-meta"><strong>浙大翁恺《C语言程序设计》· 分支与循环</strong><span>国家级精品课，循环与判断讲得透彻，适合预习回看。</span><span class="host">bilibili.com</span></span>
+          </a>
+          <a class="res-item tool" href="https://pythontutor.com/c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🧠</span>
+            <span class="res-meta"><strong>Python Tutor · C 可视化</strong><span>逐行执行循环，实时看 i、count 等变量如何变化、何时退出。</span><span class="host">pythontutor.com</span></span>
+          </a>
+          <a class="res-item doc" href="https://wangdoc.com/clang/" target="_blank" rel="noopener">
+            <span class="res-ico">📖</span>
+            <span class="res-meta"><strong>阮一峰《C 语言入门教程》</strong><span>中文、含 if / switch / 循环专章，作为讲义的文字版补充。</span><span class="host">wangdoc.com</span></span>
+          </a>
+          <a class="res-item tool" href="https://godbolt.org/" target="_blank" rel="noopener">
+            <span class="res-ico">⚙️</span>
+            <span class="res-meta"><strong>Compiler Explorer (Godbolt)</strong><span>把 switch 编译成汇编，能看到编译器生成的"跳转表"。</span><span class="host">godbolt.org</span></span>
+          </a>
+          <a class="res-item doc" href="https://beej.us/guide/bgc/html/" target="_blank" rel="noopener">
+            <span class="res-ico">📘</span>
+            <span class="res-meta"><strong>Beej's Guide to C</strong><span>英文经典开源教程，控制流一章讲清各种边界细节。</span><span class="host">beej.us</span></span>
+          </a>
+          <a class="res-item course" href="https://csguide.cn/roadmap/c/how_to_learn_c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🗺️</span>
+            <span class="res-meta"><strong>编程指北 · C 语言学习路线</strong><span>系统进阶路线，给学有余力的同学指方向。</span><span class="host">csguide.cn</span></span>
+          </a>
+        </div>
+        <div class="aside interview">
+          <span class="aside-tag">🎯 面试 / 易错点</span>
+          <p>流程控制是笔试高频坑：<strong>switch 穿透</strong>、<strong>off-by-one 差一错误</strong>、<code>if(a=1)</code> 误把赋值当判断、<code>while(条件);</code> 多写分号成死循环。养成习惯：常量写在 <code>==</code> 左边（<code>if(10==a)</code>），写漏 <code>=</code> 时编译器会直接报错帮你兜底。</p>
+        </div>
+      </section>
+
+      <section class="block" id="s-summary">
+        <h2><span class="num">7</span>本讲小结</h2>
+        <div class="card"><ul class="clean">
+          <li>三大结构：顺序、选择、循环，组合表达一切逻辑。</li>
+          <li>if 有单/双/多分支与嵌套；switch 适合等值判断，<strong>当心穿透</strong>，记得写 break。</li>
+          <li>while/do-while/for 可互换；理解 for 的"初始化→判断→循环体→后操作"顺序。</li>
+          <li>break 跳出一层循环、continue 跳过本轮；goto 慎用；return 结束函数。</li>
+          <li>循环嵌套：外行内列；图形打印是练习嵌套的最佳题目。</li>
+        </ul></div>
+        <div class="callout key"><div class="ico">➡️</div><div class="body"><strong>下一讲预告</strong>第 5 讲《函数与递归》：把重复的代码封装成函数，理解参数/返回值/调用栈，并领略递归之美。</div></div>
+        <div class="lesson-nav">
+          <a href="03-运算符进制与原码补码.html">‹ 第 3 讲 · 运算符 · 进制 · 原码补码</a>
+          <a href="05-函数与递归.html">第 5 讲 · 函数与递归 ›</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/lecture.js"></script>
+  <script>
+    const { $, $$ } = window.LJ;
+
+    // --- 输入校验循环 ---
+    let validAttempts = 0;
+    function resetValidation(){
+      validAttempts = 0;
+      $("#validInput").textContent = "等待输入";
+      $("#validCondition").textContent = "尚未判断";
+      $("#validResultText").textContent = "等待输入";
+      $("#validCheck").className = "validate-box";
+      $("#validResult").className = "validate-box";
+      $("#validArrow").textContent = "→";
+      $("#validLog").innerHTML = `<span class="j">程序：</span>请输入 0~100 的成绩。\n`;
+    }
+    $("#validSubmit").addEventListener("click", () => {
+      const score = parseInt($("#validScore").value || "0", 10);
+      const invalid = score < 0 || score > 100;
+      validAttempts++;
+      $("#validInput").textContent = score;
+      $("#validCondition").textContent = `${score} < 0 || ${score} > 100`;
+      if(invalid){
+        $("#validCheck").className = "validate-box bad";
+        $("#validResult").className = "validate-box bad";
+        $("#validArrow").textContent = "↺";
+        $("#validResultText").textContent = "不合法，回到输入";
+        $("#validLog").innerHTML += `<span class="e">第 ${validAttempts} 次：</span>输入 ${score}，条件为真 → while 继续，提示重新输入。\n`;
+      } else {
+        $("#validCheck").className = "validate-box good";
+        $("#validResult").className = "validate-box good";
+        $("#validArrow").textContent = "→";
+        $("#validResultText").textContent = "合法，继续后续逻辑";
+        $("#validLog").innerHTML += `<span class="b">第 ${validAttempts} 次：</span>输入 ${score}，条件为假 → 跳出 while，开始处理成绩。\n`;
+      }
+      $("#validLog").scrollTop = $("#validLog").scrollHeight;
+    });
+    $("#validReset").addEventListener("click", resetValidation);
+    resetValidation();
+
+    // --- 分数等级 ---
+    function gradeOf(s){ return s>=90?["A","优秀"]:s>=80?["B","良好"]:s>=70?["C","中等"]:s>=60?["D","及格"]:["E","不及格"]; }
+    function scoreUpdate(){
+      const s = +$("#scoreR").value; $("#scoreV").textContent = s;
+      const [g, t] = gradeOf(s);
+      const branch = s>=90?"if (s>=90)":s>=80?"else if (s>=80)":s>=70?"else if (s>=70)":s>=60?"else if (s>=60)":"else";
+      $("#scoreOut").innerHTML = `<span class="t">分数 ${s} → 命中分支 <code>${branch}</code></span><br>等级 = <b style="font-size:20px;color:var(--primary-ink)">${g}</b>（${t}）`;
+    }
+    $("#scoreR").addEventListener("input", scoreUpdate); scoreUpdate();
+
+    // --- switch 穿透 ---
+    const SW_CASES = [
+      {v:1, txt:"星期一"},{v:2, txt:"星期二"},{v:3, txt:"星期三"}
+    ];
+    function swUpdate(){
+      const num = +$("#swNum").value;
+      const hasBreak = $("#swBreak").checked;
+      let started = false, out = [], lines = [];
+      lines.push(`<span class="ln">switch (num) {   // num = ${num}</span>`);
+      for(const c of SW_CASES){
+        const matched = (!started && c.v===num);
+        if(matched) started = true;
+        const run = started;
+        lines.push(`<span class="ln ${run?'run':''}">  case ${c.v}: printf("${c.txt}");${hasBreak?" break;":""}</span>`);
+        if(run){ out.push(c.txt); if(hasBreak){ started=false; } }
+      }
+      const defRun = started || !SW_CASES.some(c=>c.v===num);
+      lines.push(`<span class="ln ${defRun?'run':''}">  default: printf("其它");${hasBreak?" break;":""}</span>`);
+      if(defRun) out.push("其它");
+      lines.push(`<span class="ln">}</span>`);
+      $("#swCode").innerHTML = lines.join("");
+      $("#swOut").innerHTML = `<span class="label">输出</span>${out.join("  →  ") || "（无）"}`;
+    }
+    ["swNum","swBreak"].forEach((id)=>$("#"+id).addEventListener("change", swUpdate));
+    swUpdate();
+
+    // --- 循环追踪器 ---
+    let trCount=0, trStage="judge", trTimer=null;
+    function trReset(){ trCount=0; trStage="judge"; $("#trLog").innerHTML=""; $("#trCount").textContent="0"; $("#trStat").textContent="点击「单步执行」开始。count 初始化为 0。"; if(trTimer){clearInterval(trTimer);trTimer=null;} }
+    function trAppend(html){ const l=$("#trLog"); l.innerHTML += html+"<br>"; l.scrollTop=l.scrollHeight; }
+    function trStep(){
+      const n = +$("#trN").value;
+      if(trStage==="done") return;
+      if(trStage==="judge"){
+        const ok = trCount < n;
+        trAppend(`<span class="j">判断</span> count(${trCount}) &lt; ${n} → ${ok?'真，进入循环体':'假，结束循环'}`);
+        if(ok) trStage="body"; else { trStage="done"; trAppend(`<span class="e">循环结束</span>，共输出 ${trCount} 次`); $("#trStat").textContent="循环结束。"; }
+      } else if(trStage==="body"){
+        trAppend(`<span class="b">循环体</span> printf("发射") &nbsp; count++ → ${trCount+1}`);
+        trCount++; $("#trCount").textContent=trCount; trStage="judge";
+      }
+    }
+    $("#trStep").addEventListener("click", trStep);
+    $("#trReset").addEventListener("click", trReset);
+    $("#trAuto").addEventListener("click", ()=>{ if(trTimer){clearInterval(trTimer);trTimer=null;return;} trTimer=setInterval(()=>{ if(trStage==="done"){clearInterval(trTimer);trTimer=null;return;} trStep(); }, 700); });
+    $("#trN").addEventListener("change", trReset);
+    trReset();
+
+    // --- 图形打印生成器 ---
+    function genShape(kind, n){
+      let code, out="";
+      if(kind==="rect"){
+        code = `for (int i = 0; i < ${n}; i++) {\n    for (int j = 0; j < ${n}; j++)\n        printf("*");\n    printf("\\n");\n}`;
+        for(let i=0;i<n;i++) out += "*".repeat(n)+"\n";
+      } else if(kind==="triUp"){
+        code = `for (int i = 0; i < ${n}; i++) {\n    for (int j = 0; j <= i; j++)\n        printf("*");\n    printf("\\n");\n}`;
+        for(let i=0;i<n;i++) out += "*".repeat(i+1)+"\n";
+      } else if(kind==="triDown"){
+        code = `for (int i = 0; i < ${n}; i++) {\n    for (int j = i; j < ${n}; j++)\n        printf("*");\n    printf("\\n");\n}`;
+        for(let i=0;i<n;i++) out += "*".repeat(n-i)+"\n";
+      } else if(kind==="numTri"){
+        code = `for (int i = 0; i < ${n}; i++) {\n    for (int j = 0; j <= i; j++)\n        printf("%d", j+1);\n    printf("\\n");\n}`;
+        for(let i=0;i<n;i++){ for(let j=0;j<=i;j++) out += (j+1); out += "\n"; }
+      } else if(kind==="pyramid"){
+        code = `for (int i = 0; i < ${n}; i++) {\n    for (int k = 0; k < ${n}-1-i; k++) printf(" ");\n    for (int m = 0; m < 2*i+1; m++) printf("*");\n    printf("\\n");\n}`;
+        for(let i=0;i<n;i++) out += " ".repeat(n-1-i) + "*".repeat(2*i+1) + "\n";
+      } else { // mul
+        code = `for (int i = 1; i <= ${n}; i++) {\n    for (int j = 1; j <= i; j++)\n        printf("%d*%d=%d\\t", j, i, i*j);\n    printf("\\n");\n}`;
+        for(let i=1;i<=n;i++){ let row=[]; for(let j=1;j<=i;j++) row.push(`${j}*${i}=${i*j}`); out += row.join("\t")+"\n"; }
+      }
+      return [code, out];
+    }
+    function shapeUpdate(){
+      const kind = $("#shape").value;
+      let n = +$("#shapeN").value; $("#shapeNV").textContent = n;
+      const [code, out] = genShape(kind, n);
+      const codeEl = $("#shapeCode"); codeEl.dataset.hl=""; codeEl.innerHTML = window.LJ.highlightC(code);
+      $("#shapeOut").textContent = out;
+    }
+    ["shape","shapeN"].forEach((id)=>{ $("#"+id).addEventListener("input", shapeUpdate); $("#"+id).addEventListener("change", shapeUpdate); });
+    shapeUpdate();
+  </script>
+</body>
+</html>

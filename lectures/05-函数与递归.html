@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 5 讲 · 函数与递归</title>
+  <script>try{if(localStorage.getItem("lj-theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <link rel="stylesheet" href="assets/lecture.css">
+  <style>
+    .stack { display:flex; flex-direction:column-reverse; gap:6px; min-height:200px; justify-content:flex-end; border:1px dashed var(--line); border-radius:12px; padding:12px; background:#fafbfe; }
+    .frame { border:1px solid var(--line); border-radius:9px; padding:8px 12px; background:var(--panel); font-family:var(--mono); font-size:14px; display:flex; justify-content:space-between; gap:10px; transition:all .15s ease; }
+    .frame.top { border-color:var(--primary); background:var(--soft); box-shadow:var(--shadow-sm); }
+    .frame.ret { border-color:var(--green); background:#eefcf6; }
+    .frame .rv { color:var(--green); font-weight:700; }
+    .stack-label { font-size:12px; color:var(--muted); text-align:center; margin-bottom:6px; }
+    .vp { display:flex; gap:20px; flex-wrap:wrap; }
+    .vp .col { flex:1; min-width:220px; border:1px solid var(--line); border-radius:12px; padding:14px; background:var(--panel); }
+    .refactor-grid { display:grid; grid-template-columns:1fr 44px 1fr; gap:12px; align-items:center; }
+    .refactor-panel { min-width:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--panel); }
+    .refactor-label { padding:8px 12px; background:var(--soft); color:var(--primary-ink); font-size:13px; font-weight:700; }
+    .refactor-panel.after .refactor-label { background:#eefcf6; color:#15803d; }
+    .refactor-code { min-height:208px; margin:0; padding:13px; overflow:auto; white-space:pre-wrap; background:var(--code-bg); color:#dbeafe; font:13px/1.6 var(--mono); }
+    .refactor-arrow { color:var(--primary); font-size:28px; text-align:center; font-weight:800; }
+    @media(max-width:720px){ .refactor-grid{grid-template-columns:1fr;} .refactor-arrow{transform:rotate(90deg);} }
+    :root[data-theme="dark"] .stack { background:#10182a; }
+    :root[data-theme="dark"] .frame.ret { background:#0f2a20; border-color:#1d5a42; }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+    <div class="logo"><img src="assets/logo.png" alt="保研团 @思课教育"></div>
+    <div><div class="course">C 语言 · 十讲交互式课程</div><div class="title">第 5 讲 · 函数与递归</div></div>
+    <div class="spacer"></div><span class="pill">⏱ 约 3 小时</span>
+    <a class="pill" href="index.html" style="text-decoration:none">课程总览</a>
+  </header>
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+
+  <div class="layout">
+    <aside class="toc"><h4>本讲目录</h4><nav id="tocNav"></nav></aside>
+    <main class="content">
+      <div class="hero">
+        <div class="eyebrow">LESSON 05 · 入门 7–9</div>
+        <h1>把功能封装成函数，再领略递归之美</h1>
+        <p>C 程序的全部工作都由函数完成。本讲将认识函数的定义、声明与调用，区分形参与实参、返回值与值传递，分析 <code>main</code> 函数，并用调用栈动画理解递归。</p>
+        <div class="meta"><span>🧩 定义与调用</span><span>🎁 参数 / 返回值</span><span>📚 调用栈</span><span>🔁 递归</span></div>
+      </div>
+      <div class="callout key"><div class="ico">🎯</div><div class="body"><strong>本讲学习目标</strong>① 会定义四种形态的函数并正确调用；② 理解形参/实参、<strong>值传递</strong>、返回值类型规则；③ 知道何时需要<strong>函数声明</strong>；④ 看懂 main 的 <code>argc/argv</code>；⑤ 理解递归的三要素与<strong>调用栈</strong>。</div></div>
+
+      <section class="block" id="s-warmup">
+        <h2><span class="num">0</span>复习与进入本讲</h2>
+        <div class="review-board">
+          <div class="review-card">
+            <h3>回顾关键结论</h3>
+            <ul class="clean">
+              <li><code>if/switch</code> 让程序根据条件选择路线。</li>
+              <li><code>while/do-while/for</code> 让程序重复执行同类任务。</li>
+              <li><code>break</code> 结束循环，<code>continue</code> 跳过本轮，循环嵌套常用于图形打印和表格处理。</li>
+            </ul>
+          </div>
+          <div class="review-card">
+            <h3>立即练习</h3>
+            <ol class="task-list">
+              <li>输入 <code>n</code>，用循环计算 <code>1 + 2 + ... + n</code>。</li>
+              <li>写一个菜单框架：输入 1 执行功能 A，输入 2 执行功能 B，输入 0 退出。</li>
+            </ol>
+          </div>
+        </div>
+        <div class="bridge">
+          <div class="bridge-title">为什么要把功能封装成函数？</div>
+          <p>前面写菜单、图形、成绩统计时，代码开始变长，而且相似逻辑会反复出现。如果每次都复制粘贴，后面要改就要改很多处，还容易漏。函数把一个功能集中写一次，以后需要时反复调用。</p>
+          <div class="visual-lab">
+            <div class="function-vis">
+              <div class="mini-code">printLine();&#10;printTitle();&#10;printLine();</div>
+              <div class="fn-box">printLine()</div>
+              <div class="mini-code">void printLine(void) {&#10;    printf("--------\n");&#10;}</div>
+            </div>
+            <p class="caption">左边多个地方需要“打印分隔线”，中间统一调用同一个函数，右边只维护一份实现。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1 概念分类 -->
+      <section class="block" id="s-concept">
+        <h2><span class="num">1</span>函数是什么 · 为什么用函数</h2>
+        <div class="card">
+          <p>C 源程序由函数组成（main + printf + scanf + 你的逻辑）。把一个<strong>常用功能封装</strong>成函数，以后需要时直接调用——这就是函数的意义：<strong>复用、清晰、易维护</strong>。</p>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🧩 演示：把重复代码一步步重构成函数<span class="tag">单步</span></div>
+          <div class="demo-body">
+            <p class="note-foot">先看“复制粘贴能跑”，再看它为什么会变得难改，最后把共同逻辑抽成一个可复用的函数。</p>
+            <div class="stepper" id="refactorSteps"></div>
+            <div class="refactor-grid">
+              <div class="refactor-panel">
+                <div class="refactor-label">重构前：main 里堆满重复逻辑</div>
+                <pre class="refactor-code" id="refactorBefore"></pre>
+              </div>
+              <div class="refactor-arrow">→</div>
+              <div class="refactor-panel after">
+                <div class="refactor-label">重构后：功能只写一次</div>
+                <pre class="refactor-code" id="refactorAfter"></pre>
+              </div>
+            </div>
+            <div class="controls" style="margin-top:14px">
+              <button class="btn" id="refactorPrev">‹ 上一步</button>
+              <button class="btn primary" id="refactorNext">下一步 ›</button>
+              <button class="btn ghost" id="refactorReset">重置</button>
+            </div>
+            <div class="hw-explain" id="refactorOut" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="card"><strong>按来源</strong><p><b>库函数</b>：系统提供（printf/scanf…），含头文件即可用。<br><b>自定义函数</b>：你自己写。</p></div>
+          <div class="card"><strong>按返回值</strong><p><b>有返回值</b>：指定类型并用 return 返回。<br><b>无返回值</b>：类型 <code>void</code>，可不写 return。</p></div>
+          <div class="card"><strong>按参数</strong><p><b>有参</b>：定义时有形参。<br><b>无参</b>：调用时不传参数。</p></div>
+        </div>
+        <div class="aside history">
+          <span class="aside-tag">📜 一点历史</span>
+          <p>C 语言常被称作"<strong>函数式语言</strong>"——这里的"函数式"不是 Haskell 那种 functional programming，而是指 C 程序的全部逻辑都被组织进一个个函数里、由 <code>main</code> 这个唯一入口驱动。这种"用函数搭积木"的思想由 <strong>Dennis Ritchie</strong> 在 1972 年设计 C 时确立，至今仍是 Linux 内核等大型工程的组织方式。</p>
+        </div>
+      </section>
+
+      <!-- 2 四形态 -->
+      <section class="block" id="s-define">
+        <h2><span class="num">2</span>函数的定义：四种形态</h2>
+        <div class="card"><p>通用格式：</p>
+          <div class="code" data-name="form.c"><pre><code>返回值类型 函数名(参数类型 形参1, 参数类型 形参2, ...) {
+    函数体;
+    return 返回值;   // void 时可省略
+}</code></pre></div>
+        </div>
+        <div class="tabset">
+          <div class="tabs">
+            <button class="tab active" data-tab="f1">无参无返回</button>
+            <button class="tab" data-tab="f2">无参有返回</button>
+            <button class="tab" data-tab="f3">有参无返回</button>
+            <button class="tab" data-tab="f4">有参有返回</button>
+          </div>
+          <div class="tab-panel active" data-tab="f1"><div class="code" data-name="rose.c"><pre><code>// 不返回数据 → 返回值类型 void，return 可不写
+void printRose() {
+    printf(" {@}\n");
+    printf("  |\n");
+    printf(" \\|/\n");   // 想输出 \ 要写两个 \\
+    printf("  |\n");
+}</code></pre></div></div>
+          <div class="tab-panel" data-tab="f2"><div class="code" data-name="getmax.c"><pre><code>int getMax() {
+    int a, b;
+    scanf("%i,%i", &amp;a, &amp;b);
+    return a > b ? a : b;   // 用 return 把结果带回
+}</code></pre></div></div>
+          <div class="tab-panel" data-tab="f3"><div class="code" data-name="printmax.c"><pre><code>void printMax(int v1, int v2) {
+    int max = v1 > v2 ? v1 : v2;
+    printf("max = %i\n", max);
+}</code></pre></div></div>
+          <div class="tab-panel" data-tab="f4"><div class="code" data-name="max.c"><pre><code>int getMax(int v1, int v2) {
+    return v1 > v2 ? v1 : v2;
+}</code></pre></div></div>
+        </div>
+        <div class="callout warn"><div class="ico">⚠️</div><div class="body">函数名<strong>不能重复</strong>（重复定义报错）。三要素：<b>函数名</b>（叫什么）、<b>函数体</b>（干什么）、<b>返回值类型</b>（带回什么）。</div></div>
+      </section>
+
+      <!-- 3 参数与返回值 -->
+      <section class="block" id="s-param">
+        <h2><span class="num">3</span>形参、实参与返回值</h2>
+        <div class="grid-2">
+          <div class="card"><strong>形参（形式参数）</strong><p>定义函数时括号里的变量。<strong>只在被调用时分配内存，调用结束即释放</strong>，只在函数内部有效。</p></div>
+          <div class="card"><strong>实参（实际参数）</strong><p>调用函数时传入的值，可以是常量、变量、表达式、函数调用等——只要有确定的值。</p></div>
+        </div>
+        <div class="callout danger"><div class="ico">📌</div><div class="body"><strong>规则要点</strong>① 实参个数/顺序必须与形参<b>一致</b>；② 类型不一致会<b>自动转成形参类型</b>；③ <b>基本类型是值传递</b>——改形参<b>不影响</b>实参；④ 不写返回值类型默认 <code>int</code>；⑤ return 的值类型与返回类型不一致时<b>以返回类型为准</b>转换（<code>return 3.14;</code> 而返回 int → 得到 3）；⑥ return 之后的代码执行不到。</div></div>
+
+        <div class="demo">
+          <div class="demo-head">📦 演示：值传递——改形参不影响实参<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="code" data-name="change.c" data-run><pre><code>#include &lt;stdio.h&gt;
+void change(int n1, int n2) {
+    n1 = 250;   // 只改了函数内部的副本
+    n2 = 222;
+}
+int main() {
+    int a = 88, b = 99;
+    change(a, b);
+    printf("a=%d, b=%d", a, b);   // 仍然是 88, 99
+}</code></pre></div>
+            <div class="vp">
+              <div class="col"><div class="note-foot">main 里的实参（真身）</div>
+                <div class="mem-row"><div class="cell hi" style="min-width:70px"><span class="addr">a</span>88</div><div class="cell hi" style="min-width:70px"><span class="addr">b</span>99</div></div>
+                <p class="note-foot">调用前后<strong>都不变</strong></p>
+              </div>
+              <div class="col"><div class="note-foot">change 里的形参（副本）</div>
+                <div class="mem-row"><div class="cell swap" style="min-width:74px"><span class="addr">n1</span><span id="vpN1">88</span></div><div class="cell swap" style="min-width:74px"><span class="addr">n2</span><span id="vpN2">99</span></div></div>
+                <button class="btn primary" id="vpRun" style="margin-top:8px">执行函数体（赋值 250/222）</button>
+              </div>
+            </div>
+            <p class="note-foot" id="vpDesc" style="margin-top:8px">形参是实参的<strong>拷贝</strong>，住在不同的内存格子里。想在函数里改外面的变量，要用"指针"（第 8 讲）。</p>
+          </div>
+        </div>
+
+        <div class="quiz">
+          <div class="quiz-q">下面这段代码运行后，<code>main</code> 中 <code>a</code> 的值是多少？<br><code>void f(int x){ x = x + 100; } &nbsp; int a = 5; f(a);</code></div>
+          <ul class="quiz-options">
+            <li data-correct>5——<code>x</code> 是 <code>a</code> 的副本，改副本不影响 <code>a</code></li>
+            <li>105——函数把 a 加了 100</li>
+            <li>编译报错，函数没有返回值</li>
+            <li>无法确定，取决于编译器</li>
+          </ul>
+          <div class="quiz-explain">基本类型按<strong>值传递</strong>：调用时把实参 <code>a</code> 的值<em>拷贝</em>一份给形参 <code>x</code>。函数里改的是 <code>x</code> 这个副本，<code>a</code> 始终是 5。想真正改外面的变量，需要传<strong>地址</strong>（指针），第 8 讲会讲到。可点上面 change.c 的「▶ 在线运行」在 Python Tutor 里逐行观察两块内存。</div>
+        </div>
+      </section>
+
+      <!-- 4 声明 -->
+      <section class="block" id="s-declare">
+        <h2><span class="num">4</span>函数的声明</h2>
+        <div class="card">
+          <p>默认只有<strong>后面定义的函数能调用前面定义过的</strong>。若想把函数定义写在 main 之后，必须先在调用前<strong>声明</strong>，告诉系统：这个函数叫什么、收几个参数、返回什么类型。</p>
+          <div class="code" data-name="declare.c"><pre><code>// 函数声明（{} 之前的部分 + 分号）
+void getMax(int v1, int v2);
+
+int main() {
+    getMax(10, 20);   // 此时系统已经"认识"它了
+    return 0;
+}
+
+// 函数实现（真正的业务逻辑）
+void getMax(int v1, int v2) {
+    int max = v1 > v2 ? v1 : v2;
+    printf("max = %i\n", max);
+}</code></pre></div>
+          <div class="callout tip"><div class="ico">💡</div><div class="body">声明 = "有这么个函数"；实现 = "它具体怎么干"。<strong>实现不能重复，声明可以重复</strong>；声明也可写在函数内部，只要在调用前即可。把声明集中放到头文件 <code>.h</code> 里，是后续工程化的做法。</div></div>
+        </div>
+      </section>
+
+      <!-- 5 main -->
+      <section class="block" id="s-main">
+        <h2><span class="num">5</span>重新认识 main 函数</h2>
+        <div class="code" data-name="main.c"><pre><code>int main(int argc, const char *argv[]) {
+    return 0;
+}</code></pre></div>
+        <table class="tbl">
+          <thead><tr><th>部分</th><th>含义</th></tr></thead>
+          <tbody>
+            <tr><td><code>main</code></td><td>函数名（特殊：程序一启动系统自动调用它）</td></tr>
+            <tr><td><code>int</code> + <code>return 0;</code></td><td>返回给系统：0 = 正常结束，非 0 = 异常结束</td></tr>
+            <tr><td><code>int argc</code></td><td>启动程序时传入参数的<strong>个数</strong></td></tr>
+            <tr><td><code>const char *argv[]</code></td><td>传入的参数（默认第一个是可执行文件路径），可由命令行/项目设置传入</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- 6 递归 -->
+      <section class="block" id="s-recursion">
+        <h2><span class="num">6</span>递归函数</h2>
+        <div class="card">
+          <p><strong>递归</strong>：一个函数在它的函数体内调用自身。</p>
+          <p><strong>递归三要素（缺一不可，否则栈溢出）：</strong></p>
+          <ul class="clean">
+            <li>① <strong>自己调用自己</strong>；</li>
+            <li>② 存在一个<strong>结束条件</strong>（基线情形）；</li>
+            <li>③ 每次调用<strong>问题规模在缩小</strong>，逐步逼近结束条件。</li>
+          </ul>
+        </div>
+        <div class="demo">
+          <div class="demo-head">📚 演示：递归求阶乘的调用栈（先一路压栈，再一路返回）<span class="tag">单步</span></div>
+          <div class="demo-body">
+            <div class="code" data-name="fact.c" data-run><pre><code>#include &lt;stdio.h&gt;
+int factorial(int n) {
+    if (n == 1) return 1;        // 结束条件
+    return n * factorial(n - 1); // 自己调用自己，规模缩小
+}
+int main(void) {
+    printf("%d\n", factorial(4));
+    return 0;
+}</code></pre></div>
+            <p class="note-foot">💡 点代码框右上角「▶ 在线运行」，在 Python Tutor 里逐行执行——你会看到调用栈里同时存在好几个 <code>factorial</code> 帧，正好对应下面的动画。</p>
+            <div class="controls">
+              <label style="font-size:13px;color:var(--muted)">n =</label>
+              <input type="number" id="facN" value="4" min="1" max="8" style="width:70px">
+              <button class="btn primary" id="facStep">单步 ›</button>
+              <button class="btn" id="facAuto">自动</button>
+              <button class="btn" id="facReset">重置</button>
+            </div>
+            <div class="grid-2" style="align-items:start">
+              <div>
+                <div class="stack-label">调用栈（顶部是最新调用）</div>
+                <div class="stack" id="facStack"></div>
+              </div>
+              <div>
+                <div class="hw-explain" id="facDesc" style="min-height:auto"></div>
+                <p class="note-foot" id="facResult" style="margin-top:10px;font-size:16px"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout warn"><div class="ico">⚖️</div><div class="body"><strong>递归 vs 循环</strong>能用循环实现的，递归都能实现。递归在"回溯、树遍历、图搜索"中很自然，但<b>理解难、内存消耗大（易栈溢出）</b>。企业开发中<b>能用循环就用循环</b>。</div></div>
+
+        <div class="exercise"><div class="q">练习：5 个人，第 5 个比第 4 个大 2 岁……第 1 个 10 岁，求第 5 个人年龄。</div>
+          <details class="answer"><summary>参考答案</summary>
+            <div class="code" data-name="age.c"><pre><code>int age(int n) {
+    if (n == 1) return 10;       // 第 1 个人 10 岁
+    return age(n - 1) + 2;       // 每往后一个大 2 岁
+}
+// age(5) = 10 + 2 + 2 + 2 + 2 = 18</code></pre></div>
+            <p class="note-foot">同理可写"求 N 的阶乘""求 B 的 n 次方"——都符合递归三要素。</p>
+          </details>
+        </div>
+
+        <div class="quiz">
+          <div class="quiz-q">下面哪一个递归函数<strong>会导致栈溢出</strong>（无限递归）？</div>
+          <ul class="quiz-options">
+            <li><code>int f(int n){ if(n==0) return 0; return n+f(n-1); }</code></li>
+            <li data-correct><code>int f(int n){ return n+f(n-1); }</code>——缺结束条件</li>
+            <li><code>int f(int n){ if(n&lt;=1) return 1; return f(n-1)+f(n-2); }</code></li>
+            <li><code>int f(int n){ if(n==1) return 1; return f(n/2); }</code></li>
+          </ul>
+          <div class="quiz-explain">递归三要素缺一不可。第 2 个函数<strong>没有结束条件</strong>，<code>n</code> 会一路减到负数也停不下来，调用栈不断增长直到溢出崩溃。其余三个都有能命中的 <code>return</code> 出口。判断递归是否安全，永远先问：<em>结束条件是什么？规模是不是在变小？</em></div>
+        </div>
+
+        <div class="aside interview">
+          <span class="aside-tag">🎯 面试 / 进阶</span>
+          <p>面试常问"<strong>递归和迭代如何取舍</strong>"：递归代码短、贴近问题定义（树/图/回溯），但每层调用都占一个栈帧，深度过大会栈溢出；迭代省内存但有时不直观。还有"<strong>尾递归</strong>"——把递归调用放在 <code>return</code> 的最后一步，部分编译器（GCC <code>-O2</code>）能优化成循环，避免栈增长。可以用上面的「在线运行」对比 <code>factorial</code> 递归版与循环版的栈差异。</p>
+        </div>
+      </section>
+
+      <section class="block" id="s-extend">
+        <h2><span class="num">+</span>实践与巩固</h2>
+
+        <div class="lesson-plan">
+          <div class="plan-item"><span class="time">第 1 步</span><strong>发现重复代码</strong><p>比较三段相似代码，理解函数如何减少重复并让程序更容易维护。</p></div>
+          <div class="plan-item"><span class="time">第 2 步</span><strong>写清函数的承诺</strong><p>为函数确定名称、参数、返回值和使用条件：它接收什么，完成什么，交回什么。</p></div>
+          <div class="plan-item"><span class="time">第 3 步</span><strong>跟踪函数调用</strong><p>沿着 <code>main</code> 到子函数的调用顺序，画出每次进入和返回发生了什么。</p></div>
+          <div class="plan-item"><span class="time">第 4 步</span><strong>检查递归的三个条件</strong><p>每个递归函数都要回答：何时停止？问题怎样变小？返回结果怎样合并？</p></div>
+          <div class="plan-item"><span class="time">第 5 步</span><strong>组装自己的工具库</strong><p>把最大值、最大公约数、阶乘和菜单分别写成函数，再由主函数组织它们。</p></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <strong>写函数前先写清承诺</strong>
+            <p>写函数前先用一句话说明它要完成什么：它接收哪些数据，返回什么结果，调用者需要满足哪些条件。这样函数不只是“格式正确”，还会职责清楚。</p>
+            <ul class="clean">
+              <li><strong>输入</strong>：参数分别表示什么？允许什么范围？</li>
+              <li><strong>输出</strong>：返回值是什么含义？有没有特殊值？</li>
+              <li><strong>副作用</strong>：会不会打印、修改全局变量、修改数组内容？</li>
+              <li><strong>边界</strong>：参数为 0、负数、空数据时怎么办？</li>
+            </ul>
+          </div>
+          <div class="card">
+            <strong>实践项目：数学工具库</strong>
+            <div class="code" data-name="math_tools.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+
+int max2(int a, int b)
+{
+    return a &gt; b ? a : b;
+}
+
+int gcd(int a, int b)
+{
+    while (b != 0) {
+        int r = a % b;
+        a = b;
+        b = r;
+    }
+    return a;
+}
+
+int factorial(int n)
+{
+    if (n == 0 || n == 1) return 1;
+    return n * factorial(n - 1);
+}
+
+int main(void)
+{
+    printf("max=%d\n", max2(18, 27));
+    printf("gcd=%d\n", gcd(24, 36));
+    printf("5!=%d\n", factorial(5));
+    return 0;
+}</code></pre></div>
+          </div>
+        </div>
+
+        <div class="diagnose-grid">
+          <div class="diagnose-card"><strong>声明与定义混淆</strong><p>声明告诉编译器“有这个函数”，定义才真正写出函数体。</p></div>
+          <div class="diagnose-card"><strong>忘记接收返回值</strong><p>函数返回了结果，但调用处不用变量接住，计算就白做了。</p></div>
+          <div class="diagnose-card"><strong>形参改不动实参</strong><p>基本类型按值传递，函数内部改的是副本；第 8 讲会用指针解决交换问题。</p></div>
+          <div class="diagnose-card"><strong>递归无出口</strong><p>没有终止条件，或递归参数没有变小，都会导致调用栈不断增长。</p></div>
+        </div>
+
+        <div class="exercise">
+          <div class="q">巩固练习：把第 4 讲计算器改造成函数版。</div>
+          <details class="answer"><summary>展开要求</summary>
+            <ul class="clean">
+              <li>基础版：写 <code>add/sub/mul/divide</code> 四个函数。</li>
+              <li>进阶版：写 <code>showMenu</code>、<code>readChoice</code>、<code>calc</code> 拆分主流程。</li>
+              <li>挑战版：为除法处理除数为 0 的情况，并返回错误状态。</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <!-- codex-course-projects:start -->
+      <section class="block" id="s-qt-projects">
+        <h2><span class="num">Qt</span>配套 Qt Creator 代码项目</h2>
+        <div class="callout key"><div class="ico">🧩</div><div class="body"><strong>使用方式</strong>本节配套代码已按章节放在 <code>lectures/code/lesson05</code>。每个目录都有 <code>.pro</code> 文件，Qt Creator 选择“打开文件或项目”后打开对应 <code>.pro</code> 即可运行。</div></div>
+        <div class="project-grid">
+          <article class="project-card warmup">
+            <div class="project-kicker">课前小问题</div>
+            <h3>函数调用热身</h3>
+            <p>用于上课前 5 到 10 分钟快速唤醒上一讲知识。建议先让学生预测输出，再在 Qt Creator 中运行验证。</p>
+            <p class="project-open">Qt Creator：<a href="code/lesson05/warmup_function_call/warmup_function_call.pro">warmup_function_call.pro</a></p>
+          </article>
+          
+          <article class="project-card">
+            <div class="project-kicker">课堂项目</div>
+            <h3>函数版 BMI 与阶乘计算器</h3>
+            <p><strong>提出问题：</strong>把 BMI 和阶乘拆成函数，比较普通函数和递归函数。</p>
+            <p><strong>分析问题：</strong>main 组织输入 -> 函数完成计算 -> 返回值回到输出</p>
+            <p><strong>讲解方式：</strong>网页先讲题目和整体架构，代码讲解切到 Qt Creator，打开 <a href="code/lesson05/function_calculator/function_calculator.pro">function_calculator.pro</a> 逐段运行。</p>
+          </article>
+        </div>
+        
+      </section>
+      <!-- codex-course-projects:end -->
+
+
+      <section class="block" id="s-resources">
+        <h2><span class="num">★</span>延伸学习与工具</h2>
+        <p class="note-foot">这些资源可以帮助你继续深入函数与递归。观看视频后，使用在线工具单步运行递归函数，观察每一层调用何时进入、何时返回。</p>
+        <div class="resources">
+          <a class="res-item video" href="https://search.bilibili.com/all?keyword=%E7%BF%81%E6%81%BA%20C%E8%AF%AD%E8%A8%80%E7%A8%8B%E5%BA%8F%E8%AE%BE%E8%AE%A1" target="_blank" rel="noopener">
+            <span class="res-ico">▶</span>
+            <span class="res-meta"><strong>浙大翁恺《C语言程序设计》· 函数</strong><span>国家级精品课，函数/参数/递归讲解细腻，适合预习与回看。</span><span class="host">bilibili.com</span></span>
+          </a>
+          <a class="res-item tool" href="https://pythontutor.com/c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🧠</span>
+            <span class="res-meta"><strong>Python Tutor · C 可视化</strong><span>逐行执行 C 代码，实时显示调用栈与每个栈帧——看懂递归的神器。</span><span class="host">pythontutor.com</span></span>
+          </a>
+          <a class="res-item doc" href="https://wangdoc.com/clang/" target="_blank" rel="noopener">
+            <span class="res-ico">📖</span>
+            <span class="res-meta"><strong>阮一峰《C 语言入门教程》</strong><span>中文、简洁、可检索，含「函数」专章，作为讲义的文字版补充。</span><span class="host">wangdoc.com</span></span>
+          </a>
+          <a class="res-item doc" href="https://beej.us/guide/bgc/html/" target="_blank" rel="noopener">
+            <span class="res-ico">📘</span>
+            <span class="res-meta"><strong>Beej's Guide to C</strong><span>英文经典开源教程，Functions 章讲清函数原型、作用域等工程细节。</span><span class="host">beej.us</span></span>
+          </a>
+          <a class="res-item tool" href="https://godbolt.org/" target="_blank" rel="noopener">
+            <span class="res-ico">⚙️</span>
+            <span class="res-meta"><strong>Compiler Explorer (Godbolt)</strong><span>把 C 代码即时编译成汇编，看函数调用、栈帧到底如何生成。</span><span class="host">godbolt.org</span></span>
+          </a>
+          <a class="res-item course" href="https://csguide.cn/roadmap/c/how_to_learn_c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🗺️</span>
+            <span class="res-meta"><strong>编程指北 · C 语言学习路线</strong><span>系统的进阶路线与资源清单，给学有余力的同学指方向。</span><span class="host">csguide.cn</span></span>
+          </a>
+        </div>
+        <div class="aside eng">
+          <span class="aside-tag">🔧 工程视角</span>
+          <p>真实项目里，函数<strong>声明</strong>会集中写进头文件 <code>.h</code>，<strong>实现</strong>写进 <code>.c</code>，别的文件 <code>#include</code> 头文件就能调用——这正是本讲"声明 vs 实现"的工程落地。等学到第 9 讲预处理、多文件编译时会再回到这个话题。</p>
+        </div>
+      </section>
+
+      <section class="block" id="s-summary">
+        <h2><span class="num">7</span>本讲小结</h2>
+        <div class="card"><ul class="clean">
+          <li>函数把功能封装起来便于复用；按返回值/参数分四种形态。</li>
+          <li>形参在调用时分配、结束时释放；基本类型是<strong>值传递</strong>，改形参不影响实参。</li>
+          <li>调用写在定义前需先<strong>声明</strong>；实现唯一、声明可重复。</li>
+          <li>main 的 <code>return 0</code> 表示正常；<code>argc/argv</code> 是启动参数。</li>
+          <li>递归 = 自调用 + 结束条件 + 规模缩小；本质是<strong>调用栈</strong>的压入与弹出。</li>
+        </ul></div>
+        <div class="callout key"><div class="ico">➡️</div><div class="body"><strong>下一讲预告</strong>第 6 讲《数组与内存初步》：当数据变多，用数组批量存储；并借此真正看清变量在内存中的样子。</div></div>
+        <div class="lesson-nav">
+          <a href="04-流程控制选择与循环.html">‹ 第 4 讲 · 流程控制 · 选择与循环</a>
+          <a href="06-数组与内存初步.html">第 6 讲 · 数组与内存初步 ›</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/lecture.js"></script>
+  <script>
+    const { $, $$ } = window.LJ;
+
+    // --- 函数重构：从重复代码到复用 ---
+    const refactorStates = [
+      {
+        name: "重复出现",
+        before: `int main(void) {\n    // 第 1 次打印分隔线\n    printf("----------\\n");\n    printf("语文：88\\n");\n\n    // 第 2 次打印分隔线\n    printf("----------\\n");\n    printf("数学：92\\n");\n}`,
+        after: `现在每次都直接在 main 里写。\n\n程序能运行，但“打印分隔线”的代码已经重复了。`,
+        text: "第 1 步：重复代码刚出现时看起来无害，但复制次数会越来越多。"
+      },
+      {
+        name: "修改变难",
+        before: `// 现在想把分隔线改成 20 个 =\nprintf("====================\\n");\nprintf("语文：88\\n");\n\nprintf("====================\\n");\nprintf("数学：92\\n");\n\nprintf("====================\\n");\nprintf("英语：95\\n");`,
+        after: `问题：同一种功能散落在 3 个位置。\n\n漏改一处，输出格式就不一致。\n\n复制粘贴越多，维护成本越高。`,
+        text: "第 2 步：需求一变，所有复制出来的地方都要找出来改，最容易漏。"
+      },
+      {
+        name: "抽出函数",
+        before: `int main(void) {\n    // 这里不再关心怎么打印\n    // 只关心什么时候需要分隔线\n    printLine();\n    printf("语文：88\\n");\n    printLine();\n    printf("数学：92\\n");\n}`,
+        after: `void printLine(void) {\n    printf("====================\\n");\n}\n\n// “怎么打印”只保留在这里\n// 以后改样式只改这一处`,
+        text: "第 3 步：把共同功能起名字并抽出去。main 变成清晰的流程说明。"
+      },
+      {
+        name: "反复调用",
+        before: `int main(void) {\n    printLine();\n    printScore("语文", 88);\n    printScore("数学", 92);\n    printScore("英语", 95);\n    printLine();\n}`,
+        after: `void printScore(char subject[], int score) {\n    printf("%s：%d\\n", subject, score);\n}\n\n// 参数让同一个函数\n// 能处理不同科目、不同成绩`,
+        text: "第 4 步：参数让同一个功能适应不同数据。函数的价值是复用、清晰和集中维护。"
+      }
+    ];
+    let refactorIndex = 0;
+    function renderRefactor(){
+      const s = refactorStates[refactorIndex];
+      $("#refactorBefore").textContent = s.before;
+      $("#refactorAfter").textContent = s.after;
+      $("#refactorSteps").innerHTML = refactorStates.map((x, i) => `<div class="step ${i === refactorIndex ? "active" : i < refactorIndex ? "done" : ""}">${i + 1}. ${x.name}</div>`).join("");
+      $("#refactorOut").innerHTML = `<span class="t">${s.name}</span><br>${s.text}`;
+      $("#refactorPrev").disabled = refactorIndex === 0;
+      $("#refactorNext").disabled = refactorIndex === refactorStates.length - 1;
+    }
+    $("#refactorPrev").addEventListener("click", () => { refactorIndex--; renderRefactor(); });
+    $("#refactorNext").addEventListener("click", () => { refactorIndex++; renderRefactor(); });
+    $("#refactorReset").addEventListener("click", () => { refactorIndex = 0; renderRefactor(); });
+    renderRefactor();
+
+    // --- 值传递 ---
+    $("#vpRun").addEventListener("click", () => {
+      $("#vpN1").textContent = "250"; $("#vpN2").textContent = "222";
+      $("#vpDesc").innerHTML = "形参 n1/n2 被改成了 250/222，但 main 里的 a/b 仍是 <strong>88/99</strong>——因为它们是不同的内存格子。想改外面的变量，需要用「指针」（第 8 讲）。";
+    });
+
+    // --- 递归阶乘调用栈 ---
+    function buildFactSteps(n){
+      const steps = []; let stack = [];
+      for(let k=n;k>=1;k--){
+        stack = [...stack, {k, val:null}];
+        steps.push({ stack: stack.map(f=>({...f})), top:k,
+          text: k>1 ? `调用 factorial(${k})：需要 ${k} × factorial(${k-1})，先把自己挂起，去算 factorial(${k-1})。`
+                    : `调用 factorial(1)：命中结束条件 if(n==1)，直接返回 1。`, mode:"call" });
+      }
+      let val = 1;
+      for(let k=1;k<=n;k++){
+        val = k===1 ? 1 : k*val;
+        const cur = stack.map(f=>({...f}));
+        cur[cur.length-1].val = val; cur[cur.length-1].ret = true;
+        steps.push({ stack: cur, top:k, val, text: k===1 ? `factorial(1) 返回 1，弹出栈。` : `factorial(${k}) 拿到 factorial(${k-1})=${val/k}，算出 ${k}×${val/k}=${val}，返回并弹出栈。`, mode:"ret" });
+        stack = stack.slice(0,-1);
+      }
+      return steps;
+    }
+    let facSteps=[], facI=-1, facTimer=null;
+    function facReset(){
+      facSteps = buildFactSteps(+$("#facN").value||1); facI=-1;
+      if(facTimer){clearInterval(facTimer);facTimer=null;}
+      renderFac();
+      $("#facDesc").innerHTML = `<span class="t">点击「单步」开始</span>，观察 factorial 如何一路压栈到 1，再一路相乘返回。`;
+      $("#facResult").textContent = "";
+    }
+    function renderFac(){
+      const st = facI>=0 ? facSteps[facI].stack : [];
+      const topK = facI>=0 ? facSteps[facI].top : null;
+      $("#facStack").innerHTML = st.map(f => `<div class="frame ${f.ret?'ret':(f.k===topK?'top':'')}"><span>factorial(${f.k})</span>${f.val!=null?`<span class="rv">→ ${f.val}</span>`:`<span style="color:var(--muted)">计算中…</span>`}</div>`).join("") || `<div class="note-foot" style="text-align:center;color:var(--muted)">栈为空</div>`;
+    }
+    function facStep(){
+      if(facI < facSteps.length-1){
+        facI++; renderFac();
+        $("#facDesc").innerHTML = `<span class="t">第 ${facI+1} / ${facSteps.length} 步</span><br>${facSteps[facI].text}`;
+        if(facI===facSteps.length-1){ $("#facResult").innerHTML = `✅ 最终结果：factorial(${$("#facN").value}) = <b style="color:var(--primary-ink)">${facSteps[facI].val}</b>`; }
+      }
+    }
+    $("#facStep").addEventListener("click", facStep);
+    $("#facReset").addEventListener("click", facReset);
+    $("#facAuto").addEventListener("click", ()=>{ if(facTimer){clearInterval(facTimer);facTimer=null;return;} facTimer=setInterval(()=>{ if(facI>=facSteps.length-1){clearInterval(facTimer);facTimer=null;return;} facStep(); }, 800); });
+    $("#facN").addEventListener("change", facReset);
+    facReset();
+  </script>
+</body>
+</html>

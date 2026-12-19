@@ -1,0 +1,733 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 10 讲 · 动态内存 · 链表 · 文件</title>
+  <script>try{if(localStorage.getItem("lj-theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <link rel="stylesheet" href="assets/lecture.css">
+  <style>
+    /* 内存四区 */
+    .mem4 { display:flex; flex-direction:column; gap:0; border:1px solid var(--line); border-radius:14px; overflow:hidden; margin:16px 0; }
+    .mem4 .zone { display:grid; grid-template-columns:120px 1fr auto; gap:12px; align-items:center; padding:14px 16px; border-bottom:1px solid var(--line); }
+    .mem4 .zone:last-child { border-bottom:0; }
+    .mem4 .zname { font-weight:700; font-family:var(--mono); }
+    .mem4 .zdesc { font-size:13.5px; color:var(--ink-soft); }
+    .mem4 .ztag { font-size:11.5px; color:#fff; border-radius:999px; padding:2px 10px; white-space:nowrap; }
+    .z-stack { background:#eef3ff; } .z-stack .ztag { background:var(--primary); }
+    .z-heap  { background:#eefcf6; } .z-heap .ztag  { background:var(--green); }
+    .z-static{ background:#fff6e8; } .z-static .ztag{ background:var(--amber); }
+    .z-code  { background:#f3effd; } .z-code .ztag  { background:var(--purple); }
+    /* 链表可视化 */
+    .ll-track { display:flex; align-items:center; gap:0; flex-wrap:wrap; margin:18px 0; min-height:64px; }
+    .ll-node { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; box-shadow:var(--shadow-sm); }
+    .ll-node.head { border-color:var(--primary); }
+    .ll-node .data { padding:10px 14px; font-family:var(--mono); font-weight:700; display:grid; place-items:center; min-width:46px; }
+    .ll-node.head .data { background:var(--soft); color:var(--primary-ink); }
+    .ll-node .nx { padding:10px 12px; border-left:1px dashed var(--line); font-size:11px; color:var(--muted); display:grid; place-items:center; }
+    .ll-node.flash { animation:llflash 0.6s ease; }
+    @keyframes llflash { 0%{ background:#fff6e8; transform:translateY(-6px);} 100%{ background:#fff; transform:none;} }
+    .ll-arrow { color:var(--primary); font-size:22px; padding:0 8px; }
+    .ll-null { font-family:var(--mono); color:var(--red); font-weight:700; padding:8px 12px; border:1px dashed var(--red); border-radius:8px; background:#fdeeee; }
+    .ll-node.pred { border-color:var(--amber); box-shadow:0 0 0 3px rgba(245,158,11,.15); }
+    .ll-node.target { border-color:var(--red); box-shadow:0 0 0 3px rgba(239,91,91,.14); }
+    .ll-node.detached { opacity:.55; transform:translateY(8px); }
+    .heap-lab { display:grid; grid-template-columns:1fr 48px 1.3fr; gap:12px; align-items:center; margin:12px 0; }
+    .heap-pointer, .heap-block { min-height:112px; border:1px solid var(--line); border-radius:12px; padding:14px; background:var(--panel); }
+    .heap-pointer .lab, .heap-block .lab { display:block; color:var(--muted); font:12px var(--mono); }
+    .heap-pointer .value, .heap-block .value { display:block; margin-top:8px; color:var(--primary-ink); font:700 19px var(--mono); }
+    .heap-block.live { border-color:var(--green); background:#eefcf6; }
+    .heap-block.released { border-color:var(--red); background:#fdeeee; color:#b42318; }
+    .heap-arrow { text-align:center; color:var(--primary); font-size:30px; font-weight:800; }
+    .heap-events { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+    .heap-event { border:1px solid var(--line); border-radius:999px; padding:3px 9px; background:var(--panel); font:12px var(--mono); color:var(--muted); }
+    .heap-event.done { border-color:#b9ead2; background:#eefcf6; color:#15803d; }
+    .heap-event.bad { border-color:#f6c9c9; background:#fdeeee; color:#b42318; }
+    @media(max-width:720px){ .heap-lab{grid-template-columns:1fr;} .heap-arrow{transform:rotate(90deg);} }
+    /* 函数速查 */
+    .mem-fns { display:flex; gap:8px; flex-wrap:wrap; }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+    <div class="logo"><img src="assets/logo.png" alt="保研团 @思课教育"></div>
+    <div><div class="course">C 语言 · 十讲交互式课程</div><div class="title">第 10 讲 · 动态内存 · 链表 · 文件</div></div>
+    <div class="spacer"></div><span class="pill">⏱ 约 3 小时</span>
+    <a class="pill" href="index.html" style="text-decoration:none">课程总览</a>
+  </header>
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+
+  <div class="layout">
+    <aside class="toc"><h4>本讲目录</h4><nav id="tocNav"></nav></aside>
+    <main class="content">
+      <div class="hero">
+        <div class="eyebrow">LESSON 10 · 进阶 40–52</div>
+        <h1>自己管理内存，把数据"串"起来、"存"下来</h1>
+        <p>到目前为止变量的内存都由系统自动管理。这一讲我们学会向<strong>堆</strong>手动申请/释放内存，用它搭建灵活的<strong>链表</strong>，最后把数据写进<strong>文件</strong>持久保存——这是一名 C 程序员的"收官三件套"。</p>
+        <div class="meta"><span>🗺️ 内存四区</span><span>📥 malloc / free</span><span>🔗 链表</span><span>💾 文件 I/O</span></div>
+      </div>
+      <div class="callout key"><div class="ico">🎯</div><div class="body"><strong>本讲学习目标</strong>① 理解进程内存四区（栈/堆/静态区/代码区）；② 掌握 <code>malloc/free/calloc/realloc</code> 并避免内存泄漏；③ 理解并能手写单链表的增、删、查、遍历；④ 会用 <code>fopen/fclose</code> 及字符/行/块三种方式读写文件，能读写结构体。</div></div>
+
+      <section class="block" id="s-warmup">
+        <h2><span class="num">0</span>复习与进入本讲</h2>
+        <div class="review-board">
+          <div class="review-card">
+            <h3>回顾关键结论</h3>
+            <ul class="clean">
+              <li>结构体把不同类型的数据打包成一个对象，结构体数组能管理多个对象。</li>
+              <li>结构体指针用 <code>-&gt;</code> 访问成员，传指针可以避免大对象复制。</li>
+              <li>枚举适合表示有限状态，宏和条件编译发生在预处理阶段。</li>
+            </ul>
+          </div>
+          <div class="review-card">
+            <h3>立即练习</h3>
+            <ol class="task-list">
+              <li>定义 <code>struct Student</code>，包含姓名、年龄、成绩，并输出一个学生信息。</li>
+              <li>在结构体数组中按姓名查找联系人，找到后输出手机号。</li>
+            </ol>
+          </div>
+        </div>
+        <div class="bridge">
+          <div class="bridge-title">为什么最后要学动态内存、链表和文件？</div>
+          <p>结构体数组版通讯录有两个限制：容量提前固定，程序退出后数据消失。动态内存让容量可以运行时决定，链表让插入删除更灵活，文件让数据保存到磁盘。三者合起来，就是一个真正能用的小型数据管理程序。</p>
+          <div class="visual-lab">
+            <div class="list-vis">
+              <div class="list-node"><span class="addr">head</span><span class="val">Alice</span></div>
+              <span class="arrow-run">→</span>
+              <div class="list-node"><span class="addr">next</span><span class="val">Bob</span></div>
+              <span class="arrow-run">→</span>
+              <div class="list-node"><span class="addr">next</span><span class="val">Cindy</span></div>
+              <span class="arrow-run">→</span>
+              <div class="list-node"><span class="addr">end</span><span class="val">NULL</span></div>
+            </div>
+            <p class="caption">链表不是一整块连续数组，而是一个节点指向下一个节点；每新增一个联系人，就动态申请一个节点并接到链上。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1 内存四区 -->
+      <section class="block" id="s-mem">
+        <h2><span class="num">1</span>程序运行时的内存四区</h2>
+        <div class="card">
+          <p><strong>程序</strong>是磁盘上的可执行文件（静态）；<strong>进程</strong>是程序被加载进内存开始运行到结束的过程（动态）。程序一旦运行，内存大致分为四个区域：</p>
+        </div>
+        <div class="mem4">
+          <div class="zone z-stack"><span class="zname">栈区 Stack</span><span class="zdesc">局部变量、形参。系统<b>自动</b>分配回收，随用随开、用完即销；大小固定，递归过深/局部变量过大会<b>栈溢出</b>。地址从大到小。</span><span class="ztag">自动管理</span></div>
+          <div class="zone z-heap"><span class="zname">堆区 Heap</span><span class="zdesc">通过 <code>malloc</code> 等<b>手动</b>申请、<code>free</code> 手动释放。空间大但受限于物理内存与连续性。地址从小到大。<b>本讲主角</b>。</span><span class="ztag">手动管理</span></div>
+          <div class="zone z-static"><span class="zname">静态区</span><span class="zdesc">全局变量、<code>static</code> 变量。程序启动即分配，结束才回收，生命周期贯穿全程。</span><span class="ztag">全程存在</span></div>
+          <div class="zone z-code"><span class="zname">代码/常量区</span><span class="zdesc">程序指令、字符串常量等只读数据。<code>char *s="abc";</code> 的 "abc" 就在这里，<b>不可修改</b>。</span><span class="ztag">只读</span></div>
+        </div>
+        <div class="callout warn"><div class="ico">⚠️</div><div class="body"><strong>栈 vs 堆，一句话</strong>栈：系统管、自动、有限、快；堆：你来管、灵活、量大、要记得 <code>free</code>。<code>int a[10240*10240];</code> 放栈上会崩；<code>malloc</code> 到堆上则未必。</div></div>
+      </section>
+
+      <!-- 2 malloc / free -->
+      <section class="block" id="s-malloc">
+        <h2><span class="num">2</span>动态内存：malloc 与 free</h2>
+        <div class="card">
+          <p><code>malloc</code> 向堆申请一块字节空间并返回首地址（类型为 <code>void *</code>，可赋给任意指针）。申请到的内存<strong>未初始化</strong>（是垃圾值），常用 <code>memset</code> 清零。<strong>用完必须 <code>free</code></strong>，否则<strong>内存泄漏</strong>。</p>
+          <div class="code" data-name="malloc.c"><pre><code>#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+int *p = (int *)malloc(sizeof(int)); // ① 申请 4 字节
+if (p == NULL) exit(-1);             //    务必判空
+memset(p, 0, sizeof(int));           // ② 初始化为 0
+*p = 666;                            // ③ 使用
+free(p);                             // ④ 释放（与 malloc 成对出现）
+p = NULL;                            //    防止野指针</code></pre></div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🅿️ 演示：堆内存的一生——申请、使用、释放<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <p class="note-foot">把堆内存想成程序临时租用的停车位：申请后才能使用，离开时必须归还；归还后再通过旧地址访问就是危险操作。</p>
+            <div class="controls">
+              <button class="btn primary" id="heapAlloc">1. malloc 申请</button>
+              <button class="btn" id="heapWrite">2. *p = 666</button>
+              <button class="btn" id="heapFree">3. free(p)</button>
+              <button class="btn ghost" id="heapRead">尝试读取 *p</button>
+              <button class="btn ghost" id="heapReset">重置</button>
+            </div>
+            <div class="heap-lab">
+              <div class="heap-pointer"><span class="lab">栈上的指针变量 p</span><span class="value" id="heapPointer">NULL</span></div>
+              <div class="heap-arrow">→</div>
+              <div class="heap-block" id="heapBlock"><span class="lab">堆上的内存块</span><span class="value" id="heapValue">尚未申请</span></div>
+            </div>
+            <div class="heap-events" id="heapEvents"></div>
+            <div class="hw-explain" id="heapOut" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="card"><strong>另外两个常用伙伴</strong>
+          <table class="tbl">
+            <thead><tr><th>函数</th><th>作用</th><th>要点</th></tr></thead>
+            <tbody>
+              <tr><td><code>calloc(n, size)</code></td><td>申请 n 块、每块 size 字节</td><td>会<strong>自动清零</strong>，相当于 malloc + memset</td></tr>
+              <tr><td><code>realloc(p, size)</code></td><td>给已申请的内存<strong>扩容/缩小</strong></td><td>原地不够则搬到新地址并拷贝、释放旧块；<code>p==NULL</code> 时等价 malloc</td></tr>
+              <tr><td><code>free(p)</code></td><td>释放堆内存</td><td>与 malloc/calloc/realloc 成对；释放后置 NULL</td></tr>
+            </tbody>
+          </table>
+          <div class="code" data-name="realloc.c"><pre><code>int *p = malloc(sizeof(int));       // 4 字节
+p = realloc(p, sizeof(int) * 2);    // 扩到 8 字节（可能换地址）
+// ...
+free(p);</code></pre></div>
+        </div>
+        <div class="callout danger"><div class="ico">🚫</div><div class="body"><strong>三大堆内存事故</strong>① <b>内存泄漏</b>：malloc 了不 free；② <b>野指针</b>：free 后还用 p；③ <b>重复释放</b>：对同一指针 free 两次。养成 <code>malloc 判空 → 用 → free → 置 NULL</code> 的肌肉记忆。</div></div>
+
+        <div class="quiz">
+          <div class="quiz-q">下面哪种情况会造成<strong>内存泄漏（memory leak）</strong>？</div>
+          <ul class="quiz-options">
+            <li data-correct><code>malloc</code> 申请后一直没有 <code>free</code></li>
+            <li><code>free(p)</code> 之后把 <code>p = NULL</code></li>
+            <li>使用前判断了 <code>p == NULL</code></li>
+            <li>用 <code>calloc</code> 代替 <code>malloc + memset</code></li>
+          </ul>
+          <div class="quiz-explain">内存泄漏 = 向堆申请了内存，却<strong>再也没有归还</strong>。程序运行越久，被占住却用不上的内存越多，最终可能耗尽内存。规则：每个 <code>malloc/calloc/realloc</code> 都要有配对的 <code>free</code>。其余三项都是<strong>好习惯</strong>：free 后置 NULL 防野指针、用前判空防崩溃、calloc 自动清零。</div>
+        </div>
+      </section>
+
+      <!-- 3 链表概念 -->
+      <section class="block" id="s-list">
+        <h2><span class="num">3</span>链表：用指针把零碎内存"串"起来</h2>
+        <div class="card">
+          <p>数组要求<strong>连续内存</strong>，一旦碎片太多就申请失败，且大小固定。<strong>链表</strong>把数据拆成一个个节点散落在堆里，每个节点用 <code>next</code> 指针指向下一个，从而摆脱"连续"和"定长"的限制。这正是<strong>结构体嵌套自身指针</strong>的用武之地。</p>
+          <div class="code" data-name="node.c"><pre><code>// 节点：数据 + 指向下一个节点的指针
+typedef struct node {
+    int data;
+    struct node *next;   // 指向"自己这种类型"
+} Node;</code></pre></div>
+          <p class="note-foot">我们实现的是<strong>带头节点</strong>的链表：头节点不存有效数据，只是一个固定的"抓手"，让插入/删除第一个数据时无需特殊处理。</p>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🔗 演示：头插法 vs 尾插法<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls">
+              <label style="font-size:13px;color:var(--muted)">节点值</label>
+              <input type="number" id="llVal" value="5" style="width:80px">
+              <button class="btn" id="llHead">头插 ⤴</button>
+              <button class="btn primary" id="llTail">尾插 ⤵</button>
+              <button class="btn ghost" id="llReset">重置</button>
+              <span style="width:1px;height:24px;background:var(--line)"></span>
+              <label style="font-size:13px;color:var(--muted)">删除值</label>
+              <input type="number" id="llDeleteVal" value="2" style="width:80px">
+              <button class="btn" id="llDeleteStart">删除演示</button>
+              <button class="btn ghost" id="llDeleteNext" disabled>下一步 ›</button>
+            </div>
+            <div class="ll-track" id="llTrack"></div>
+            <div class="hw-explain" id="llOut"></div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="card"><strong>头插法</strong>（新节点插到头节点之后）
+            <div class="code" data-name="insert_head.c"><pre><code>void insertHead(Node *head, int data) {
+    Node *cur = malloc(sizeof(Node));
+    cur-&gt;data = data;
+    cur-&gt;next = head-&gt;next; // ① 接到原第一个之前
+    head-&gt;next = cur;       // ② 头指向新节点
+}</code></pre></div>
+            <p class="note-foot">结果顺序与插入顺序<b>相反</b>。</p>
+          </div>
+          <div class="card"><strong>尾插法</strong>（先走到最后一个节点，再接上）
+            <div class="code" data-name="insert_tail.c"><pre><code>void insertTail(Node *head, int data) {
+    Node *pre = head;
+    while (pre-&gt;next != NULL) pre = pre-&gt;next; // 找尾巴
+    Node *cur = malloc(sizeof(Node));
+    cur-&gt;data = data;
+    pre-&gt;next = cur;        // 接到尾后
+    cur-&gt;next = NULL;
+}</code></pre></div>
+            <p class="note-foot">结果顺序与插入顺序<b>相同</b>。</p>
+          </div>
+        </div>
+        <div class="aside interview">
+          <span class="aside-tag">🎯 面试 / 进阶：链表 vs 数组</span>
+          <p>"<strong>链表和数组的区别</strong>"是数据结构第一道面试题。<strong>数组</strong>：内存连续、随机访问 O(1)（<code>a[i]</code> 直接定位），但插入/删除要搬移元素 O(n)、容量固定。<strong>链表</strong>：内存分散、插入/删除只改指针 O(1)，但访问第 i 个要从头走 O(n)、且每个节点多花一个指针的空间。"<strong>频繁随机访问用数组，频繁增删用链表</strong>"是基本取舍。链表也是栈、队列、哈希表等结构的基石。</p>
+        </div>
+      </section>
+
+      <!-- 4 链表操作 -->
+      <section class="block" id="s-listop">
+        <h2><span class="num">4</span>链表的遍历、查找、删除与销毁</h2>
+        <div class="card">
+          <p>所有操作的套路都一样：从 <code>head-&gt;next</code> 出发，靠 <code>cur = cur-&gt;next</code> 一路往后走，直到 <code>NULL</code>。</p>
+          <div class="code" data-name="list_ops.c"><pre><code>// 遍历
+void printList(Node *head) {
+    Node *cur = head-&gt;next;
+    while (cur != NULL) { printf("%d ", cur-&gt;data); cur = cur-&gt;next; }
+}
+// 长度
+int length(Node *head) {
+    int n = 0; head = head-&gt;next;
+    while (head) { n++; head = head-&gt;next; }
+    return n;
+}
+// 查找（返回第一个 data==key 的节点）
+Node *search(Node *head, int key) {
+    head = head-&gt;next;
+    while (head &amp;&amp; head-&gt;data != key) head = head-&gt;next;
+    return head;
+}
+// 删除：让"前驱"跨过 find，再 free 掉 find
+void deleteNode(Node *head, Node *find) {
+    while (head-&gt;next != find) head = head-&gt;next;
+    head-&gt;next = find-&gt;next;
+    free(find);
+}
+// 销毁：逐个 free，注意先存好 next
+void destroy(Node *head) {
+    Node *cur;
+    while (head != NULL) { cur = head-&gt;next; free(head); head = cur; }
+}</code></pre></div>
+        </div>
+        <div class="callout tip"><div class="ico">🧠</div><div class="body"><strong>删除/销毁的顺序很关键</strong>释放一个节点前，一定要<b>先把它的 <code>next</code> 保存下来</b>，否则 free 之后就找不到后面的节点了。</div></div>
+        <div class="exercise"><div class="q">练习：给单链表实现"反转"（把节点顺序整个颠倒）。</div>
+          <details class="answer"><summary>参考答案</summary>
+            <div class="code" data-name="reverse.c"><pre><code>void reverseList(Node *head) {
+    Node *pre = head-&gt;next; // 取下原链表
+    head-&gt;next = NULL;       // 头节点先变成空链表
+    while (pre) {
+        Node *cur = pre-&gt;next;  // 先存好下一个
+        pre-&gt;next = head-&gt;next;  // 把 pre 头插回去
+        head-&gt;next = pre;
+        pre = cur;
+    }
+}</code></pre></div>
+            <p class="note-foot">本质就是把每个节点依次<b>头插</b>到同一个头节点后——头插天然产生逆序。</p>
+          </details>
+        </div>
+      </section>
+
+      <!-- 5 文件基本概念 -->
+      <section class="block" id="s-file">
+        <h2><span class="num">5</span>文件：让数据"活过"程序的运行</h2>
+        <div class="card">
+          <p>内存里的数据随程序结束就消失。要持久保存，就得写入<strong>文件</strong>。C 把文件看作一串字符的<strong>流</strong>。文件分两类：</p>
+          <div class="grid-2">
+            <div class="card" style="margin:0"><strong>文本文件</strong>：一个字节存一个字符的 ASCII 码。便于阅读、可用文本工具打开，但占空间、需转换。<code>.c</code> 源文件就是文本文件。</div>
+            <div class="card" style="margin:0"><strong>二进制文件</strong>：数据按内存中的原样存放，占空间小、无需转换，但文本工具打开是乱码。<code>.exe</code> 就是二进制文件。</div>
+          </div>
+          <div class="code" data-name="text_vs_bin.c"><pre><code>int num = 666;
+FILE *fa = fopen("ascii.txt", "w");
+fprintf(fa, "%d", num); fclose(fa);   // 文本：存 '6''6''6' 三个字符的 ASCII
+
+FILE *fb = fopen("bin.txt", "wb");
+fwrite(&amp;num, 4, 1, fb); fclose(fb);   // 二进制：直接存 666 的 4 字节补码</code></pre></div>
+        </div>
+      </section>
+
+      <!-- 6 打开关闭 -->
+      <section class="block" id="s-open">
+        <h2><span class="num">6</span>文件的打开与关闭</h2>
+        <div class="card">
+          <p>一切文件操作都通过 <code>FILE *</code>（记录缓冲区与读写状态的结构体指针）进行：<code>fopen</code> 打开拿到它，操作完用 <code>fclose</code> 关闭——<code>fclose</code> 会把缓冲区数据真正刷入文件并释放资源。</p>
+          <div class="code" data-name="open.c"><pre><code>FILE *fp = fopen("test.txt", "w+"); // 以 w+ 方式打开
+if (fp == NULL) { /* 打开失败处理 */ }
+// ... 读写 ...
+fclose(fp);                          // 成对出现，别忘了关</code></pre></div>
+          <table class="tbl">
+            <thead><tr><th>mode</th><th>含义</th><th>文件不存在</th><th>文件已存在</th><th>读</th><th>写</th></tr></thead>
+            <tbody>
+              <tr><td><code>r</code></td><td>读取</td><td>出错</td><td>打开</td><td>✅</td><td>❌</td></tr>
+              <tr><td><code>w</code></td><td>写入</td><td>新建</td><td><strong>清空覆盖</strong></td><td>❌</td><td>✅</td></tr>
+              <tr><td><code>a</code></td><td>追加</td><td>新建</td><td>末尾追加</td><td>❌</td><td>✅</td></tr>
+              <tr><td><code>r+ / w+ / a+</code></td><td>读写</td><td>r+ 出错；w+/a+ 新建</td><td>w+ 覆盖；a+ 追加</td><td>✅</td><td>✅</td></tr>
+            </tbody>
+          </table>
+          <div class="callout warn"><div class="ico">⚠️</div><div class="body"><strong>Windows 下读写二进制要加 <code>b</code></strong>如 <code>rb</code>、<code>wb+</code>。否则 <code>\n</code> 会被当成 <code>\r\n</code> 处理，破坏二进制数据；Linux 不区分文本与二进制。</div></div>
+
+          <div class="quiz">
+            <div class="quiz-q">用 <code>fopen("data.txt", "w")</code> 打开一个<strong>已存在</strong>的文件，会发生什么？</div>
+            <ul class="quiz-options">
+              <li>在文件末尾追加内容</li>
+              <li data-correct>原内容被<strong>清空覆盖</strong>，从空文件开始写</li>
+              <li>打开失败，返回 NULL</li>
+              <li>既能读也能写，保留原内容</li>
+            </ul>
+            <div class="quiz-explain"><code>"w"</code> 模式的语义是"写入"：文件不存在就新建，<strong>已存在则立刻清空</strong>原有内容！很多人误以为 w 会追加，结果一运行就把数据文件清空了。要在末尾追加请用 <code>"a"</code>，要保留并读写请用 <code>"r+"</code>。这是文件操作最常见的"事故现场"。</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 三种读写 -->
+      <section class="block" id="s-rw">
+        <h2><span class="num">7</span>三种读写粒度：字符 · 行 · 块</h2>
+        <div class="tabs tabset-x">
+          <button class="tab active" data-rw="ch">① 一次一个字符</button>
+          <button class="tab" data-rw="line">② 一次一行</button>
+          <button class="tab" data-rw="block">③ 一次一块（二进制）</button>
+        </div>
+        <div class="rw-panel" data-rw="ch">
+          <div class="card"><strong><code>fputc</code> / <code>fgetc</code></strong>：逐字符写/读，读到末尾返回 <code>EOF</code>。
+            <div class="code" data-name="char_io.c"><pre><code>FILE *fp = fopen("test.txt", "w+");
+for (char c = 'a'; c &lt;= 'z'; c++) fputc(c, fp); // 写
+rewind(fp);                                     // 读写指针回到开头
+char res;
+while ((res = fgetc(fp)) != EOF) putchar(res);  // 读
+fclose(fp);</code></pre></div>
+            <p class="note-foot"><code>feof(fp)</code> 判断是否到末尾，但它读"标志位"——必须<b>先读再判断</b>，否则会多处理一次。企业里能不用 feof 就不用。</p>
+          </div>
+        </div>
+        <div class="rw-panel" data-rw="line" style="display:none">
+          <div class="card"><strong><code>fputs</code> / <code>fgets</code></strong>：按行写/读。
+            <div class="code" data-name="line_io.c"><pre><code>FILE *fp = fopen("test.txt", "w+");
+fputs("lnj\n", fp);                  // fputs 不会自动加 \n
+fputs("it666\n", fp);
+rewind(fp);
+char str[1024];
+// 最多读 N-1 个字符；遇 \n 或 EOF 停止；末尾自动补 \0
+while (fgets(str, 1024, fp)) printf("%s", str);
+fclose(fp);</code></pre></div>
+            <p class="note-foot"><code>fgets(str, N, fp)</code> 最多读 N-1 个字符；遇 <code>\n</code>（会被一起读入）或 EOF 提前结束。</p>
+          </div>
+        </div>
+        <div class="rw-panel" data-rw="block" style="display:none">
+          <div class="card"><strong><code>fwrite</code> / <code>fread</code></strong>：按"块"读写，对 <code>\0 \n EOF</code> 这些标识<b>不敏感</b>，是操作二进制的正确方式。
+            <div class="code" data-name="block_io.c"><pre><code>FILE *fp = fopen("test.txt", "wb+");
+int ages[4] = {1, 3, 5, 6};
+// 参数：缓冲区, 每个单元字节数, 单元个数, 文件指针
+fwrite(ages, sizeof(int), 4, fp);
+rewind(fp);
+int data;
+while (fread(&amp;data, sizeof(int), 1, fp) &gt; 0)  // 返回成功读到的单元数
+    printf("%d\n", data);
+fclose(fp);</code></pre></div>
+            <div class="callout key" style="margin:10px 0 0"><div class="ico">🔑</div><div class="body"><strong>口诀</strong>第 2 个参数（单元字节数）应填<b>数据类型的最小单位</b>（如 <code>sizeof(int)</code>），第 3 个参数（个数）可随意。二进制接口能读文本，文本接口不能读二进制。</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8 读写结构体 + 定位 -->
+      <section class="block" id="s-struct-io">
+        <h2><span class="num">8</span>读写结构体与文件定位</h2>
+        <div class="card">
+          <p>结构体成员类型不统一，最适合用<strong>二进制块</strong>方式整体读写——一行 <code>fwrite</code> 存下整个结构体，一行 <code>fread</code> 读回来。这也是把<strong>链表持久化</strong>到文件的关键。</p>
+          <div class="code" data-name="struct_io.c"><pre><code>typedef struct { char *name; int age; double height; } Person;
+
+Person p1 = {"lnj", 35, 1.88};
+FILE *fp = fopen("person.dat", "wb+");
+fwrite(&amp;p1, sizeof(p1), 1, fp);   // 整体写入
+
+rewind(fp);
+Person p2;
+fread(&amp;p2, sizeof(p2), 1, fp);    // 整体读回
+printf("%s %d %.2lf\n", p2.name, p2.age, p2.height);
+fclose(fp);</code></pre></div>
+        </div>
+        <div class="card"><strong>文件定位三函数</strong>——FILE 内部有个读写指针，每读写一次就后移。
+          <table class="tbl">
+            <thead><tr><th>函数</th><th>作用</th></tr></thead>
+            <tbody>
+              <tr><td><code>ftell(fp)</code></td><td>返回当前读写位置（距文件头的字节数）</td></tr>
+              <tr><td><code>rewind(fp)</code></td><td>把读写指针移回文件开头</td></tr>
+              <tr><td><code>fseek(fp, offset, whence)</code></td><td>从 <code>whence</code> 偏移 <code>offset</code> 字节。whence：<code>SEEK_SET</code>头 / <code>SEEK_CUR</code>当前 / <code>SEEK_END</code>尾</td></tr>
+            </tbody>
+          </table>
+          <div class="code" data-name="seek.c"><pre><code>fseek(fp, 0, SEEK_END);   // 跳到文件末尾
+long len = ftell(fp);     // 此时位置 = 文件总长度（求文件大小的常用手法）</code></pre></div>
+        </div>
+        <div class="exercise"><div class="q">练习：用 <code>fgetc</code> + <code>fputc</code> + 异或运算，写一对 <code>encode/decode</code> 实现文件的简单加解密。</div>
+          <details class="answer"><summary>参考答案</summary>
+            <div class="code" data-name="crypto.c"><pre><code>// 异或两次会还原，所以加密和解密是同一套逻辑
+void xorFile(char *src, char *dst, int key) {
+    FILE *fr = fopen(src, "rb");
+    FILE *fw = fopen(dst, "wb");
+    char ch;
+    while ((ch = fgetc(fr)) != EOF) fputc(ch ^ key, fw);
+    fclose(fr); fclose(fw);
+}
+// encode("main.c","enc.c",666) 后 decode 用同函数同 key 即可还原</code></pre></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="block" id="s-extend">
+        <h2><span class="num">+</span>实践与巩固</h2>
+
+        <div class="lesson-plan">
+          <div class="plan-item"><span class="time">第 1 步</span><strong>区分不同的内存空间</strong><p>比较栈上数组、静态区变量和堆上动态空间，知道数据的生命周期不同。</p></div>
+          <div class="plan-item"><span class="time">第 2 步</span><strong>安全申请与释放内存</strong><p>每次 <code>malloc</code> 后检查返回值，让 <code>free</code> 成对出现，并在释放后置为 <code>NULL</code>。</p></div>
+          <div class="plan-item"><span class="time">第 3 步</span><strong>把链表操作拆成函数</strong><p>分别实现创建、插入、查找、删除和销毁，理解每个函数对链表指针做了什么。</p></div>
+          <div class="plan-item"><span class="time">第 4 步</span><strong>让数据离开内存</strong><p>比较按字符、按行、按块的读写方式，并区分文本文件和二进制文件。</p></div>
+          <div class="plan-item"><span class="time">第 5 步</span><strong>完成可保存的通讯录</strong><p>把结构体数组版通讯录升级为链表，并在退出前写入文件。</p></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <strong>安全写法：realloc 的临时指针</strong>
+            <p><code>realloc</code> 失败会返回 <code>NULL</code>，直接覆盖原指针会导致原内存地址丢失，形成内存泄漏。</p>
+            <div class="code" data-name="safe_realloc.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+int main(void)
+{
+    int *arr = malloc(sizeof *arr * 5);
+    if (arr == NULL) return 1;
+
+    int *tmp = realloc(arr, sizeof *arr * 10);
+    if (tmp == NULL) {
+        free(arr);
+        return 1;
+    }
+    arr = tmp;
+
+    free(arr);
+    arr = NULL;
+    return 0;
+}</code></pre></div>
+          </div>
+          <div class="card">
+            <strong>收官项目骨架：链表联系人</strong>
+            <div class="code" data-name="contact_list.c"><pre><code class="c">#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+typedef struct Contact {
+    char name[20];
+    char phone[20];
+    struct Contact *next;
+} Contact;
+
+Contact *createNode(const char *name, const char *phone)
+{
+    Contact *p = malloc(sizeof *p);
+    if (p == NULL) return NULL;
+    strcpy(p-&gt;name, name);
+    strcpy(p-&gt;phone, phone);
+    p-&gt;next = NULL;
+    return p;
+}
+
+void pushFront(Contact **head, Contact *node)
+{
+    node-&gt;next = *head;
+    *head = node;
+}</code></pre></div>
+          </div>
+        </div>
+
+        <div class="diagnose-grid">
+          <div class="diagnose-card"><strong>malloc 后不判空</strong><p>内存申请可能失败，使用前先判断返回值是否为 <code>NULL</code>。</p></div>
+          <div class="diagnose-card"><strong>释放后继续使用</strong><p><code>free(p)</code> 后，<code>p</code> 保存的地址已经失效，建议立刻 <code>p = NULL</code>。</p></div>
+          <div class="diagnose-card"><strong>删除链表节点顺序错误</strong><p>释放当前节点前必须先保存下一个节点，否则链表会断，后续节点无法访问。</p></div>
+          <div class="diagnose-card"><strong>文件打开失败</strong><p><code>fopen</code> 可能返回 <code>NULL</code>，读写前必须检查，结束后必须 <code>fclose</code>。</p></div>
+        </div>
+
+        <div class="exercise">
+          <div class="q">巩固练习：通讯录 v2，完成课程收官项目。</div>
+          <details class="answer"><summary>展开要求</summary>
+            <ul class="clean">
+              <li>基础版：用单链表保存联系人，支持新增、遍历、查找。</li>
+              <li>进阶版：支持按姓名删除联系人，退出前销毁整个链表。</li>
+              <li>挑战版：启动时从文件读取联系人，退出时保存到文件。</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <!-- codex-course-projects:start -->
+      <section class="block" id="s-qt-projects">
+        <h2><span class="num">Qt</span>配套 Qt Creator 代码项目</h2>
+        <div class="callout key"><div class="ico">🧩</div><div class="body"><strong>使用方式</strong>本节配套代码已按章节放在 <code>lectures/code/lesson10</code>。每个目录都有 <code>.pro</code> 文件，Qt Creator 选择“打开文件或项目”后打开对应 <code>.pro</code> 即可运行。</div></div>
+        <div class="project-grid">
+          <article class="project-card warmup">
+            <div class="project-kicker">课前小问题</div>
+            <h3>动态内存与文件热身</h3>
+            <p>用于上课前 5 到 10 分钟快速唤醒上一讲知识。建议先让学生预测输出，再在 Qt Creator 中运行验证。</p>
+            <p class="project-open">Qt Creator：<a href="code/lesson10/warmup_malloc_file/warmup_malloc_file.pro">warmup_malloc_file.pro</a></p>
+          </article>
+          
+          <article class="project-card">
+            <div class="project-kicker">课堂项目</div>
+            <h3>链表通讯录与文件保存</h3>
+            <p><strong>提出问题：</strong>用链表保存不定数量联系人，并写入 contacts.txt。</p>
+            <p><strong>分析问题：</strong>malloc 创建节点 -> 头插法连接链表 -> 文件保存 -> free 释放</p>
+            <p><strong>讲解方式：</strong>网页先讲题目和整体架构，代码讲解切到 Qt Creator，打开 <a href="code/lesson10/linked_contact_file/linked_contact_file.pro">linked_contact_file.pro</a> 逐段运行。</p>
+          </article>
+        </div>
+        
+        <h3 class="sub" id="s-final-big-projects">课程收束：两个综合项目</h3>
+        <div class="project-grid">
+          <article class="project-card final">
+            <div class="project-kicker">综合项目 1</div>
+            <h3>图书借阅管理系统</h3>
+            <p><strong>提出问题：</strong>实现新增图书、查询、借出、归还和文件保存。</p>
+            <p><strong>整体架构：</strong><code>library.h</code> 定义数据结构，<code>library.c</code> 实现业务函数，<code>main.c</code> 负责菜单调度。</p>
+            <p><strong>Qt Creator：</strong><a href="code/final/library_manager/library_manager.pro">打开 library_manager.pro</a></p>
+          </article>
+          <article class="project-card final">
+            <div class="project-kicker">综合项目 2</div>
+            <h3>校园一卡通消费统计系统</h3>
+            <p><strong>提出问题：</strong>实现开卡、充值、消费、列表、统计报表和文件保存。</p>
+            <p><strong>整体架构：</strong><code>campus.h</code> 管理结构声明，<code>campus.c</code> 管理业务逻辑，<code>main.c</code> 组织交互流程。</p>
+            <p><strong>Qt Creator：</strong><a href="code/final/campus_card/campus_card.pro">打开 campus_card.pro</a></p>
+          </article>
+        </div>
+      </section>
+      <!-- codex-course-projects:end -->
+
+
+      <section class="block" id="s-resources">
+        <h2><span class="num">★</span>延伸学习与工具 · 课程之后</h2>
+        <p class="note-foot">链表用 Python Tutor 看节点指针的连接最直观；内存泄漏则要靠 Valgrind / AddressSanitizer 这类工具检测——这是 C 工程师的必备技能。</p>
+        <div class="resources">
+          <a class="res-item tool" href="https://pythontutor.com/c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🧠</span>
+            <span class="res-meta"><strong>Python Tutor · C 可视化（链表/堆）</strong><span>逐行执行 malloc 与链表代码，看堆上节点和 next 指针如何连成一串。</span><span class="host">pythontutor.com</span></span>
+          </a>
+          <a class="res-item tool" href="https://valgrind.org/" target="_blank" rel="noopener">
+            <span class="res-ico">🔍</span>
+            <span class="res-meta"><strong>Valgrind · 内存检测工具</strong><span>运行程序自动检测内存泄漏、越界、重复释放——查堆内存 bug 的利器。</span><span class="host">valgrind.org</span></span>
+          </a>
+          <a class="res-item video" href="https://search.bilibili.com/all?keyword=C%E8%AF%AD%E8%A8%80%20%E9%93%BE%E8%A1%A8%20%E6%95%B0%E6%8D%AE%E7%BB%93%E6%9E%84" target="_blank" rel="noopener">
+            <span class="res-ico">▶</span>
+            <span class="res-meta"><strong>数据结构 · 链表专题视频</strong><span>从单链表走向双链表、栈、队列，承接本讲进入数据结构。</span><span class="host">bilibili.com</span></span>
+          </a>
+          <a class="res-item doc" href="https://beej.us/guide/bgc/html/" target="_blank" rel="noopener">
+            <span class="res-ico">📘</span>
+            <span class="res-meta"><strong>Beej's Guide to C · malloc / 文件 I/O</strong><span>英文经典，动态内存与文件读写讲得系统而实用。</span><span class="host">beej.us</span></span>
+          </a>
+          <a class="res-item course" href="https://cs50.harvard.edu/x/" target="_blank" rel="noopener">
+            <span class="res-ico">🎓</span>
+            <span class="res-meta"><strong>哈佛 CS50x（用 C 入门 CS）</strong><span>用 C 讲计算机科学导论，含内存、数据结构，进阶必看。</span><span class="host">cs50.harvard.edu</span></span>
+          </a>
+          <a class="res-item course" href="https://csguide.cn/roadmap/c/how_to_learn_c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🗺️</span>
+            <span class="res-meta"><strong>编程指北 · C 之后学什么</strong><span>从 C 走向数据结构、操作系统、C++ 的系统路线。</span><span class="host">csguide.cn</span></span>
+          </a>
+        </div>
+        <div class="aside eng">
+          <span class="aside-tag">🔧 工程视角：内存 bug 怎么查</span>
+          <p>内存泄漏、越界、悬空指针往往"<strong>当时不报错、后面才崩</strong>"，肉眼极难排查。真实项目靠工具：编译时加 <code>-fsanitize=address</code>（AddressSanitizer）能在越界/释放后使用的瞬间报错并打印调用栈；<code>valgrind ./a.out</code> 能列出每一处未释放的内存。养成"<strong>写完就用工具跑一遍</strong>"的习惯，比事后调试高效得多。</p>
+        </div>
+      </section>
+
+      <!-- 9 小结 -->
+      <section class="block" id="s-summary">
+        <h2><span class="num">9</span>本讲小结 · 课程收官</h2>
+        <div class="card"><ul class="clean">
+          <li><strong>内存四区</strong>：栈（自动）、堆（手动）、静态区（全程）、代码常量区（只读）。</li>
+          <li><strong>动态内存</strong>：<code>malloc/calloc/realloc</code> 申请、<code>free</code> 释放；判空、成对、释放后置 NULL，杜绝泄漏与野指针。</li>
+          <li><strong>链表</strong>：节点 = 数据 + 指向自身类型的 next；带头节点统一增删；遍历靠 <code>cur=cur-&gt;next</code>。</li>
+          <li><strong>文件</strong>：<code>fopen/fclose</code> 配 mode；字符(<code>fgetc/fputc</code>)、行(<code>fgets/fputs</code>)、块(<code>fread/fwrite</code>)三种粒度；结构体用二进制块整体读写；<code>ftell/rewind/fseek</code> 定位。</li>
+        </ul></div>
+        <div class="callout key"><div class="ico">🎓</div><div class="body"><strong>十讲完结，恭喜！</strong>从 Hello World 到动态内存与文件，你已经走完 C 语言的核心路径。接下来：多写代码、多调试，尝试把"链表 + 文件"组合成一个能保存数据的小项目（如通讯录），把知识真正变成能力。</div></div>
+        <div class="lesson-nav">
+          <a href="09-结构体共用体枚举与预处理.html">‹ 第 9 讲 · 结构体 · 共用体 · 枚举 · 预处理</a>
+          <a href="index.html">返回课程总览 ⌂</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/lecture.js"></script>
+  <script>
+    const { $, $$ } = window.LJ;
+
+    // ---------- 堆内存生命周期 ----------
+    let heapState = "empty";
+    function renderHeap(message){
+      const block = $("#heapBlock");
+      const stateMap = {
+        empty: { pointer:"NULL", value:"尚未申请", cls:"", events:[], text:"先申请一块堆内存，指针 p 才会指向可用空间。" },
+        allocated: { pointer:"0x7000", value:"垃圾值（未初始化）", cls:"live", events:["malloc 成功"], text:"malloc 返回一块堆内存的首地址。此时里面的值不确定，不能假设它是 0。" },
+        written: { pointer:"0x7000", value:"666", cls:"live", events:["malloc 成功", "写入 666"], text:"通过 *p 写入数据。p 保存地址，*p 才是那块堆内存中的值。" },
+        freed: { pointer:"0x7000（悬空）", value:"已释放，不能再用", cls:"released", events:["malloc 成功", "写入 666", "free 归还"], text:"free 后这块空间已经不属于程序。p 还保留旧地址，所以应该立即写 p = NULL。" }
+      };
+      const s = stateMap[heapState];
+      $("#heapPointer").textContent = s.pointer;
+      $("#heapValue").textContent = s.value;
+      block.className = `heap-block ${s.cls}`;
+      $("#heapEvents").innerHTML = ["malloc", "写入", "free"].map((x, i) => `<span class="heap-event ${i < s.events.length ? "done" : ""}">${x}</span>`).join("");
+      $("#heapOut").innerHTML = `<span class="t">${heapState === "freed" ? "释放后禁止访问" : "当前状态"}</span><br>${message || s.text}`;
+      $("#heapWrite").disabled = heapState !== "allocated";
+      $("#heapFree").disabled = !(heapState === "allocated" || heapState === "written");
+    }
+    $("#heapAlloc").addEventListener("click", () => {
+      if(heapState === "empty") { heapState = "allocated"; renderHeap(); }
+      else $("#heapOut").innerHTML = `<span class="t">提示</span><br>这块内存已经申请过；先 free 或重置后再申请。`;
+    });
+    $("#heapWrite").addEventListener("click", () => { heapState = "written"; renderHeap(); });
+    $("#heapFree").addEventListener("click", () => { heapState = "freed"; renderHeap(); });
+    $("#heapRead").addEventListener("click", () => {
+      if(heapState === "freed") $("#heapOut").innerHTML = `<span class="t" style="color:var(--red)">危险：悬空指针</span><br>free(p) 后再读取 *p 是未定义行为，可能看似能运行，也可能崩溃或读到脏数据。`;
+      else if(heapState === "empty") $("#heapOut").innerHTML = `<span class="t" style="color:var(--red)">危险：空指针</span><br>p 还是 NULL，不能解引用 *p。`;
+      else $("#heapOut").innerHTML = `<span class="t">读取成功</span><br>当前 *p = ${heapState === "written" ? "666" : "垃圾值（未初始化）"}。`;
+    });
+    $("#heapReset").addEventListener("click", () => { heapState = "empty"; renderHeap(); });
+    renderHeap();
+
+    // ---------- 链表演示 ----------
+    let nodes = []; // 只存有效节点的值，顺序即链表顺序
+    let deleteState = null;
+    function clearDelete(){ deleteState = null; $("#llDeleteNext").disabled = true; }
+    function renderList(flashIdx, marks = {}) {
+      let html = `<div class="ll-node head ${marks.preHead ? "pred" : ""}"><div class="data">head</div><div class="nx">next</div></div>`;
+      if (nodes.length) html += `<span class="ll-arrow">→</span>`;
+      nodes.forEach((v, i) => {
+        const cls = `${i === flashIdx ? "flash" : ""} ${i === marks.pred ? "pred" : ""} ${i === marks.target ? "target" : ""} ${i === marks.detached ? "detached" : ""}`;
+        html += `<div class="ll-node ${cls}"><div class="data">${v}</div><div class="nx">next</div></div>`;
+        html += `<span class="ll-arrow">→</span>`;
+      });
+      html += `<span class="ll-null">NULL</span>`;
+      $("#llTrack").innerHTML = html;
+    }
+    function getVal() { return parseInt($("#llVal").value || "0", 10); }
+    $("#llHead").addEventListener("click", () => {
+      clearDelete();
+      nodes.unshift(getVal());      // 头插：放到最前
+      renderList(0);
+      $("#llOut").innerHTML = `<span class="t">头插 ${getVal()}</span>：新节点接到 head 之后，成为第一个数据节点。顺序与插入相反。`;
+    });
+    $("#llTail").addEventListener("click", () => {
+      clearDelete();
+      nodes.push(getVal());         // 尾插：放到最后
+      renderList(nodes.length - 1);
+      $("#llOut").innerHTML = `<span class="t">尾插 ${getVal()}</span>：先走到链表末尾，再把新节点接在最后。顺序与插入相同。`;
+    });
+    $("#llReset").addEventListener("click", () => {
+      nodes = []; clearDelete(); renderList();
+      $("#llOut").innerHTML = `<span class="t">已重置</span>：只剩头节点，<code>head-&gt;next == NULL</code>，这就是一个空链表。`;
+    });
+    function renderDeleteStep(){
+      const { index, phase, value } = deleteState;
+      const pred = index - 1;
+      if(phase === 0){
+        renderList(null, index === 0 ? {preHead:true, target:index} : {pred, target:index});
+        $("#llOut").innerHTML = `<span class="t">第 1 步：定位前驱和目标</span><br>准备删除 ${value}。橙色是前驱节点，红色是目标节点。删除时不能只 free 目标，还要先让前驱绕过它。`;
+      } else if(phase === 1){
+        renderList(null, index === 0 ? {preHead:true, detached:index} : {pred, detached:index});
+        $("#llOut").innerHTML = `<span class="t">第 2 步：改 next 指针</span><br>执行 <code>pre-&gt;next = find-&gt;next</code>，目标节点已从链上摘下，但还没有释放。`;
+      } else {
+        nodes.splice(index, 1);
+        renderList(index < nodes.length ? index : null);
+        $("#llOut").innerHTML = `<span class="t" style="color:var(--green)">第 3 步：free 目标节点</span><br>链已经重新连好，现在才执行 <code>free(find)</code>。顺序反过来就可能丢失后续节点。`;
+        clearDelete();
+      }
+    }
+    $("#llDeleteStart").addEventListener("click", () => {
+      const value = parseInt($("#llDeleteVal").value || "0", 10);
+      const index = nodes.indexOf(value);
+      if(index < 0){
+        $("#llOut").innerHTML = `<span class="t" style="color:var(--red)">找不到 ${value}</span><br>先用头插或尾插加入几个节点，再演示删除过程。`;
+        return;
+      }
+      deleteState = { index, value, phase:0 };
+      $("#llDeleteNext").disabled = false;
+      renderDeleteStep();
+    });
+    $("#llDeleteNext").addEventListener("click", () => {
+      if(!deleteState) return;
+      deleteState.phase++;
+      renderDeleteStep();
+    });
+    renderList();
+    $("#llOut").innerHTML = `<span class="t">试一试</span>：分别用头插/尾插添加 1、2、3，对比最终链表的顺序。`;
+
+    // ---------- 读写方式 Tabs ----------
+    $$(".tabset-x .tab").forEach((tab) => tab.addEventListener("click", () => {
+      $$(".tabset-x .tab").forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      $$(".rw-panel").forEach((p) => p.style.display = (p.dataset.rw === tab.dataset.rw) ? "block" : "none");
+    }));
+  </script>
+</body>
+</html>

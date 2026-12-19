@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 8 讲 · 字符串与指针</title>
+  <script>try{if(localStorage.getItem("lj-theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <link rel="stylesheet" href="assets/lecture.css">
+  <style>
+    .strcells { display:flex; gap:4px; margin:20px 0; flex-wrap:wrap; }
+    .schar { min-width:40px; height:44px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:#fff; font-family:var(--mono); font-size:16px; position:relative; }
+    .schar.term { background:#fdeeee; border-color:var(--red); color:var(--red); }
+    .schar .i { position:absolute; bottom:-16px; font-size:10px; color:var(--muted); }
+    .buffer-track { display:flex; gap:5px; flex-wrap:wrap; margin:22px 0 26px; }
+    .buf-cell { position:relative; width:48px; height:48px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:var(--panel); font:16px var(--mono); }
+    .buf-cell .idx { position:absolute; bottom:-16px; color:var(--muted); font:10px var(--mono); }
+    .buf-cell.term { background:#fdeeee; border-color:var(--red); color:var(--red); }
+    .buf-cell.empty { color:var(--muted); background:#fafbfe; }
+    .buf-cell.overflow { background:#fff6e8; border:2px dashed var(--amber); color:#b45309; }
+    .buffer-status { border-left:4px solid var(--green); padding:9px 12px; background:#eefcf6; border-radius:8px; color:var(--ink-soft); }
+    .buffer-status.danger { border-color:var(--red); background:#fdeeee; }
+    .ptrwrap { display:flex; gap:50px; align-items:center; flex-wrap:wrap; justify-content:center; padding:14px 0; }
+    .pbox { border:1px solid var(--line); border-radius:12px; padding:12px 16px; background:#fff; min-width:150px; text-align:center; position:relative; }
+    .pbox .name { font-family:var(--mono); font-weight:700; color:var(--primary-ink); }
+    .pbox .val { font-family:var(--mono); font-size:22px; margin:6px 0; }
+    .pbox .addr { font-family:var(--mono); font-size:11px; color:var(--muted); }
+    .pbox.pp .val { font-size:14px; color:var(--accent); }
+    .arrowto { font-size:30px; color:var(--primary); }
+    .expr { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+    .expr .e { font-family:var(--mono); font-size:14px; background:var(--soft); border:1px solid #c7d4ff; border-radius:8px; padding:6px 12px; }
+    .expr .e b { color:var(--primary-ink); }
+    .pa-track { display:flex; gap:6px; margin:30px 0 18px; }
+    .pa-cell { position:relative; min-width:52px; height:46px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:#fff; font-family:var(--mono); }
+    .pa-cell.cur { background:var(--soft); border-color:var(--primary); color:var(--primary-ink); font-weight:700; }
+    .pa-cell .i { position:absolute; bottom:-16px; font-size:10px; color:var(--muted); }
+    .pa-cell .pp { position:absolute; top:-22px; font-size:13px; color:var(--primary); font-weight:700; }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+    <div class="logo"><img src="assets/logo.png" alt="保研团 @思课教育"></div>
+    <div><div class="course">C 语言 · 十讲交互式课程</div><div class="title">第 8 讲 · 字符串与指针</div></div>
+    <div class="spacer"></div><span class="pill">⏱ 约 3 小时</span>
+    <a class="pill" href="index.html" style="text-decoration:none">课程总览</a>
+  </header>
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+
+  <div class="layout">
+    <aside class="toc"><h4>本讲目录</h4><nav id="tocNav"></nav></aside>
+    <main class="content">
+      <div class="hero">
+        <div class="eyebrow">LESSON 08 · 进阶 12–21</div>
+        <h1>字符串的真相，与 C 的灵魂——指针</h1>
+        <p>C 没有专门的字符串类型，字符串其实就是以 <code>\0</code> 结尾的字符数组。而"地址传递""数组名"的背后，是 C 最强大也最让人头疼的特性——<strong>指针</strong>。这一讲把它们彻底讲明白。</p>
+        <div class="meta"><span>🔤 字符串与 \0</span><span>🧰 字符串函数</span><span>👉 指针</span><span>🔗 二级指针 / 函数指针</span></div>
+      </div>
+      <div class="callout key"><div class="ico">🎯</div><div class="body"><strong>本讲学习目标</strong>① 理解字符串=以 <code>\0</code> 结尾的字符数组，会用 strlen/strcat/strcpy/strcmp；② 理解地址与指针、<code>&amp;</code> 与 <code>*</code>；③ 会定义/初始化指针并访问其指向的数据；④ 理解指针类型、二级指针、用指针遍历数组、字符串指针与函数指针。</div></div>
+
+      <section class="block" id="s-warmup">
+        <h2><span class="num">0</span>复习与进入本讲</h2>
+        <div class="review-board">
+          <div class="review-card">
+            <h3>回顾关键结论</h3>
+            <ul class="clean">
+              <li>排序解决“按规则排列数据”的问题，查找解决“快速定位目标”的问题。</li>
+              <li>二分查找的前提是数组有序，否则不能每次排除一半。</li>
+              <li>二维数组适合表示表格、座位、地图、棋盘等行列结构。</li>
+            </ul>
+          </div>
+          <div class="review-card">
+            <h3>立即练习</h3>
+            <ol class="task-list">
+              <li>在有序数组 <code>{3, 8, 12, 19, 25}</code> 中查找 19，写出 left/right/mid 的变化。</li>
+              <li>用二维数组保存 3 名学生的 3 科成绩，并输出第 2 名学生的总分。</li>
+            </ol>
+          </div>
+        </div>
+        <div class="bridge">
+          <div class="bridge-title">为什么今天同时讲字符串和指针？</div>
+          <p>前面主要处理数字，但真实程序还要处理姓名、密码、地址、文章。C 的字符串本质是字符数组，而数组、字符串和函数传参都绕不开地址。指针就是专门保存地址的变量，它让函数可以找到并修改外部数据。</p>
+          <div class="visual-lab">
+            <div class="pointer-vis">
+              <div class="mem-box"><span class="addr">0x1000</span><span class="val">score = 90</span></div>
+              <span class="arrow-run">←</span>
+              <div class="mem-box"><span class="addr">0x2000</span><span class="val">p = 0x1000</span></div>
+              <span class="arrow-run">→</span>
+              <div class="mem-box"><span class="addr">*p</span><span class="val">访问 score</span></div>
+            </div>
+            <p class="caption">指针变量里存的不是普通数值，而是另一个变量的地址；通过 <code>*p</code> 可以访问那个地址上的数据。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1 字符串 -->
+      <section class="block" id="s-str">
+        <h2><span class="num">1</span>字符串：以 \0 结尾的字符数组</h2>
+        <div class="card">
+          <p>C 用<strong>字符数组</strong>存字符串，并在末尾放一个 <code>'\0'</code>（ASCII 0）作为<strong>结束标志</strong>。所以"占的字节数比可见字符多 1"。</p>
+          <div class="code" data-name="str.c"><pre><code>char name[9] = "lnj";                       // 自动补 \0
+char name1[9] = {'l','n','j','\0'};         // 等价写法
+char bad[] = {'l','n','j'};                 // ❌ 没有 \0，只是普通字符数组
+char cool[] = "c\0ool";  printf("%s", cool); // 输出 c（遇 \0 即止）</code></pre></div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🔤 演示：字符串在内存里的样子 + sizeof vs strlen<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls"><label style="font-size:13px;color:var(--muted)">输入字符串</label><input type="text" id="strIn" value="it666" style="width:200px"></div>
+            <div class="strcells" id="strCells"></div>
+            <div class="expr">
+              <div class="e"><b>strlen</b> = <span id="strLen"></span>（可见字符数，不含 \0）</div>
+              <div class="e"><b>sizeof</b> = <span id="strSize"></span>（含 \0 占的字节）</div>
+            </div>
+          </div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🧱 演示：给字符串留多少空间才安全？<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls">
+              <label style="font-size:13px;color:var(--muted)">要存的文本</label><input type="text" id="bufText" value="hello" maxlength="12" style="width:150px">
+              <label style="font-size:13px;color:var(--muted)">数组容量</label>
+              <select id="bufSize"><option>4</option><option>5</option><option selected>6</option><option>8</option><option>12</option></select>
+            </div>
+            <div class="buffer-track" id="bufTrack"></div>
+            <div class="buffer-status" id="bufOut" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="callout warn"><div class="ico">⚠️</div><div class="body"><strong>%s 与 \0 的"脏读"</strong><code>%s</code> 从首地址<b>逐个输出直到遇见 \0</b>。如果字符数组没有 \0，会一直读到后面别的内存，输出乱码——例如 <code>char a[]={'l','n','j'};</code> 紧挨着另一个字符串时可能输出 <code>lnjcool</code>。</div></div>
+
+        <div class="quiz">
+          <div class="quiz-q">对 <code>char s[] = "hello";</code>，<code>strlen(s)</code> 和 <code>sizeof(s)</code> 分别是多少？</div>
+          <ul class="quiz-options">
+            <li>都是 5</li>
+            <li>都是 6</li>
+            <li data-correct>strlen=5，sizeof=6</li>
+            <li>strlen=6，sizeof=5</li>
+          </ul>
+          <div class="quiz-explain"><code>strlen</code> 数的是"<strong>可见字符</strong>"，遇到 <code>\0</code> 停，所以是 5。<code>sizeof</code> 算的是这个数组<strong>占的总字节数</strong>，包括末尾自动补的 <code>\0</code>，所以是 6。一句话：<strong>strlen 不含 \0、sizeof 含 \0</strong>。这也提醒你：给字符串分配空间时，记得为 <code>\0</code> 多留 1 个字节。</div>
+        </div>
+      </section>
+
+      <!-- 2 字符串函数 -->
+      <section class="block" id="s-strfn">
+        <h2><span class="num">2</span>常用字符串函数（<code>#include &lt;string.h&gt;</code>）</h2>
+        <table class="tbl">
+          <thead><tr><th>函数</th><th>作用</th><th>要点</th></tr></thead>
+          <tbody>
+            <tr><td><code>strlen(s)</code></td><td>求长度</td><td>不含 \0；返回 size_t</td></tr>
+            <tr><td><code>strcat(d, s)</code></td><td>把 s 接到 d 后面</td><td>d 要足够大；返回 d 首地址</td></tr>
+            <tr><td><code>strcpy(d, s)</code></td><td>把 s 拷到 d</td><td>连 \0 一起拷；会<strong>覆盖</strong> d</td></tr>
+            <tr><td><code>strcmp(a, b)</code></td><td>按 ASCII 比较</td><td>相等 0；a&gt;b 正；a&lt;b 负</td></tr>
+            <tr><td><code>puts(s)</code> / <code>gets(s)</code></td><td>输出 / 输入字符串</td><td>puts 自动换行；gets 不安全易越界</td></tr>
+          </tbody>
+        </table>
+        <div class="callout tip"><div class="ico">🛠️</div><div class="body"><strong>手写 strlen</strong>体会 \0：<code>int len=0; while(s[len] != '\0') len++; return len;</code> ——一直数到结束标志为止。<code>scanf("%s", ch)</code> 遇空格即停；要读含空格的整行可用 gets（注意越界风险）。</div></div>
+
+        <div class="quiz">
+          <div class="quiz-q">想判断两个字符串 <code>a</code> 和 <code>b</code> 的<strong>内容是否相同</strong>，应该用？</div>
+          <ul class="quiz-options">
+            <li><code>if (a == b)</code></li>
+            <li data-correct><code>if (strcmp(a, b) == 0)</code></li>
+            <li><code>if (a.equals(b))</code></li>
+            <li><code>if (a - b == 0)</code></li>
+          </ul>
+          <div class="quiz-explain">字符串名是<strong>地址</strong>，<code>a == b</code> 比较的是"两个数组的首地址是否相同"，而不是内容——两份内容相同但存在不同位置的字符串，<code>a == b</code> 是假。比较内容必须用 <code>strcmp</code>，返回 0 表示相等。<code>a.equals(b)</code> 是 Java/C++ 的写法，C 没有。可点上面 string_compare.c 的「▶ 在线运行」亲眼看 <code>==</code> 和 <code>strcmp</code> 的不同结果。</div>
+        </div>
+      </section>
+
+      <!-- 3 指针概念 -->
+      <section class="block" id="s-ptr">
+        <h2><span class="num">3</span>什么是指针</h2>
+        <div class="card">
+          <ul class="clean">
+            <li><strong>地址</strong>如同"房间编号"，<strong>内存单元</strong>如同"房间"（存数据）。系统分配给变量的内存单元<strong>起始地址</strong>，就是变量地址。</li>
+            <li>通过地址能找到变量单元，所以把地址形象地称为<strong>指针</strong>。</li>
+            <li><strong>指针变量</strong>：专门用来<strong>存放其它变量地址</strong>的变量。</li>
+          </ul>
+          <div class="code" data-name="ptr.c"><pre><code>int a = 5;
+int *p;        // 定义指针变量 p（* 表示它是指针，int 表示它指向 int）
+p = &amp;a;        // & 取地址：让 p 指向 a
+printf("%d", *p);   // * 取值（解引用）：通过 p 访问 a，输出 5</code></pre></div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">👉 演示：<code>int *p = &amp;a;</code> 到底怎么回事<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls"><label style="font-size:13px;color:var(--muted)">设 a 的值 =</label><input type="number" id="ptrA" value="5" style="width:90px"><label style="font-size:13px;color:var(--muted)">通过 *p 写入</label><input type="number" id="ptrWrite" value="42" style="width:90px"><button class="btn primary" id="ptrWriteBtn">执行 *p = 新值</button></div>
+            <div class="ptrwrap">
+              <div class="pbox pp"><div class="name">p（指针）</div><div class="val" id="pVal">0x60FEA0</div><div class="addr">自身地址 0x60FE98</div></div>
+              <div class="arrowto">──▶</div>
+              <div class="pbox"><div class="name">a（普通变量）</div><div class="val" id="aVal">5</div><div class="addr">地址 0x60FEA0</div></div>
+            </div>
+            <div class="expr">
+              <div class="e">&amp;a = <b>0x60FEA0</b>（a 的地址）</div>
+              <div class="e">p = <b>0x60FEA0</b>（p 存着 a 的地址）</div>
+              <div class="e">*p = <b id="pStar">5</b>（顺着 p 找到 a 的值）</div>
+              <div class="e">&amp;p = <b>0x60FE98</b>（p 自己的地址）</div>
+            </div>
+            <div class="note-foot" id="ptrWriteOut" aria-live="polite">试着通过 <code>*p</code> 写入一个新值，观察 a 和 *p 会同时变化。</div>
+            <p class="note-foot" style="margin-top:10px">改变 a 的值，<code>*p</code> 会跟着变——因为它俩访问的是<strong>同一块内存</strong>。这正是函数里用指针就能修改外部变量的原因。</p>
+          </div>
+        </div>
+        <div class="callout danger"><div class="ico">🚫</div><div class="body"><strong>指针使用红线</strong>① 指针只能存<b>地址</b>：<code>p = 250;</code> 错；② 赋值时指针名前不能再加 *：<code>*p = &amp;a;</code> 错；③ 没初始化的指针是<b>野指针</b>，访问会崩溃——务必初始化或置 <code>NULL</code>。</div></div>
+        <div class="aside interview">
+          <span class="aside-tag">🎯 面试 / 常见崩溃</span>
+          <p>指针是 C 报错信息里出镜率最高的角色。<strong>野指针</strong>（未初始化就用）、<strong>空指针解引用</strong>（<code>*p</code> 而 <code>p==NULL</code>）、<strong>悬空指针</strong>（指向的内存已被释放，第 10 讲讲）都会触发臭名昭著的 <code>Segmentation fault（段错误）</code>。习惯：定义指针时立刻初始化或赋 <code>NULL</code>，用之前先判断 <code>if (p != NULL)</code>。这正是 Java/Python 用"引用 + 自动管理"来回避的痛点。</p>
+        </div>
+      </section>
+
+      <!-- 4 指针类型 二级指针 -->
+      <section class="block" id="s-ptrtype">
+        <h2><span class="num">4</span>指针类型与二级指针</h2>
+        <div class="card">
+          <p>同一编译器下所有指针<strong>占用空间相同</strong>（64 位下都是 8 字节，因为存的都是地址）。那为什么还要区分 <code>int*</code> / <code>char*</code> / <code>double*</code>？</p>
+          <div class="callout key" style="margin:10px 0 0"><div class="ico">🔑</div><div class="body">因为指针只知道"从哪个地址开始"，还需要类型告诉它<strong>往后读几个字节</strong>（int 读 4、char 读 1、double 读 8），以及 <code>p+1</code> 该<strong>跨多少字节</strong>。</div></div>
+        </div>
+        <div class="card"><strong>二级指针</strong>：存放"指针变量地址"的指针，即"指向指针的指针"。
+          <div class="code" data-name="pp.c"><pre><code>char c = 'a';
+char *cp  = &amp;c;     // 一级指针，指向 c
+char **cp2 = &amp;cp;    // 二级指针，指向 cp
+printf("%c", **cp2);  // 两次解引用 → a</code></pre></div>
+          <div class="ptrwrap" style="gap:30px">
+            <div class="pbox pp"><div class="name">cp2</div><div class="val">&amp;cp</div><div class="addr">char **</div></div>
+            <div class="arrowto">──▶</div>
+            <div class="pbox pp"><div class="name">cp</div><div class="val">&amp;c</div><div class="addr">char *</div></div>
+            <div class="arrowto">──▶</div>
+            <div class="pbox"><div class="name">c</div><div class="val">'a'</div><div class="addr">char</div></div>
+          </div>
+          <p class="note-foot">取值规则很直白：定义时有几个 <code>*</code>，取值时就用几个 <code>*</code>。<code>int ***m;</code> → <code>***m</code>。</p>
+        </div>
+      </section>
+
+      <!-- 5 指针与数组 -->
+      <section class="block" id="s-ptrarr">
+        <h2><span class="num">5</span>用指针遍历数组</h2>
+        <div class="card">
+          <p>数组名就是<strong>首元素的地址</strong>（<code>a == &amp;a[0]</code>）。把它赋给指针，就能用指针访问数组：<code>a[i]</code> 等价于 <code>*(p+i)</code>。指针指向数组元素时可做 <code>+/-/++/--</code> 运算，<code>p+1</code> 指向下一个元素。</p>
+        </div>
+        <div class="demo">
+          <div class="demo-head">📍 演示：移动指针 p，看 <code>*(p+i)</code> 等于 <code>a[i]</code><span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="pa-track" id="paTrack"></div>
+            <div class="controls">
+              <button class="btn" id="paPrev">p-- 左移</button>
+              <button class="btn primary" id="paNext">p++ 右移</button>
+              <button class="btn" id="paReset">p = a 复位</button>
+            </div>
+            <div class="hw-explain" id="paOut"></div>
+          </div>
+        </div>
+        <div class="callout warn"><div class="ico">⚠️</div><div class="body"><strong>数组名是常量地址，不能自增！</strong><code>int x[10]; x++;</code> ❌；但 <code>int *p = x; p++;</code> ✅。访问数组元素两种写法等价：<b>下标法</b> <code>a[i]</code> 与 <b>指针法</b> <code>*(p+i)</code>。</div></div>
+
+        <h3 class="sub" id="s-strptr">5.1 字符串指针</h3>
+        <div class="grid-2">
+          <div class="card"><strong>字符数组存字符串</strong>（在栈上，<b>可读可写</b>）
+            <div class="code" data-name="sa.c"><pre><code>char s[] = "I love lnj";
+s[0] = 'i';   // ✅ 可以改</code></pre></div>
+          </div>
+          <div class="card"><strong>字符指针指向字符串常量</strong>（在常量区，<b>只读</b>）
+            <div class="code" data-name="sp.c"><pre><code>char *str = "lnj";
+printf("%c", *(str+1));  // ✅ 可以读 → n
+*(str+2) = 'y';          // ❌ 改常量区，崩溃
+char *p; scanf("%s", p); // ❌ 野指针，没分配空间</code></pre></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 函数指针 -->
+      <section class="block" id="s-fnptr">
+        <h2><span class="num">6</span>函数指针</h2>
+        <div class="card">
+          <p>函数在内存中也有<strong>起始地址</strong>（函数名就代表函数地址），所以可以用指针指向函数。</p>
+          <div class="code" data-name="fp.c"><pre><code>int sum(int a, int b) { return a + b; }
+
+int (*p)(int, int);   // 定义函数指针：返回值类型 (*名)(参数表)
+p = sum;              // 让 p 指向 sum（函数名即地址）
+int r = p(3, 4);      // 通过指针调用 → 7</code></pre></div>
+          <div class="callout tip"><div class="ico">🧩</div><div class="body"><strong>定义技巧</strong>① 拷贝函数头 → ② 把函数名用小括号括起来 → ③ 名字前加 <code>*</code> → ④ 改个名字。<code>(*p)</code> 的括号<strong>不能省</strong>（否则变成"返回指针的函数"）。<strong>应用</strong>：把函数当参数传递（回调），如把"比较函数"传给排序函数。对函数指针做 <code>p++</code> 没有意义。</div></div>
+        </div>
+        <div class="exercise"><div class="q">练习：① 写函数用指针交换两个变量的值；② 写 <code>char_contains(char s[], char key)</code> 判断字符串是否含某字符。</div>
+          <details class="answer"><summary>参考答案</summary>
+            <div class="code" data-name="ans.c" data-run><pre><code>#include &lt;stdio.h&gt;
+// ① 用指针真正交换外部变量（这才是"地址传递"的威力）
+void swap(int *a, int *b) {
+    int t = *a; *a = *b; *b = t;
+}
+
+// ② 是否包含某字符
+int char_contains(char s[], char key) {
+    for (int i = 0; s[i] != '\0'; i++)
+        if (s[i] == key) return 1;
+    return 0;
+}
+int main(void) {
+    int x = 3, y = 7;
+    swap(&amp;x, &amp;y);                       // 用 Python Tutor 看 a/b 的箭头指向 x/y
+    printf("x=%d y=%d\n", x, y);        // x=7 y=3
+    printf("%d\n", char_contains("hello", 'e'));  // 1
+    return 0;
+}</code></pre></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="block" id="s-extend">
+        <h2><span class="num">+</span>实践与巩固</h2>
+
+        <div class="lesson-plan">
+          <div class="plan-item"><span class="time">第 1 步</span><strong>看清字符串的结尾</strong><p>用内存格观察字符数组、<code>\0</code> 和字符串长度之间的关系。</p></div>
+          <div class="plan-item"><span class="time">第 2 步</span><strong>安全地处理文本</strong><p>掌握 <code>strlen</code>、<code>strcpy</code>、<code>strcmp</code>、<code>strcat</code> 的用途与边界风险。</p></div>
+          <div class="plan-item"><span class="time">第 3 步</span><strong>让变量保存地址</strong><p>画出地址、指针变量、解引用、<code>NULL</code> 和野指针的关系。</p></div>
+          <div class="plan-item"><span class="time">第 4 步</span><strong>从下标走到指针步进</strong><p>比较 <code>s[i]</code> 与 <code>*(s + i)</code>，理解指针移动一个元素意味着什么。</p></div>
+          <div class="plan-item"><span class="time">第 5 步</span><strong>分析一行文本</strong><p>完成字符查找、字符串长度和单词计数等练习，把概念落到真实文本上。</p></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <strong>容易误判：字符串不能直接用 == 比内容</strong>
+            <p><code>==</code> 比较的是两个地址是否相同，不会逐个比较字符。比较字符串内容应使用 <code>strcmp</code>。</p>
+            <div class="code" data-name="string_compare.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+int main(void)
+{
+    char a[] = "hello";
+    char b[] = "hello";
+
+    printf("a == b ? %s\n", a == b ? "yes" : "no");
+    printf("strcmp ? %s\n", strcmp(a, b) == 0 ? "same" : "different");
+    return 0;
+}</code></pre></div>
+          </div>
+          <div class="card">
+            <strong>实践项目：统计一行文本</strong>
+            <p>用 <code>fgets</code> 读取一整行，统计字母、数字、空格数量。这个案例比 <code>scanf("%s")</code> 更适合真实文本输入。</p>
+            <div class="code" data-name="text_count.c"><pre><code class="c">#include &lt;stdio.h&gt;
+#include &lt;ctype.h&gt;
+
+int main(void)
+{
+    char line[100];
+    int letters = 0, digits = 0, spaces = 0;
+
+    printf("请输入一行文本：");
+    fgets(line, sizeof(line), stdin);
+
+    for (int i = 0; line[i] != '\0'; i++) {
+        if (isalpha((unsigned char)line[i])) letters++;
+        else if (isdigit((unsigned char)line[i])) digits++;
+        else if (line[i] == ' ') spaces++;
+    }
+
+    printf("字母=%d 数字=%d 空格=%d\n", letters, digits, spaces);
+    return 0;
+}</code></pre></div>
+          </div>
+        </div>
+
+        <div class="diagnose-grid">
+          <div class="diagnose-card"><strong>字符串字面量不可改</strong><p><code>char *s = "abc"; s[0] = 'A';</code> 很危险；要修改请用 <code>char s[] = "abc";</code>。</p></div>
+          <div class="diagnose-card"><strong>忘记预留 \0</strong><p>存放 <code>"hello"</code> 至少需要 6 个字符空间，因为末尾还有 <code>'\0'</code>。</p></div>
+          <div class="diagnose-card"><strong>指针未初始化</strong><p><code>int *p;</code> 只是定义了指针变量，没有指向合法空间，不能直接 <code>*p = 10</code>。</p></div>
+          <div class="diagnose-card"><strong>二级指针过早深入</strong><p>先确认“指针变量也有地址”这个基础，再进入二级指针；每多一层 <code>*</code>，都要画出它保存的地址和指向的对象。</p></div>
+        </div>
+
+        <div class="exercise">
+          <div class="q">巩固练习：实现自己的字符串小工具。</div>
+          <details class="answer"><summary>展开要求</summary>
+            <ul class="clean">
+              <li>基础版：实现 <code>my_strlen</code> 和 <code>char_contains</code>。</li>
+              <li>进阶版：实现 <code>my_strcpy</code>，要求正确复制结尾的 <code>\0</code>。</li>
+              <li>挑战版：实现 <code>my_strcmp</code>，并用它做一个简单登录名比较。</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <!-- codex-course-projects:start -->
+      <section class="block" id="s-qt-projects">
+        <h2><span class="num">Qt</span>配套 Qt Creator 代码项目</h2>
+        <div class="callout key"><div class="ico">🧩</div><div class="body"><strong>使用方式</strong>本节配套代码已按章节放在 <code>lectures/code/lesson08</code>。每个目录都有 <code>.pro</code> 文件，Qt Creator 选择“打开文件或项目”后打开对应 <code>.pro</code> 即可运行。</div></div>
+        <div class="project-grid">
+          <article class="project-card warmup">
+            <div class="project-kicker">课前小问题</div>
+            <h3>字符串指针热身</h3>
+            <p>用于上课前 5 到 10 分钟快速唤醒上一讲知识。建议先让学生预测输出，再在 Qt Creator 中运行验证。</p>
+            <p class="project-open">Qt Creator：<a href="code/lesson08/warmup_string_pointer/warmup_string_pointer.pro">warmup_string_pointer.pro</a></p>
+          </article>
+          
+          <article class="project-card">
+            <div class="project-kicker">课堂项目</div>
+            <h3>字符串文本统计器</h3>
+            <p><strong>提出问题：</strong>统计一行文本中的字母、数字、空白和其它字符数量。</p>
+            <p><strong>分析问题：</strong>fgets 读取字符串 -> 指针逐字符移动 -> 分类计数</p>
+            <p><strong>讲解方式：</strong>网页先讲题目和整体架构，代码讲解切到 Qt Creator，打开 <a href="code/lesson08/text_analyzer/text_analyzer.pro">text_analyzer.pro</a> 逐段运行。</p>
+          </article>
+        </div>
+        
+      </section>
+      <!-- codex-course-projects:end -->
+
+
+      <section class="block" id="s-resources">
+        <h2><span class="num">★</span>延伸学习与工具</h2>
+        <p class="note-foot">指针是公认的难点，"画图"是唯一解法。Python Tutor 会把指针画成一根<strong>指向被指变量的箭头</strong>，二级指针、指针遍历数组都一目了然——本讲必用。</p>
+        <div class="resources">
+          <a class="res-item tool" href="https://pythontutor.com/c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🧠</span>
+            <span class="res-meta"><strong>Python Tutor · C 可视化（指针箭头）</strong><span>逐行执行，把 p、&a、*p 的关系用箭头画出来，理解指针的神器。</span><span class="host">pythontutor.com</span></span>
+          </a>
+          <a class="res-item video" href="https://search.bilibili.com/all?keyword=%E7%BF%81%E6%81%BA%20C%E8%AF%AD%E8%A8%80%20%E6%8C%87%E9%92%88" target="_blank" rel="noopener">
+            <span class="res-ico">▶</span>
+            <span class="res-meta"><strong>浙大翁恺《C语言程序设计》· 指针</strong><span>把指针的来龙去脉讲透，配合可视化食用效果最佳。</span><span class="host">bilibili.com</span></span>
+          </a>
+          <a class="res-item doc" href="https://beej.us/guide/bgc/html/" target="_blank" rel="noopener">
+            <span class="res-ico">📘</span>
+            <span class="res-meta"><strong>Beej's Guide to C · Pointers / Strings</strong><span>英文经典，指针、字符串、指针运算讲得系统而扎实。</span><span class="host">beej.us</span></span>
+          </a>
+          <a class="res-item doc" href="https://wangdoc.com/clang/" target="_blank" rel="noopener">
+            <span class="res-ico">📖</span>
+            <span class="res-meta"><strong>阮一峰《C 语言入门教程》· 指针 / 字符串</strong><span>中文、含指针与字符串专章，随手查阅。</span><span class="host">wangdoc.com</span></span>
+          </a>
+          <a class="res-item tool" href="https://godbolt.org/" target="_blank" rel="noopener">
+            <span class="res-ico">⚙️</span>
+            <span class="res-meta"><strong>Compiler Explorer (Godbolt)</strong><span>看 <code>*p</code>、<code>p+1</code> 编译成的取址/加偏移指令，理解指针步进。</span><span class="host">godbolt.org</span></span>
+          </a>
+          <a class="res-item course" href="https://csguide.cn/roadmap/c/how_to_learn_c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🗺️</span>
+            <span class="res-meta"><strong>编程指北 · C 语言学习路线</strong><span>指针之后如何走向数据结构，系统路线指引。</span><span class="host">csguide.cn</span></span>
+          </a>
+        </div>
+        <div class="aside eng">
+          <span class="aside-tag">🔧 工程 / 安全视角</span>
+          <p>表格里的 <code>gets()</code> 因无法限制长度、极易缓冲区溢出，已被 <strong>C11 标准正式删除</strong>，真实项目里一律改用 <code>fgets(buf, sizeof(buf), stdin)</code>。同理 <code>strcpy</code>/<code>strcat</code> 不检查目标空间，更安全的替代是带长度的 <code>strncpy</code>/<code>snprintf</code>。"<strong>凡是涉及缓冲区，都要带上大小</strong>"——这条规则能避开 C 里一大半的安全漏洞。</p>
+        </div>
+      </section>
+
+      <section class="block" id="s-summary">
+        <h2><span class="num">7</span>本讲小结</h2>
+        <div class="card"><ul class="clean">
+          <li>字符串 = 以 <code>\0</code> 结尾的字符数组；<code>strlen</code> 不含 \0、<code>sizeof</code> 含 \0。</li>
+          <li><code>&amp;</code> 取地址、<code>*</code> 取值（解引用）；指针变量存的是地址，没初始化是危险的<strong>野指针</strong>。</li>
+          <li>指针类型决定"读几个字节/步进多少"；二级指针指向指针。</li>
+          <li>数组名是首元素地址，<code>a[i] == *(p+i)</code>；数组名是常量不能自增。</li>
+          <li>字符指针指向的字符串常量<strong>只读</strong>；函数名是函数地址，可用函数指针调用/传递。</li>
+        </ul></div>
+        <div class="callout key"><div class="ico">➡️</div><div class="body"><strong>下一讲预告</strong>第 9 讲《结构体 · 共用体 · 枚举 · 预处理》：把不同类型的数据"打包"成一个整体，并了解编译期的宏与条件编译。</div></div>
+        <div class="lesson-nav">
+          <a href="07-算法基础排序查找与二维数组.html">‹ 第 7 讲 · 算法基础</a>
+          <a href="09-结构体共用体枚举与预处理.html">第 9 讲 · 结构体 · 共用体 · 枚举 · 预处理 ›</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/lecture.js"></script>
+  <script>
+    const { $, $$ } = window.LJ;
+
+    // --- 字符串 \0 ---
+    function strUpdate(){
+      const s = $("#strIn").value;
+      const cells = s.split("").map((c,i)=>`<div class="schar">${c===' '?'␣':c}<span class="i">[${i}]</span></div>`).join("")
+        + `<div class="schar term">\\0<span class="i">[${s.length}]</span></div>`;
+      $("#strCells").innerHTML = cells;
+      $("#strLen").textContent = s.length;
+      $("#strSize").textContent = s.length + 1;
+    }
+    $("#strIn").addEventListener("input", strUpdate); strUpdate();
+
+    // --- 字符串缓冲区安全 ---
+    function renderBuffer(){
+      const text = $("#bufText").value;
+      const capacity = parseInt($("#bufSize").value, 10);
+      const needed = text.length + 1; // 结尾的 \0 也要占一个位置
+      let cells = "";
+      for(let i = 0; i < Math.max(capacity, needed); i++){
+        let value = "", cls = "";
+        if(i < text.length) value = text[i] === " " ? "␣" : text[i];
+        else if(i === text.length) { value = "\\0"; cls = "term"; }
+        else { value = "·"; cls = "empty"; }
+        if(i >= capacity) cls = "overflow";
+        cells += `<div class="buf-cell ${cls}">${value}<span class="idx">[${i}]</span></div>`;
+      }
+      $("#bufTrack").innerHTML = cells;
+      const safe = needed <= capacity;
+      $("#bufOut").className = `buffer-status ${safe ? "" : "danger"}`;
+      $("#bufOut").innerHTML = safe
+        ? `<strong>安全：</strong><code>char s[${capacity}]</code> 可放下 ${text.length} 个可见字符和结尾的 <code>\\0</code>，还剩 ${capacity - needed} 格。`
+        : `<strong>空间不足：</strong>文本需要 ${needed} 格（${text.length} 个字符 + 1 个 <code>\\0</code>），但数组只有 ${capacity} 格。橙色格表示会越界写入别的内存。`;
+    }
+    $("#bufText").addEventListener("input", renderBuffer);
+    $("#bufSize").addEventListener("change", renderBuffer);
+    renderBuffer();
+
+    // --- 指针图解 ---
+    function ptrUpdate(){
+      const v = $("#ptrA").value || "0";
+      $("#aVal").textContent = v;
+      $("#pStar").textContent = v;
+    }
+    $("#ptrA").addEventListener("input", ptrUpdate); ptrUpdate();
+    $("#ptrWriteBtn").addEventListener("click", () => {
+      const next = $("#ptrWrite").value || "0";
+      $("#ptrA").value = next;
+      ptrUpdate();
+      $("#ptrWriteOut").innerHTML = `<strong>执行完成：</strong><code>*p = ${next}</code> 实际写入的是 p 指向的那块内存，所以 <code>a</code> 也变成了 ${next}。`;
+    });
+
+    // --- 指针遍历数组 ---
+    const PA = [2,4,6,8,22]; const PBASE = 0x1100;
+    let pi = 0;
+    function renderPA(){
+      $("#paTrack").innerHTML = PA.map((v,i)=>`<div class="pa-cell ${i===pi?'cur':''}">${i===pi?'<span class="pp">p ▾</span>':''}${v}<span class="i">a[${i}]</span></div>`).join("");
+      $("#paOut").innerHTML = `<span class="t">p 指向 a[${pi}]（地址 0x${(PBASE+pi*4).toString(16).toUpperCase()}）</span><br>*p = *(p+0) = <b>${PA[pi]}</b>，等价于 a[${pi}] = ${PA[pi]}。`;
+    }
+    $("#paNext").addEventListener("click", ()=>{ if(pi<PA.length-1){pi++;renderPA();} });
+    $("#paPrev").addEventListener("click", ()=>{ if(pi>0){pi--;renderPA();} });
+    $("#paReset").addEventListener("click", ()=>{ pi=0; renderPA(); });
+    renderPA();
+  </script>
+</body>
+</html>

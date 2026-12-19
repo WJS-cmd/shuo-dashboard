@@ -737,6 +737,30 @@ body.dark .btn.danger{color:#fff}
       </div>
 
       <div class="card wide">
+        <h2>📖 课件讲义 <span class="tag" id="stLessonCount" style="margin-left:auto"></span></h2>
+        <div class="row" style="flex-wrap:wrap;align-items:center">
+          <span class="hint" style="margin:0">归属科目</span>
+          <select id="stLessonSubj" style="width:auto;min-width:140px"></select>
+          <button class="btn ghost sm" onclick="Study.moveLessons()">把这 10 讲改到该科目</button>
+        </div>
+        <div id="stLessons" style="margin-top:10px"></div>
+        <div class="row" style="margin-top:10px;flex-wrap:wrap">
+          <button class="btn ghost sm" onclick="Study.toggleLessonForm()">+ 添加课件</button>
+          <button class="btn ghost sm" onclick="Study.restoreLessons()" style="opacity:.75">恢复默认 10 讲</button>
+        </div>
+        <div id="stLessonForm" style="display:none;margin-top:10px;padding:10px;border:1px solid rgba(128,128,128,.2);border-radius:10px">
+          <div class="row"><input type="text" id="lsTitle" placeholder="课件标题，比如 第 11 讲 · 指针进阶"></div>
+          <div class="row" style="margin-top:8px"><input type="text" id="lsFile" placeholder="文件路径，比如 lectures/11-xxx.html（也可填完整网址）"></div>
+          <div class="row" style="margin-top:8px">
+            <input type="text" id="lsSubj" list="stSubjList" placeholder="科目（留空用当前科目）" style="flex:1;min-width:160px">
+            <button class="btn sm" onclick="Study.addLesson()">添加</button>
+          </div>
+          <p class="hint">本地课件请用 <code>lectures/文件名.html</code> 这样的相对路径。</p>
+        </div>
+        <p class="hint">点标题在新标签打开完整课件：目录跳转、代码在线运行、随堂测验都在里面。课件随工作台一起发布，手机也能看。</p>
+      </div>
+
+      <div class="card wide">
         <h2>🔁 今天要复习 <span class="tag" id="stCount" style="margin-left:auto"></span></h2>
         <div id="stHero"></div>
         <div id="stLegacyTop"></div>
@@ -1406,7 +1430,11 @@ const Store = (() => {
       it._u = now();
       delete it._d;
       const i = raw.findIndex(x => x && x.id === it.id);
-      if (i >= 0) raw[i] = Object.assign({}, raw[i], it); else raw.push(it);
+      if (i >= 0) {
+        const merged = Object.assign({}, raw[i], it);
+        if (!('_d' in it)) delete merged._d;   // 重新写入同 id 时复活被软删的记录
+        raw[i] = merged;
+      } else raw.push(it);
       this.set(key, raw);
       return it;
     },
@@ -2631,6 +2659,109 @@ const Study = {
     return v && v !== '__auto__' ? v : '';
   },
 
+  /* ── 课件讲义：10 讲交互式 HTML，随站点一起发布，按科目列出，点开即读 ── */
+  LESSONS: [
+    { id:'lec01', no:'01', title:'C 语言与编程入门', file:'lectures/01-C语言与编程入门.html', desc:'计算机与程序的本质、机器/汇编/高级语言、C 的由来与标准、开发工具、第一个程序、函数与 Hello World、注释规范。' },
+    { id:'lec02', no:'02', title:'数据 · 变量 · 输入输出', file:'lectures/02-数据变量与输入输出.html', desc:'关键字与标识符、数据类型、常量与变量、printf 格式化输出、scanf 输入、putchar/getchar。' },
+    { id:'lec03', no:'03', title:'运算符 · 进制 · 原码补码', file:'lectures/03-运算符进制与原码补码.html', desc:'算术/关系/逻辑/赋值/位/三目运算符与优先级、二进制与进制转换、原码反码补码、位运算实战。' },
+    { id:'lec04', no:'04', title:'流程控制 · 选择与循环', file:'lectures/04-流程控制选择与循环.html', desc:'顺序/选择/循环三大结构、if-else 与 switch、while/do-while/for、四大跳转、循环嵌套与图形打印。' },
+    { id:'lec05', no:'05', title:'函数与递归', file:'lectures/05-函数与递归.html', desc:'函数的定义/声明/调用、形参与实参、返回值、main 函数剖析、函数调用栈与递归思想。' },
+    { id:'lec06', no:'06', title:'数组与内存初步', file:'lectures/06-数组与内存初步.html', desc:'变量的内存分析、char 存储细节、类型说明符、一维数组的定义/初始化/遍历、内存布局、越界陷阱。' },
+    { id:'lec07', no:'07', title:'算法基础 · 排序查找 · 二维数组', file:'lectures/07-算法基础排序查找与二维数组.html', desc:'计数/选择/冒泡/插入/希尔排序、折半查找、进制查表法、二维数组存储遍历与函数传参。含排序动画。' },
+    { id:'lec08', no:'08', title:'字符串与指针', file:'lectures/08-字符串与指针.html', desc:'字符串的本质与常用函数、指针概念与指针变量、解引用、指针类型与二级指针、数组指针、函数指针。' },
+    { id:'lec09', no:'09', title:'结构体 · 共用体 · 枚举 · 预处理', file:'lectures/09-结构体共用体枚举与预处理.html', desc:'结构体定义/数组/指针/内存对齐/嵌套、共用体、枚举、作用域、static/extern、编译过程、预处理与宏、typedef、const。' },
+    { id:'lec10', no:'10', title:'动态内存 · 链表 · 文件', file:'lectures/10-动态内存链表与文件.html', desc:'内存四区与动态管理、malloc/free/calloc/realloc、静态与动态链表增删查改、文件的打开关闭与读写。' }
+  ],
+  lessons(){
+    return Store.list('study_lessons').slice().sort((a, b) => String(a.no || '').localeCompare(String(b.no || '')) || (a.order || 0) - (b.order || 0));
+  },
+  ensureLessons(){
+    if (Store.get('study_lessons_seeded')) return;
+    this.LESSONS.forEach(l => Store.upsert('study_lessons', { id:l.id, subject:'计导', no:l.no, title:l.title, file:l.file, desc:l.desc, builtin:true }));
+    Store.set('study_lessons_seeded', true);
+    this.registerSubject('计导');
+  },
+  lessonHref(file){
+    const f = String(file || '').trim();
+    if (/^https?:\/\//i.test(f)) return f;
+    return /^lectures\//.test(f) ? f : 'lectures/' + f.replace(/^\.\//, '');
+  },
+  renderLessons(){
+    const box = document.getElementById('stLessons');
+    const cntEl = document.getElementById('stLessonCount');
+    if (!box) return;
+    this.ensureLessons();
+    const all = this.lessons();
+    const scoped = this.current ? all.filter(l => l.subject === this.current) : all;
+    if (cntEl) cntEl.textContent = scoped.length + ' 讲' + (this.current ? '' : '（全部科目）');
+    const sel = document.getElementById('stLessonSubj');
+    if (sel) {
+      const names = this.subjects();
+      sel.innerHTML = names.map(n => '<option value="' + Util.esc(n) + '">' + Util.esc(n) + '</option>').join('');
+      const first = scoped[0] && scoped[0].subject;
+      if (first && names.indexOf(first) >= 0) sel.value = first;
+      else if (names.indexOf('计导') >= 0) sel.value = '计导';
+    }
+    if (!scoped.length) {
+      box.innerHTML = '<p class="hint" style="margin:0">' + (this.current ? '「' + Util.esc(this.current) + '」还没有课件。可在上面把课件改到这个科目，或自己添加。' : '还没有课件。点「+ 添加课件」放一个进来。') + '</p>';
+      return;
+    }
+    box.innerHTML = scoped.map(l =>
+      '<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid rgba(128,128,128,.14)">' +
+        '<span class="tag" style="flex:0 0 auto">' + Util.esc(l.no || '📖') + '</span>' +
+        '<div class="grow" style="min-width:0">' +
+          '<a href="' + Util.esc(this.lessonHref(l.file)) + '" target="_blank" rel="noopener" style="font-weight:600;text-decoration:none">' + Util.esc(l.title) + ' ↗</a>' +
+          (l.desc ? '<div class="hint" style="margin:3px 0 0">' + Util.esc(l.desc) + '</div>' : '') +
+        '</div>' +
+        '<button class="rc-btn" style="flex:0 0 auto" onclick="Study.delLesson(\'' + l.id + '\')">移除</button>' +
+      '</div>').join('');
+  },
+  moveLessons(){
+    const sel = document.getElementById('stLessonSubj');
+    const to = sel && sel.value;
+    if (!to) return UI.toast('先选一个科目');
+    const all = this.lessons();
+    if (!all.length) return UI.toast('还没有课件');
+    if (!confirm('把这 ' + all.length + ' 讲课件全部归到「' + to + '」？')) return;
+    all.forEach(l => Store.upsert('study_lessons', { id:l.id, subject:to }));
+    this.current = to;
+    this.render();
+    UI.toast('课件已归到「' + to + '」');
+  },
+  restoreLessons(){
+    this.LESSONS.forEach(l => {
+      if (!Store.list('study_lessons').some(x => x.id === l.id))
+        Store.upsert('study_lessons', { id:l.id, subject:'计导', no:l.no, title:l.title, file:l.file, desc:l.desc, builtin:true });
+    });
+    this.registerSubject('计导');
+    this.render();
+    UI.toast('已恢复默认 10 讲');
+  },
+  toggleLessonForm(){
+    const el = document.getElementById('stLessonForm');
+    if (el) el.style.display = el.style.display === 'none' ? '' : 'none';
+  },
+  addLesson(){
+    const t = document.getElementById('lsTitle'), f = document.getElementById('lsFile'), s = document.getElementById('lsSubj');
+    const title = String(t && t.value || '').trim(), file = String(f && f.value || '').trim();
+    if (!title || !file) return UI.toast('标题和路径都要填');
+    const idx = this.lessons().length;
+    Store.upsert('study_lessons', {
+      no: '', title, file, subject: String(s && s.value || '').trim() || this.writeSubject(),
+      desc: '', order: idx, builtin: false
+    });
+    [t, f, s].forEach(x => { if (x) x.value = ''; });
+    this.render();
+    UI.toast('课件已添加');
+  },
+  delLesson(id){
+    const l = this.lessons().find(x => x.id === id);
+    if (!l || !confirm('移除课件「' + l.title + '」？只是移除入口，课件文件还在。')) return;
+    Store.softDelete('study_lessons', id);
+    this.render();
+    UI.toast('已移除课件入口');
+  },
+
   /* 旧规则（挖空 / 标题+整段分段）导入的卡：cv < 3。现在导入的规则是「正面标题、背面整块原文」 */
   legacyCards(){
     return this.all().filter(c => c.kind === 'know' && c.raw && c.raw.fromFile && !(c.raw.cv >= 3));
@@ -2654,6 +2785,7 @@ const Study = {
     const cnt = document.getElementById('stCount');
     if (cnt) cnt.textContent = scoped.length ? scoped.length + ' 张卡' : '';
     this.renderSubjects();
+    this.renderLessons();
     const heroEl = document.getElementById('stHero');
     const sessEl = document.getElementById('stSession');
     if (!heroEl || !sessEl) return;

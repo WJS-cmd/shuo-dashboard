@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 9 讲 · 结构体 · 共用体 · 枚举 · 预处理</title>
+  <script>try{if(localStorage.getItem("lj-theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <link rel="stylesheet" href="assets/lecture.css">
+  <style>
+    /* 结构体三种成员访问对比 */
+    .access-grid { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; }
+    .access-grid .a { font-family:var(--mono); font-size:13.5px; background:var(--soft); border:1px solid #c7d4ff; border-radius:8px; padding:8px 12px; }
+    .access-grid .a b { color:var(--primary-ink); }
+    /* 内存对齐演示 */
+    .al-blocks { display:flex; flex-direction:column; gap:14px; margin:16px 0; }
+    .al-block { display:flex; gap:4px; align-items:center; }
+    .al-block .blabel { font-family:var(--mono); font-size:11px; color:var(--muted); width:64px; flex:0 0 auto; }
+    .al-byte { width:38px; height:40px; display:grid; place-items:center; border:1px solid var(--line); border-radius:7px; font-family:var(--mono); font-size:12px; color:#fff; position:relative; }
+    .al-byte.pad { background:repeating-linear-gradient(45deg,#eef1f8,#eef1f8 5px,#e2e7f2 5px,#e2e7f2 10px); color:var(--muted); }
+    .m-int { background:#3b5bff; }
+    .m-char { background:#14b8a6; }
+    .m-double { background:#8b5cf6; }
+    .al-legend { display:flex; gap:14px; flex-wrap:wrap; margin-top:6px; font-size:13px; }
+    .al-legend span { display:inline-flex; align-items:center; gap:6px; }
+    .al-legend i { width:14px; height:14px; border-radius:4px; display:inline-block; }
+    .al-size { font-family:var(--mono); font-size:20px; color:var(--primary-ink); font-weight:700; }
+    /* 共用体字节 */
+    .ub-row { display:flex; gap:6px; margin:14px 0 6px; }
+    .ub-byte { width:62px; height:54px; display:grid; place-items:center; border:1px solid var(--line); border-radius:8px; background:#fff; font-family:var(--mono); font-size:15px; position:relative; }
+    .ub-byte .bi { position:absolute; bottom:-16px; font-size:10px; color:var(--muted); }
+    .ub-byte.low { background:#eefcf6; border-color:var(--green); }
+    /* 宏展开 */
+    .macro-flow { display:flex; flex-direction:column; gap:8px; font-family:var(--mono); font-size:14px; }
+    .macro-flow .step { background:var(--soft); border:1px solid #c7d4ff; border-radius:8px; padding:8px 12px; }
+    .macro-flow .step.res { background:#eefcf6; border-color:#b9ead2; }
+    .macro-flow .step b { color:var(--primary-ink); }
+    .enum-track { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; margin:16px 0; }
+    .enum-state { position:relative; min-height:88px; border:1px solid var(--line); border-radius:12px; padding:11px 8px; background:var(--panel); text-align:center; transition:all .18s ease; }
+    .enum-state:not(:last-child)::after { content:"→"; position:absolute; right:-13px; top:28px; z-index:1; color:var(--primary); font-size:19px; font-weight:800; }
+    .enum-state code { display:block; font-size:12px; color:var(--ink-soft); word-break:break-word; }
+    .enum-state span { display:block; margin-top:5px; color:var(--muted); font-size:12px; }
+    .enum-state.done { border-color:#b9ead2; background:#eefcf6; }
+    .enum-state.active { border-color:var(--primary); background:var(--soft); transform:translateY(-3px); box-shadow:var(--shadow-sm); }
+    @media(max-width:720px){ .enum-track{grid-template-columns:1fr;} .enum-state:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-19px;transform:translateX(-50%);} }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+    <div class="logo"><img src="assets/logo.png" alt="保研团 @思课教育"></div>
+    <div><div class="course">C 语言 · 十讲交互式课程</div><div class="title">第 9 讲 · 结构体 · 共用体 · 枚举 · 预处理</div></div>
+    <div class="spacer"></div><span class="pill">⏱ 约 3 小时</span>
+    <a class="pill" href="index.html" style="text-decoration:none">课程总览</a>
+  </header>
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+
+  <div class="layout">
+    <aside class="toc"><h4>本讲目录</h4><nav id="tocNav"></nav></aside>
+    <main class="content">
+      <div class="hero">
+        <div class="eyebrow">LESSON 09 · 进阶 22–39</div>
+        <h1>把数据“打包”，认识编译前发生的事</h1>
+        <p>数组只能装同类型数据，而真实世界的“一个学生”既有姓名又有年龄、身高，这就需要<strong>结构体</strong>。本讲将使用结构体、共用体和枚举组织数据，再认识<strong>预处理</strong>阶段的宏、条件编译、<code>typedef</code> 与 <code>const</code>。</p>
+        <div class="meta"><span>📦 结构体</span><span>🧱 内存对齐</span><span>🔀 共用体 / 枚举</span><span>⚙️ 宏与条件编译</span><span>🏷️ typedef / const</span></div>
+      </div>
+      <div class="callout key"><div class="ico">🎯</div><div class="body"><strong>本讲学习目标</strong>① 会定义/使用结构体，掌握 <code>.</code> 与 <code>-&gt;</code> 两种成员访问；② 理解结构体的内存对齐与 sizeof 计算；③ 区分共用体与结构体、会用枚举；④ 理解作用域、<code>static</code>/<code>extern</code>；⑤ 掌握宏定义（含带参宏的括号陷阱）、条件编译、<code>typedef</code> 与 <code>const</code>。</div></div>
+
+      <section class="block" id="s-warmup">
+        <h2><span class="num">0</span>复习与进入本讲</h2>
+        <div class="review-board">
+          <div class="review-card">
+            <h3>回顾关键结论</h3>
+            <ul class="clean">
+              <li>字符串是以 <code>\0</code> 结尾的字符数组，比较内容要用 <code>strcmp</code>。</li>
+              <li>指针保存地址，<code>&amp;</code> 取地址，<code>*</code> 解引用访问目标数据。</li>
+              <li>通过指针传参，函数可以修改调用者的数据，也能避免复制大块数据。</li>
+            </ul>
+          </div>
+          <div class="review-card">
+            <h3>立即练习</h3>
+            <ol class="task-list">
+              <li>写函数统计字符串长度，要求遇到 <code>'\0'</code> 停止。</li>
+              <li>写函数 <code>swap(int *a, int *b)</code>，用指针交换两个变量。</li>
+            </ol>
+          </div>
+        </div>
+        <div class="bridge">
+          <div class="bridge-title">为什么需要结构体？</div>
+          <p>数组擅长保存“一批同类型数据”，但一个现实对象往往由多种类型组成：学生有姓名、年龄、成绩；联系人有姓名、手机号、地址；商品有编号、价格、库存。结构体就是把这些相关信息打包成一个整体。</p>
+          <div class="concept-flow">
+            <div class="node"><strong>零散变量</strong><span><code>name</code>、<code>age</code>、<code>score</code></span></div>
+            <div class="node"><strong>关系不清</strong><span>哪些变量属于同一个学生？</span></div>
+            <div class="node"><strong>结构体打包</strong><span><code>struct Student</code></span></div>
+            <div class="node"><strong>数组管理多个对象</strong><span><code>students[i]</code></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1 结构体定义与使用 -->
+      <section class="block" id="s-def">
+        <h2><span class="num">1</span>结构体：把不同类型的数据组成一个整体</h2>
+        <div class="card">
+          <p>结构体和数组都属于<strong>构造类型</strong>：数组保存<strong>一组相同类型</strong>的数据，而结构体保存<strong>一组不同类型</strong>的数据。比如一个学生有姓名（字符串）、年龄（整型）、身高（浮点）——显然装不进一个数组。</p>
+          <div class="code" data-name="struct_def.c"><pre><code>// ① 先定义"结构体类型"——告诉编译器里面有哪些成员
+struct Student {
+    char *name;   // 姓名
+    int   age;    // 年龄
+    float height; // 身高
+};
+
+// ② 再用类型定义"结构体变量"
+struct Student stu;</code></pre></div>
+          <div class="callout tip"><div class="ico">🛠️</div><div class="body"><strong>定义变量的三种写法</strong>① 先定义类型再定义变量；② 定义类型的同时定义变量 <code>struct Student { ... } stu;</code>；③ 匿名结构体 <code>struct { ... } stu;</code>（类型无名字，<b>不能复用</b>）。</div></div>
+        </div>
+        <div class="card"><strong>成员访问与初始化</strong>：用成员运算符 <code>.</code>，形式为 <code>结构体变量名.成员名</code>。
+          <div class="code" data-name="struct_use.c"><pre><code>struct Student stu = {"lnj", 27, 1.85f};        // 按顺序初始化
+struct Student stu2 = {.age = 35, .name = "zs"}; // 指定成员初始化（可乱序）
+
+stu.age = 27;                 // 逐个赋值
+printf("age = %d", stu.age);  // 访问成员</code></pre></div>
+          <div class="callout warn"><div class="ico">⚠️</div><div class="body"><strong>结构体类型也有作用域</strong>定义在函数内 = 局部，定义在函数外 = 全局。局部同名结构体会<b>屏蔽</b>全局的。先定义类型，才能用它定义变量。</div></div>
+        </div>
+      </section>
+
+      <!-- 2 结构体数组与指针 -->
+      <section class="block" id="s-arrptr">
+        <h2><span class="num">2</span>结构体数组与结构体指针</h2>
+        <div class="grid-2">
+          <div class="card"><strong>结构体数组</strong>：数组的每个元素都是一个结构体。
+            <div class="code" data-name="arr.c"><pre><code>struct Student stu[2] = {
+    {"lnj", 35},
+    {"zs",  18}
+};
+printf("%s", stu[0].name); // lnj</code></pre></div>
+          </div>
+          <div class="card"><strong>结构体指针</strong>：指向结构体变量的指针。
+            <div class="code" data-name="ptr.c"><pre><code>struct Student stu = {"lnj", 18};
+struct Student *p = &amp;stu; // 指向 stu
+
+p-&gt;age;        // 推荐：箭头访问
+(*p).age;      // 等价写法</code></pre></div>
+          </div>
+        </div>
+        <div class="card"><strong>三种成员访问方式，结果完全相同：</strong>
+          <div class="access-grid">
+            <div class="a"><b>stu</b>.name<span style="color:var(--muted)"> ← 变量名.成员</span></div>
+            <div class="a">(<b>*p</b>).name<span style="color:var(--muted)"> ← (*指针).成员</span></div>
+            <div class="a"><b>p</b>-&gt;name<span style="color:var(--muted)"> ← 指针-&gt;成员（最常用）</span></div>
+          </div>
+          <div class="callout danger" style="margin:14px 0 0"><div class="ico">🚫</div><div class="body"><code>(*p).name</code> 的括号<strong>不能省</strong>！因为 <code>.</code> 的优先级高于 <code>*</code>，<code>*p.name</code> 会被理解成 <code>*(p.name)</code>，意义完全不同。</div></div>
+        </div>
+      </section>
+
+      <!-- 3 内存对齐 -->
+      <section class="block" id="s-align">
+        <h2><span class="num">3</span>结构体的内存与对齐</h2>
+        <div class="card">
+          <ul class="clean">
+            <li>结构体变量整体从<strong>内存地址大的位置</strong>向小开辟；各成员则像数组一样从<strong>地址小的位置</strong>向大排列。</li>
+            <li>关键规则：结构体占用的内存，永远是<strong>最大成员所占字节数的整数倍</strong>——这就是<strong>内存对齐</strong>。</li>
+          </ul>
+          <p class="note-foot">为什么要对齐？因为 CPU 一次按固定字节块读内存。让 double 从 8 的倍数地址开始，一次就能读完；否则可能要读两次。对齐用空间换了速度。</p>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🧱 演示：调整成员顺序，看 sizeof 怎么变<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <p style="margin:0 0 4px">三个成员：<code>char ch</code>(1) · <code>int age</code>(4) · <code>double score</code>(8)。按"以最大成员(8 字节)为一块、装不下就另开一块"的模型分配：</p>
+            <div class="controls">
+              <button class="btn" data-order="age,ch,score">int → char → double</button>
+              <button class="btn" data-order="age,score,ch">int → double → char</button>
+              <button class="btn" data-order="ch,age,score">char → int → double</button>
+            </div>
+            <div class="al-blocks" id="alBlocks"></div>
+            <div class="al-legend">
+              <span><i class="m-int"></i>int age (4)</span>
+              <span><i class="m-char"></i>char ch (1)</span>
+              <span><i class="m-double"></i>double score (8)</span>
+              <span><i style="background:#e2e7f2"></i>对齐填充(padding)</span>
+            </div>
+            <p style="margin-top:12px">共开辟 <span id="alBlkCnt" class="al-size"></span> 块 × 8 字节 ⇒ <code>sizeof = </code><span id="alSize" class="al-size"></span></p>
+            <div class="hw-explain" id="alExplain"></div>
+          </div>
+        </div>
+        <div class="callout key"><div class="ico">💡</div><div class="body"><strong>结论</strong>成员顺序会影响结构体大小！把<b>大类型放一起、小类型集中</b>能减少 padding。上面 <code>int,char,double</code> 是 16 字节，而 <code>int,double,char</code> 却要 24 字节。</div></div>
+
+        <div class="quiz">
+          <div class="quiz-q">按本讲"以最大成员(8字节)为一块"的模型，<code>struct { char ch; int age; double score; };</code> 的 <code>sizeof</code> 是多少？</div>
+          <ul class="quiz-options">
+            <li>13（1 + 4 + 8，直接相加）</li>
+            <li data-correct>16（char+padding+int 凑满一块 8，double 再一块 8）</li>
+            <li>24</li>
+            <li>8（只算最大成员）</li>
+          </ul>
+          <div class="quiz-explain"><code>char(1)</code> 和 <code>int(4)</code> 加上 3 字节 padding 凑成第一块 8 字节，<code>double(8)</code> 占满第二块——共 2 块 × 8 = <strong>16</strong> 字节。如果改成 <code>int → double → char</code>，int 单独凑一块(8)、double 一块(8)、char 又得新开一块(8)，就变成 24。所以<strong>把小成员集中、相近大小放一起</strong>能省内存。</div>
+        </div>
+        <div class="aside interview">
+          <span class="aside-tag">🎯 面试 / 进阶：对齐与字节序</span>
+          <p>"<strong>为什么 sizeof 比成员之和大</strong>"是结构体必考题，答案就是内存对齐。进阶还会问<strong>字节序（大端/小端）</strong>——同样上面共用体演示里 <code>int</code> 的低字节存在低地址就是<strong>小端</strong>（x86/ARM 默认）。需要紧凑布局（如网络协议、文件格式）时，可用 <code>#pragma pack(1)</code> 或 <code>__attribute__((packed))</code> 取消对齐，但会牺牲访问速度。</p>
+        </div>
+      </section>
+
+      <!-- 4 结构体嵌套与传参 -->
+      <section class="block" id="s-nest">
+        <h2><span class="num">4</span>结构体嵌套与"值拷贝"传参</h2>
+        <div class="grid-2">
+          <div class="card"><strong>嵌套</strong>：成员本身也可以是结构体。用连续的 <code>.</code> 访问到最低一级。
+            <div class="code" data-name="nest.c"><pre><code>struct Date { int year, month, day; };
+struct Student {
+    char *name;
+    struct Date birthday; // 嵌套
+};
+struct Student stu;
+stu.birthday.year = 1986;</code></pre></div>
+            <p class="note-foot">结构体<b>不能</b>嵌套"自己这种类型的变量"（会无限大），但<b>可以</b>嵌套"指向自己的指针"——这正是链表的基础（第 10 讲）。</p>
+          </div>
+          <div class="card"><strong>值拷贝</strong>：结构体赋值与传参都是<b>整体复制一份</b>，不是地址传递。
+            <div class="code" data-name="copy.c"><pre><code>struct Person p1 = {"lnj", 35};
+struct Person p2;
+p2 = p1;          // 值拷贝
+p2.name = "zs";   // 改 p2 不影响 p1
+
+void test(struct Person per); // 形参也是拷贝
+// 函数内改 per，外界 p1 不变</code></pre></div>
+            <p class="note-foot">想在函数里真正改外面的结构体？传<b>结构体指针</b>（也更省拷贝开销）。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 共用体 -->
+      <section class="block" id="s-union">
+        <h2><span class="num">5</span>共用体（union）：所有成员共享同一块内存</h2>
+        <div class="card">
+          <p>结构体的每个成员<strong>各占独立空间</strong>；共用体的所有成员<strong>共用同一块空间</strong>。所以改了其中一个成员，其它成员都会跟着变。共用体大小 = <strong>最大成员</strong>的大小。</p>
+          <div class="code" data-name="union.c"><pre><code>union Test {
+    int  age;   // 4 字节
+    char ch;    // 1 字节
+};               // sizeof = 4（取最大成员）
+union Test t;
+t.age = 33;  printf("%d", t.age);  // 33
+t.ch  = 'a'; printf("%d", t.age);  // 97 ← age 被 ch 改掉了！</code></pre></div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🔀 演示：写 age 和写 ch，操作的是同一块内存<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls">
+              <label style="font-size:13px;color:var(--muted)">t.age =</label>
+              <input type="number" id="uAge" value="33" style="width:110px">
+              <button class="btn primary" id="uSetCh">执行 t.ch = 'a' (97)</button>
+            </div>
+            <div class="ub-row" id="uBytes"></div>
+            <div class="expr" style="margin-top:22px">
+              <div class="e">t.age = <b id="uAgeOut">33</b></div>
+              <div class="e">t.ch = <b id="uChOut">!</b>（最低字节，<span id="uChDec">33</span>）</div>
+              <div class="e">sizeof(t) = <b>4</b></div>
+            </div>
+            <p class="note-foot">绿色是最低字节，<code>char ch</code> 只用它。写 ch 就改了 age 的最低字节 → age 随之改变。<strong>应用</strong>：通信数据包解析、节约内存。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6 枚举 -->
+      <section class="block" id="s-enum">
+        <h2><span class="num">6</span>枚举（enum）：取值有限的"整型常量集合"</h2>
+        <div class="card">
+          <p>当一个变量的取值被限定在<strong>有限范围</strong>（一周七天、四季、性别）时，用枚举比用"魔法数字"更清晰、更安全。枚举元素本质就是<strong>整型常量</strong>。</p>
+          <div class="code" data-name="enum.c"><pre><code>enum Season { Spring, Summer, Autumn, Winter };
+//              0       1       2       3   ← 默认从 0 开始自增
+
+enum Season s;
+s = Spring;          // 等价于 s = 0;
+s = 3;               // 等价于 s = Winter;
+printf("%d", s);     // 3</code></pre></div>
+          <div class="callout tip"><div class="ico">🔢</div><div class="body"><strong>可以指定起始值</strong><code>enum Season { Spring = 9, Summer, Autumn, Winter };</code> 后面依次 10、11、12。枚举元素是编译期常量，可读性远胜直接写数字。</div></div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">📦 演示：枚举怎样表达“程序当前处于哪个状态”？<span class="tag">单步</span></div>
+          <div class="demo-body">
+            <p class="note-foot">订单不能既“待付款”又“已发货”。这种有限、互斥、按顺序变化的状态，正适合用 enum 表达。</p>
+            <div class="enum-track" id="enumTrack"></div>
+            <div class="controls">
+              <button class="btn primary" id="enumNext">推进到下一状态 ›</button>
+              <button class="btn" id="enumReset">重新下单</button>
+            </div>
+            <div class="code" data-name="order_state.c"><pre><code>enum OrderState { CREATED, PAID, PACKED, SHIPPED, DONE };
+enum OrderState state = CREATED;</code></pre></div>
+            <div class="hw-explain" id="enumOut" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7 作用域与 static/extern -->
+      <section class="block" id="s-scope">
+        <h2><span class="num">7</span>作用域 · static · extern</h2>
+        <table class="tbl">
+          <thead><tr><th></th><th>局部变量</th><th>全局变量</th></tr></thead>
+          <tbody>
+            <tr><td>定义位置</td><td>函数内部 / 形参</td><td>函数外部</td></tr>
+            <tr><td>作用域</td><td>定义行 → <code>}</code> 或 <code>return</code></td><td>定义行 → 文件结尾</td></tr>
+            <tr><td>生命周期</td><td>进入作用域才分配，离开即回收</td><td>程序启动分配，结束才回收</td></tr>
+            <tr><td>存储位置</td><td>栈区</td><td>静态存储区</td></tr>
+          </tbody>
+        </table>
+        <div class="grid-2">
+          <div class="card"><strong><code>static</code> 修饰局部变量</strong>：延长生命周期到程序结束（值会保留），但<b>不改变作用域</b>；定义那行只执行一次。
+            <div class="code" data-name="static_local.c"><pre><code>void test() {
+    static int num = 0; // 只初始化一次
+    num++;
+    printf("%d\n", num); // 1 2 3（不加 static 则恒为 1）
+}</code></pre></div>
+          </div>
+          <div class="card"><strong><code>static</code> 修饰全局变量/函数</strong>：变成<b>内部</b>的，只能本文件用，不与其它文件同名全局变量共享——避免<b>全局变量污染</b>。
+            <div class="code" data-name="extern.c"><pre><code>// a.c
+int num;          // 默认是外部的，可跨文件共享
+// b.c
+extern int num;   // 声明：变量在别处定义
+num = 998;        // 直接使用</code></pre></div>
+          </div>
+        </div>
+        <div class="callout warn"><div class="ico">⚠️</div><div class="body"><strong>extern 是"声明"不是"定义"</strong>它只告诉编译器"这个名字在别处定义了，放心用"，<b>不分配存储空间</b>。函数默认就是外部的，所以函数前的 <code>extern</code> 通常省略；<code>static</code> 函数则只能本文件调用。</div></div>
+      </section>
+
+      <!-- 8 预处理与宏 -->
+      <section class="block" id="s-macro">
+        <h2><span class="num">8</span>预处理：宏定义与条件编译</h2>
+        <div class="card">
+          <p>编译之前，编译器先处理所有以 <code>#</code> 开头的<strong>预处理指令</strong>（结尾不加分号）。最常用的是<strong>宏定义</strong>：编译预处理时把"宏名"原样替换成"字符串"，这叫<strong>宏展开</strong>。</p>
+          <div class="code" data-name="define.c"><pre><code>#define PI 3.14            // 不带参宏：所有 PI 替换成 3.14
+#define average(a,b) (a+b)/2 // 带参宏：还要用实参代换形参
+
+float g = 2 * PI * r;
+int   a = average(10, 4);  // 展开为 (10+4)/2
+#undef PI                  // 终止 PI 的作用域</code></pre></div>
+          <div class="callout warn"><div class="ico">⚠️</div><div class="body"><strong>宏只是"无脑文本替换"</strong>不分配空间、不检查类型、不做计算。字符串 <code>"Radio"</code> 里的字符、宏名与 <code>(</code> 之间多打的空格，都会带来意想不到的结果。</div></div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">⚙️ 演示：带参宏的"括号陷阱"<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls">
+              <label style="font-size:13px;color:var(--muted)">计算 D(a+b)，a =</label>
+              <input type="number" id="mA" value="3" style="width:70px">
+              <label style="font-size:13px;color:var(--muted)">b =</label>
+              <input type="number" id="mB" value="4" style="width:70px">
+              <button class="btn" id="mToggle">当前：无括号 <code>2*a</code></button>
+            </div>
+            <div class="macro-flow" id="mFlow"></div>
+          </div>
+        </div>
+        <div class="card"><strong>条件编译</strong>：让某段代码只在满足条件时才<b>参与编译</b>（注意是"编译进去"，不是"运行时判断"）。条件里只能用常量和宏，不能用变量。
+          <div class="code" data-name="ifdef.c"><pre><code>#define SCORE 67
+#if   SCORE &gt; 90
+    printf("优秀\n");
+#elif SCORE &gt; 60
+    printf("良好\n");
+#else
+    printf("不及格\n");
+#endif</code></pre></div>
+          <p class="note-foot">好处：按不同条件生成不同目标代码，便于<b>跨平台移植与调试</b>，且目标程序更精简。</p>
+        </div>
+
+        <div class="quiz">
+          <div class="quiz-q">已知 <code>#define BAD_SQUARE(x) x * x</code>，那么 <code>BAD_SQUARE(1 + 2)</code> 的结果是？</div>
+          <ul class="quiz-options">
+            <li>9（(1+2)×(1+2)）</li>
+            <li data-correct>5（文本替换成 1 + 2 * 1 + 2）</li>
+            <li>6</li>
+            <li>编译报错</li>
+          </ul>
+          <div class="quiz-explain">宏是<strong>纯文本替换</strong>，不是函数调用。<code>BAD_SQUARE(1 + 2)</code> 原样展开成 <code>1 + 2 * 1 + 2</code>，按运算符优先级先算 <code>2*1=2</code>，得 <code>1 + 2 + 2 = 5</code>，根本不是平方！正确写法要给参数和整体都加括号：<code>#define SQUARE(x) ((x) * (x))</code>。这就是"<strong>带参宏务必加括号</strong>"的由来，可点 macro_pitfall.c 的「▶ 在线运行」对比两种宏。</div>
+        </div>
+      </section>
+
+      <!-- 9 typedef 与 const -->
+      <section class="block" id="s-typedef">
+        <h2><span class="num">9</span>typedef 与 const</h2>
+        <div class="grid-2">
+          <div class="card"><strong><code>typedef</code> 起别名</strong>：给类型取个新名字，<b>编译期</b>处理，比宏更安全。
+            <div class="code" data-name="typedef.c"><pre><code>typedef int INTEGER;
+INTEGER a;                 // 等价 int a;
+
+typedef struct {
+    int age; char *name;
+} Person;                  // Person 即类型名
+Person p;
+
+typedef int (*MySum)(int,int); // 函数指针别名</code></pre></div>
+          </div>
+          <div class="card"><strong><code>typedef</code> vs <code>#define</code></strong>：本质不同！
+            <div class="code" data-name="td_vs_def.c"><pre><code>typedef char *String1;
+#define String2 char *
+
+String1 a, b; // char *a, *b; 两个都是指针
+String2 c, d; // char *c, d;  d 退化成 char！</code></pre></div>
+            <p class="note-foot">宏是文本替换，<code>*</code> 只作用于最近的 d；typedef 是给"类型"命名，整体生效。</p>
+          </div>
+        </div>
+        <div class="card"><strong><code>const</code> 只读修饰符</strong>：让变量的值不可改，编译器帮你拦截误改；常量保存在符号表，比宏更省内存、更安全。
+          <div class="code" data-name="const.c"><pre><code>const int Max = 100;    // 只读，不能再赋值
+
+// const 与指针——看 * 的位置（口诀）：
+const int *p;       // const 在 * 左：值不可改，指向可改
+int const *p;       // 同上
+int *const p;       // const 在 * 右：指向不可改，值可改
+const int *const p; // 两侧都有：指向和值都不可改</code></pre></div>
+          <div class="callout tip"><div class="ico">🧭</div><div class="body"><strong>口诀</strong>看 <code>*</code> 的位置：<b>const 在 * 左 → 值不能改</b>（指向可改）；<b>const 在 * 右 → 指向不能改</b>（值可改）；两侧都有则都不能改。</div></div>
+        </div>
+      </section>
+
+      <section class="block" id="s-extend">
+        <h2><span class="num">+</span>实践与巩固</h2>
+
+        <div class="lesson-plan">
+          <div class="plan-item"><span class="time">第 1 步</span><strong>把一个对象的数据放在一起</strong><p>以“一个学生有多种信息”为例，理解结构体为什么要把相关数据打包。</p></div>
+          <div class="plan-item"><span class="time">第 2 步</span><strong>管理多个对象</strong><p>用联系人数组练习 <code>.</code>、<code>-&gt;</code> 和结构体指针传参。</p></div>
+          <div class="plan-item"><span class="time">第 3 步</span><strong>观察结构体的大小</strong><p>交换成员顺序并比较 <code>sizeof</code>，发现内存对齐可能带来的变化。</p></div>
+          <div class="plan-item"><span class="time">第 4 步</span><strong>用枚举表示有限状态</strong><p>用 <code>enum</code> 表示菜单命令、性别、星期或程序状态，避免散落的魔法数字。</p></div>
+          <div class="plan-item"><span class="time">第 5 步</span><strong>看懂预处理阶段</strong><p>观察宏替换、宏括号陷阱和条件编译开关，区分它们与普通 C 语句。</p></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <strong>实践项目：联系人结构体数组</strong>
+            <div class="code" data-name="contacts_struct.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+
+typedef struct {
+    char name[20];
+    char phone[20];
+    int age;
+} Contact;
+
+void printContact(const Contact *p)
+{
+    printf("%-10s %-15s %d\n", p-&gt;name, p-&gt;phone, p-&gt;age);
+}
+
+int main(void)
+{
+    Contact list[3] = {
+        {"Alice", "13800000001", 20},
+        {"Bob", "13800000002", 21},
+        {"Cindy", "13800000003", 19}
+    };
+
+    for (int i = 0; i &lt; 3; i++) {
+        printContact(&list[i]);
+    }
+    return 0;
+}</code></pre></div>
+          </div>
+          <div class="card">
+            <strong>容易出错：宏为什么要加括号</strong>
+            <p>宏不是函数调用，而是预处理阶段的文本替换。参数和整体都加括号，可以避免很多优先级问题。</p>
+            <div class="code" data-name="macro_pitfall.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+
+#define BAD_SQUARE(x) x * x
+#define SQUARE(x) ((x) * (x))
+
+int main(void)
+{
+    printf("%d\n", BAD_SQUARE(1 + 2)); // 1 + 2 * 1 + 2
+    printf("%d\n", SQUARE(1 + 2));     // (1 + 2) * (1 + 2)
+    return 0;
+}</code></pre></div>
+          </div>
+        </div>
+
+        <div class="diagnose-grid">
+          <div class="diagnose-card"><strong>结构体传值成本</strong><p>结构体按值传参会复制整个对象；需要修改或对象较大时常传指针。</p></div>
+          <div class="diagnose-card"><strong>箭头运算符</strong><p><code>p-&gt;age</code> 等价于 <code>(*p).age</code>，点运算符优先级高，括号不能省。</p></div>
+          <div class="diagnose-card"><strong>共用体覆盖</strong><p>union 成员共享同一块内存，给一个成员赋值可能覆盖另一个成员的解释。</p></div>
+          <div class="diagnose-card"><strong>typedef 不是新结构</strong><p><code>typedef</code> 只是给已有类型起别名，不会创建新的运行时对象。</p></div>
+        </div>
+
+        <div class="exercise">
+          <div class="q">巩固练习：通讯录 v1。</div>
+          <details class="answer"><summary>展开要求</summary>
+            <ul class="clean">
+              <li>基础版：用结构体数组保存 5 个联系人并全部输出。</li>
+              <li>进阶版：写 <code>addContact</code>、<code>printContacts</code>、<code>findByName</code> 函数。</li>
+              <li>挑战版：使用 <code>enum</code> 表示菜单命令，用 <code>#define DEBUG</code> 控制调试输出。</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <!-- codex-course-projects:start -->
+      <section class="block" id="s-qt-projects">
+        <h2><span class="num">Qt</span>配套 Qt Creator 代码项目</h2>
+        <div class="callout key"><div class="ico">🧩</div><div class="body"><strong>使用方式</strong>本节配套代码已按章节放在 <code>lectures/code/lesson09</code>。每个目录都有 <code>.pro</code> 文件，Qt Creator 选择“打开文件或项目”后打开对应 <code>.pro</code> 即可运行。</div></div>
+        <div class="project-grid">
+          <article class="project-card warmup">
+            <div class="project-kicker">课前小问题</div>
+            <h3>结构体与宏热身</h3>
+            <p>用于上课前 5 到 10 分钟快速唤醒上一讲知识。建议先让学生预测输出，再在 Qt Creator 中运行验证。</p>
+            <p class="project-open">Qt Creator：<a href="code/lesson09/warmup_struct_macro/warmup_struct_macro.pro">warmup_struct_macro.pro</a></p>
+          </article>
+          
+          <article class="project-card">
+            <div class="project-kicker">课堂项目</div>
+            <h3>结构体学生登记表</h3>
+            <p><strong>提出问题：</strong>用结构体数组管理学生编号、姓名、成绩和及格状态。</p>
+            <p><strong>分析问题：</strong>struct 描述一名学生 -> 数组保存多名学生 -> 函数统一输出</p>
+            <p><strong>讲解方式：</strong>网页先讲题目和整体架构，代码讲解切到 Qt Creator，打开 <a href="code/lesson09/student_struct_registry/student_struct_registry.pro">student_struct_registry.pro</a> 逐段运行。</p>
+          </article>
+        </div>
+        
+      </section>
+      <!-- codex-course-projects:end -->
+
+
+      <section class="block" id="s-resources">
+        <h2><span class="num">★</span>延伸学习与工具</h2>
+        <p class="note-foot">结构体的内存对齐很适合用 Godbolt 看实际 <code>sizeof</code>、用 Python Tutor 看成员在内存里的排布。</p>
+        <div class="resources">
+          <a class="res-item tool" href="https://godbolt.org/" target="_blank" rel="noopener">
+            <span class="res-ico">⚙️</span>
+            <span class="res-meta"><strong>Compiler Explorer (Godbolt)</strong><span>写个 struct 加 <code>sizeof</code>，真实编译器告诉你对齐后的大小与偏移。</span><span class="host">godbolt.org</span></span>
+          </a>
+          <a class="res-item tool" href="https://pythontutor.com/c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🧠</span>
+            <span class="res-meta"><strong>Python Tutor · C 可视化</strong><span>逐行执行结构体/共用体程序，看成员如何共享或独占内存。</span><span class="host">pythontutor.com</span></span>
+          </a>
+          <a class="res-item video" href="https://search.bilibili.com/all?keyword=%E7%BF%81%E6%81%BA%20C%E8%AF%AD%E8%A8%80%20%E7%BB%93%E6%9E%84%E4%BD%93" target="_blank" rel="noopener">
+            <span class="res-ico">▶</span>
+            <span class="res-meta"><strong>浙大翁恺《C语言程序设计》· 结构体</strong><span>结构体与自定义类型的讲解，配合本讲实验更扎实。</span><span class="host">bilibili.com</span></span>
+          </a>
+          <a class="res-item doc" href="https://beej.us/guide/bgc/html/" target="_blank" rel="noopener">
+            <span class="res-ico">📘</span>
+            <span class="res-meta"><strong>Beej's Guide to C · structs / enum / 预处理</strong><span>英文经典，结构体、typedef、宏与条件编译讲得系统。</span><span class="host">beej.us</span></span>
+          </a>
+          <a class="res-item doc" href="https://wangdoc.com/clang/" target="_blank" rel="noopener">
+            <span class="res-ico">📖</span>
+            <span class="res-meta"><strong>阮一峰《C 语言入门教程》· 结构体 / 预处理器</strong><span>中文专章，随手查阅 struct、union、#define 用法。</span><span class="host">wangdoc.com</span></span>
+          </a>
+          <a class="res-item course" href="https://csguide.cn/roadmap/c/how_to_learn_c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🗺️</span>
+            <span class="res-meta"><strong>编程指北 · C 语言学习路线</strong><span>系统进阶路线与资源清单。</span><span class="host">csguide.cn</span></span>
+          </a>
+        </div>
+        <div class="aside eng">
+          <span class="aside-tag">🔧 工程视角：结构体无处不在</span>
+          <p>结构体是 C 组织数据的核心：Linux 内核用 <code>struct task_struct</code> 描述一个进程，网络编程用 <code>struct sockaddr</code> 存地址，图形库用结构体存坐标/颜色。配合 <code>typedef</code> 起别名、用结构体指针传参省拷贝，是真实 C 工程的日常。下一讲的<strong>链表</strong>，正是"成员里放一个指向自己的结构体指针"搭起来的。</p>
+        </div>
+      </section>
+
+      <!-- 10 小结 -->
+      <section class="block" id="s-summary">
+        <h2><span class="num">10</span>本讲小结</h2>
+        <div class="card"><ul class="clean">
+          <li><strong>结构体</strong>把不同类型数据打包；<code>.</code> 访问变量成员，<code>-&gt;</code> 访问指针成员；赋值/传参是<b>值拷贝</b>。</li>
+          <li><strong>内存对齐</strong>：结构体大小是最大成员的整数倍，成员顺序影响 padding 与 sizeof。</li>
+          <li><strong>共用体</strong>所有成员共享内存（大小取最大成员）；<strong>枚举</strong>是有名字的整型常量集合。</li>
+          <li><code>static</code> 让局部变量"长寿"、让全局变量/函数"私有"；<code>extern</code> 是声明不是定义。</li>
+          <li><strong>预处理</strong>：宏是文本替换（带参宏务必加括号），条件编译决定"编译哪段代码"；<code>typedef</code> 安全地起别名，<code>const</code> 锁定只读。</li>
+        </ul></div>
+        <div class="callout key"><div class="ico">➡️</div><div class="body"><strong>下一讲预告</strong>第 10 讲《动态内存 · 链表 · 文件》：用 <code>malloc/free</code> 自由管理堆内存，用"指向自己的结构体指针"搭建链表，并把数据持久化到文件。</div></div>
+        <div class="lesson-nav">
+          <a href="08-字符串与指针.html">‹ 第 8 讲 · 字符串与指针</a>
+          <a href="10-动态内存链表与文件.html">第 10 讲 · 动态内存 · 链表 · 文件 ›</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/lecture.js"></script>
+  <script>
+    const { $, $$ } = window.LJ;
+
+    // ---------- 枚举状态机 ----------
+    const ORDER_STATES = [
+      ["CREATED", "已创建", "订单刚生成，等待付款"],
+      ["PAID", "已付款", "收款成功，可以准备商品"],
+      ["PACKED", "已打包", "商品已装箱，等待快递揽收"],
+      ["SHIPPED", "运输中", "订单正在配送"],
+      ["DONE", "已完成", "用户签收，订单流程结束"]
+    ];
+    let orderStateIndex = 0;
+    function renderOrderState(){
+      $("#enumTrack").innerHTML = ORDER_STATES.map(([code, label], i) => `<div class="enum-state ${i < orderStateIndex ? "done" : ""} ${i === orderStateIndex ? "active" : ""}"><code>${code}</code><span>${label}</span></div>`).join("");
+      const [code, label, message] = ORDER_STATES[orderStateIndex];
+      $("#enumOut").innerHTML = `<span class="t">state = ${code}（${label}）</span><br>${message}。用有名字的枚举值代替 0、1、2……，读代码时不必猜数字含义。`;
+      $("#enumNext").disabled = orderStateIndex === ORDER_STATES.length - 1;
+    }
+    $("#enumNext").addEventListener("click", () => { if(orderStateIndex < ORDER_STATES.length - 1){ orderStateIndex++; renderOrderState(); } });
+    $("#enumReset").addEventListener("click", () => { orderStateIndex = 0; renderOrderState(); });
+    renderOrderState();
+
+    // ---------- 内存对齐 ----------
+    const MEMBERS = {
+      age:   { label: "int",    size: 4, cls: "m-int" },
+      ch:    { label: "char",   size: 1, cls: "m-char" },
+      score: { label: "double", size: 8, cls: "m-double" },
+    };
+    function renderAlign(order) {
+      const max = 8; // double 为最大成员
+      const blocks = []; let cur = [];
+      order.forEach((key) => {
+        const m = MEMBERS[key];
+        if (cur.length + m.size > max) { blocks.push(cur); cur = []; }
+        for (let i = 0; i < m.size; i++) cur.push(key);
+      });
+      if (cur.length) blocks.push(cur);
+
+      const html = blocks.map((blk, bi) => {
+        let cells = "";
+        for (let i = 0; i < max; i++) {
+          const key = blk[i];
+          if (key) cells += `<div class="al-byte ${MEMBERS[key].cls}">${MEMBERS[key].label[0]}</div>`;
+          else cells += `<div class="al-byte pad">·</div>`;
+        }
+        return `<div class="al-block"><span class="blabel">第${bi + 1}块</span>${cells}</div>`;
+      }).join("");
+      $("#alBlocks").innerHTML = html;
+      $("#alBlkCnt").textContent = blocks.length;
+      $("#alSize").textContent = blocks.length * max;
+
+      const names = order.map((k) => MEMBERS[k].label).join(" → ");
+      $("#alExplain").innerHTML = `<span class="t">顺序 ${names}</span>：每装不下当前成员就<b>另开一块 8 字节</b>，共 ${blocks.length} 块 → <b>${blocks.length * max}</b> 字节。`;
+    }
+    $$("[data-order]").forEach((b) => b.addEventListener("click", () => {
+      $$("[data-order]").forEach((x) => x.classList.remove("primary"));
+      b.classList.add("primary");
+      renderAlign(b.dataset.order.split(","));
+    }));
+    $$("[data-order]")[0].classList.add("primary");
+    renderAlign(["age", "ch", "score"]);
+
+    // ---------- 共用体 ----------
+    function toBytes(n) { // 32 位小端
+      n = (n >>> 0);
+      return [n & 0xff, (n >> 8) & 0xff, (n >> 16) & 0xff, (n >> 24) & 0xff];
+    }
+    function renderUnion(age) {
+      const bytes = toBytes(age);
+      $("#uBytes").innerHTML = bytes.map((b, i) =>
+        `<div class="ub-byte ${i === 0 ? "low" : ""}">${b.toString(16).padStart(2, "0").toUpperCase()}<span class="bi">字节${i}</span></div>`
+      ).join("");
+      const low = bytes[0];
+      $("#uAgeOut").textContent = age;
+      $("#uChDec").textContent = low;
+      $("#uChOut").textContent = (low >= 32 && low < 127) ? String.fromCharCode(low) : "·";
+    }
+    $("#uAge").addEventListener("input", () => renderUnion(parseInt($("#uAge").value || "0", 10)));
+    $("#uSetCh").addEventListener("click", () => {
+      // t.ch = 'a' (97)：只改最低字节
+      let age = parseInt($("#uAge").value || "0", 10) >>> 0;
+      age = (age & ~0xff) | 97;
+      $("#uAge").value = age;
+      renderUnion(age);
+    });
+    renderUnion(33);
+
+    // ---------- 宏括号陷阱 ----------
+    let withParen = false;
+    function renderMacro() {
+      const a = parseInt($("#mA").value || "0", 10);
+      const b = parseInt($("#mB").value || "0", 10);
+      let expand, val;
+      if (withParen) { expand = `2*(${a}+${b})`; val = 2 * (a + b); }
+      else { expand = `2*${a}+${b}`; val = 2 * a + b; }
+      $("#mFlow").innerHTML =
+        `<div class="step">宏定义：<b>#define D(a) ${withParen ? "2*(a)" : "2*a"}</b></div>` +
+        `<div class="step">调用：D(${a}+${b})</div>` +
+        `<div class="step">文本替换 ⇒ ${expand}</div>` +
+        `<div class="step res">计算结果 ⇒ <b>${val}</b></div>`;
+    }
+    $("#mToggle").addEventListener("click", () => {
+      withParen = !withParen;
+      $("#mToggle").innerHTML = withParen ? "当前：有括号 <code>2*(a)</code>" : "当前：无括号 <code>2*a</code>";
+      renderMacro();
+    });
+    $("#mA").addEventListener("input", renderMacro);
+    $("#mB").addEventListener("input", renderMacro);
+    renderMacro();
+  </script>
+</body>
+</html>

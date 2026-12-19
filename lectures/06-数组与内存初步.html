@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 6 讲 · 数组与内存初步</title>
+  <script>try{if(localStorage.getItem("lj-theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <link rel="stylesheet" href="assets/lecture.css">
+  <style>
+    .arrcells { display:flex; gap:8px; flex-wrap:wrap; margin:18px 0 26px; }
+    .acell { position:relative; min-width:64px; height:54px; display:grid; place-items:center; border:1px solid var(--line); border-radius:9px; background:#fff; font-family:var(--mono); font-size:16px; transition:all .15s ease; }
+    .acell .ai { position:absolute; top:-18px; font-size:11px; color:var(--muted); }
+    .acell .aa { position:absolute; bottom:-18px; font-size:10px; color:var(--muted); font-family:var(--mono); }
+    .acell.hi { background:var(--soft); border-color:var(--primary); color:var(--primary-ink); font-weight:700; transform:translateY(-3px); }
+    .acell.oob { background:#fdeeee; border:1px dashed var(--red); color:var(--red); }
+    .asciibox { display:inline-grid; place-items:center; min-width:60px; height:60px; border-radius:12px; background:var(--grad); color:#fff; font-size:26px; font-family:var(--mono); }
+    .storage-compare { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:14px 0; }
+    .storage-view { border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--panel); }
+    .storage-view .head { padding:9px 12px; color:var(--primary-ink); background:var(--soft); font-size:13px; font-weight:700; }
+    .storage-view.array .head { color:#15803d; background:#eefcf6; }
+    .storage-view .body { min-height:118px; padding:12px; font:13px/1.6 var(--mono); color:var(--ink-soft); }
+    .score-tags { display:flex; flex-wrap:wrap; gap:6px; }
+    .score-tag { border:1px solid var(--line); border-radius:7px; padding:4px 7px; background:var(--panel); font:12px var(--mono); }
+    .score-tag.array { border-color:#b9ead2; background:#eefcf6; color:#15803d; }
+    @media(max-width:720px){ .storage-compare{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+    <div class="logo"><img src="assets/logo.png" alt="保研团 @思课教育"></div>
+    <div><div class="course">C 语言 · 十讲交互式课程</div><div class="title">第 6 讲 · 数组与内存初步</div></div>
+    <div class="spacer"></div><span class="pill">⏱ 约 3 小时</span>
+    <a class="pill" href="index.html" style="text-decoration:none">课程总览</a>
+  </header>
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+
+  <div class="layout">
+    <aside class="toc"><h4>本讲目录</h4><nav id="tocNav"></nav></aside>
+    <main class="content">
+      <div class="hero">
+        <div class="eyebrow">LESSON 06 · 入门 14–20</div>
+        <h1>数据变多了：用数组批量存储，顺便看清内存</h1>
+        <p>从“变量在内存里是什么样”出发，认识内存模型、<code>char</code> 与 ASCII、类型说明符和取值范围；再学习批量存储同类型数据的<strong>数组</strong>，包括定义、初始化、遍历、内存布局、越界风险和作为函数参数时的地址传递。</p>
+        <div class="meta"><span>🧠 内存模型</span><span>🔤 char / ASCII</span><span>📐 类型与范围</span><span>🗃️ 数组</span></div>
+      </div>
+      <div class="callout key"><div class="ico">🎯</div><div class="body"><strong>本讲学习目标</strong>① 理解内存线性模型与变量存储；② 掌握 char 与 ASCII、整型溢出；③ 会用 short/long/signed/unsigned 控制长度与符号；④ 熟练数组的定义/初始化/遍历/长度计算；⑤ 理解数组内存布局、<strong>越界危害</strong>与<strong>数组名作参数=地址传递</strong>。</div></div>
+
+      <section class="block" id="s-warmup">
+        <h2><span class="num">0</span>复习与进入本讲</h2>
+        <div class="review-board">
+          <div class="review-card">
+            <h3>回顾关键结论</h3>
+            <ul class="clean">
+              <li>函数把一个功能封装起来，便于反复调用和维护。</li>
+              <li>参数让同一个函数处理不同数据，返回值把结果交回调用者。</li>
+              <li>递归适合“规模变小的同类问题”，必须有明确出口。</li>
+            </ul>
+          </div>
+          <div class="review-card">
+            <h3>立即练习</h3>
+            <ol class="task-list">
+              <li>写函数 <code>int max2(int a, int b)</code> 返回两个数中的较大值。</li>
+              <li>写函数 <code>int sumTo(int n)</code> 计算 <code>1 + 2 + ... + n</code>。</li>
+            </ol>
+          </div>
+        </div>
+        <div class="bridge">
+          <div class="bridge-title">为什么需要数组？</div>
+          <p>如果只有 3 个成绩，可以写 <code>s1</code>、<code>s2</code>、<code>s3</code>。如果有 50 个、500 个呢？单独变量会让代码爆炸。数组用一个名字管理一批同类型数据，再用下标定位其中一个。</p>
+          <div class="concept-flow">
+            <div class="node"><strong>少量数据</strong><span><code>a,b,c</code> 还能管理。</span></div>
+            <div class="node"><strong>数据变多</strong><span>变量名越来越乱。</span></div>
+            <div class="node"><strong>数组保存</strong><span><code>score[i]</code> 统一访问。</span></div>
+            <div class="node"><strong>循环处理</strong><span>遍历、求和、统计。</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1 内存模型 -->
+      <section class="block" id="s-mem">
+        <h2><span class="num">1</span>内存模型与变量存储</h2>
+        <div class="card">
+          <ul class="clean">
+            <li>内存是<strong>线性、有序</strong>的：一格 = 1 字节，每格有唯一<strong>地址</strong>，地址连续。32 位最多寻址 4GB（2³²）。</li>
+            <li>CPU 读写内存靠三类总线：<strong>地址总线</strong>（找哪格——决定寻址能力）、<strong>控制总线</strong>（读还是写）、<strong>数据总线</strong>（传数据——决定单次传输位数）。</li>
+            <li>变量<strong>首地址</strong> = 它所占空间里最小的那个字节地址；多字节数据"低位存低地址"（小端）。</li>
+          </ul>
+          <div class="code" data-name="mem.txt"><pre><code>10 的二进制: 0000 0000  0000 0000  0000 0000  0000 1010
+            高字节 ←                              → 低字节</code></pre></div>
+        </div>
+      </section>
+
+      <!-- 2 char / ASCII -->
+      <section class="block" id="s-char">
+        <h2><span class="num">2</span>char 与 ASCII</h2>
+        <div class="card">
+          <ul class="clean">
+            <li>char 占 <strong>1 字节（8 位）</strong>，是我们能用的最小数据类型，存"字符型"数据。</li>
+            <li>计算机只认 0/1，所以 char 存的<strong>不是字符本身，而是该字符对应的 ASCII 整数</strong>。</li>
+            <li>所以 <code>'a'</code> 存的是 97；<code>'6'</code>（字符，ASCII 54）和 <code>6</code>（数字）完全不同。</li>
+            <li>char <strong>装不下中文</strong>（一个汉字 3 字节）；除转义字符外不能放多个字符（<code>'ab'</code> 错）。</li>
+          </ul>
+          <div class="code" data-name="char.c"><pre><code>char ch1 = 'a';  printf("%i\n", ch1);  // 97（按整数看 ASCII）
+char ch2 = 97;   printf("%c\n", ch2);  // a （按字符看）</code></pre></div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🔤 演示：ASCII 字符 ⇄ 编码 转换器<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="grid-2">
+              <div>
+                <p class="note-foot">输入一个字符 → 看它的 ASCII 码</p>
+                <div class="controls"><input type="text" id="ascCh" value="A" maxlength="1" style="width:70px;text-align:center;font-size:18px"><span>→</span><strong id="ascCode" style="color:var(--primary-ink);font-size:18px"></strong></div>
+              </div>
+              <div>
+                <p class="note-foot">输入 0–127 → 看对应字符</p>
+                <div class="controls"><input type="number" id="ascNum" value="97" min="0" max="127" style="width:90px"><span>→</span><span class="asciibox" id="ascChar"></span></div>
+              </div>
+            </div>
+            <div class="callout tip" style="margin-bottom:0"><div class="ico">🧩</div><div class="body">常用记忆：<code>'0'</code>=48、<code>'A'</code>=65、<code>'a'</code>=97。<strong>大写 + 32 = 小写</strong>。练习：写个函数把小写字母转大写——<code>ch - 32</code> 即可。</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 类型说明符 -->
+      <section class="block" id="s-spec">
+        <h2><span class="num">3</span>类型说明符：长度与符号</h2>
+        <div class="grid-2">
+          <div class="card"><strong>说明长度</strong>：<code>short</code> / <code>long</code>（修饰 int，可省略 int）
+            <table class="tbl"><thead><tr><th>类型</th><th>64 位字节</th></tr></thead><tbody>
+              <tr><td>char</td><td>1</td></tr><tr><td>short</td><td>2</td></tr><tr><td>int</td><td>4</td></tr><tr><td>long</td><td>8</td></tr><tr><td>long long</td><td>8</td></tr>
+            </tbody></table>
+            <p class="note-foot">ANSI 规则：short≤int≤long；char 恒为 1 字节。整数不大时用 short 省内存。</p>
+          </div>
+          <div class="card"><strong>说明符号</strong>：<code>signed</code>（默认，最高位是符号位）/ <code>unsigned</code>（无符号，只存 0 和正数）
+            <p class="note-foot">int 范围约 -2³¹~2³¹-1；unsigned int 范围 0~2³²-1。应用：存款、分数等不会为负的量用 unsigned。可与长度说明符混用（<code>unsigned short</code>），但同类不能混（<code>signed unsigned</code> 报错）。</p>
+          </div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🌀 演示：整型溢出（超出范围会"环绕"）<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls"><label style="font-size:13px;color:var(--muted)">把这个值存进</label>
+              <select id="ovType"><option value="sc">signed char (-128~127)</option><option value="uc">unsigned char (0~255)</option></select>
+              <input type="number" id="ovVal" value="129" style="width:120px"></div>
+            <div class="hw-explain" id="ovOut"></div>
+            <p class="note-foot">经典：<code>char num = 129;</code> 实际取出是 <strong>-127</strong>——因为 129 超出了 char 上限，发生了环绕。"不看怎么存，只看怎么取"。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 数组基础 -->
+      <section class="block" id="s-array">
+        <h2><span class="num">4</span>数组：一组同类型数据的有序集合</h2>
+        <div class="card">
+          <p>要存全班 130 个人的分数，定义 130 个变量太疯狂——用<strong>数组</strong>一次搞定。数组是<strong>构造类型</strong>：相同类型、有序、用<strong>下标（从 0 开始）</strong>访问。</p>
+          <div class="code" data-name="arr.c"><pre><code>int scores[3];        // 定义：元素类型 数组名[元素个数]
+scores[0] = 998;      // 用下标存
+scores[1] = 123;
+scores[2] = 567;
+printf("%i\n", scores[0]);   // 用下标取</code></pre></div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">📚 演示：数据一多，为什么不能继续起变量名？<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="controls">
+              <label style="font-size:13px;color:var(--muted)">要记录的成绩数</label>
+              <select id="arrayScale"><option value="3">3</option><option value="10">10</option><option value="50" selected>50</option></select>
+              <button class="btn" id="arrayVars">分别起变量名</button>
+              <button class="btn primary" id="arrayGroup">用数组管理</button>
+            </div>
+            <div class="storage-compare">
+              <div class="storage-view"><div class="head">单独变量：每个数据各有名字</div><div class="body" id="separateVars"></div></div>
+              <div class="storage-view array"><div class="head">数组：同类数据归到同一个名字下</div><div class="body" id="arrayVarsView"></div></div>
+            </div>
+            <div class="hw-explain" id="arrayWhy" aria-live="polite"></div>
+          </div>
+        </div>
+        <h3 class="sub" id="s-arr-init">4.1 初始化的几种写法</h3>
+        <div class="code" data-name="init.c"><pre><code>int a[3] = {4, 6, 9};       // 指定个数，完全初始化
+int b[]  = {1, 2, 3, 5, 6}; // 不指定个数，由 {} 个数决定（5 个）
+int c[10] = {1, 2};         // 部分初始化，其余自动补 0
+int d[5] = {[4] = 3, [1] = 2}; // 指定下标初始化
+int e[3]; e[0]=1; e[1]=2; e[2]=3;  // 先定义后逐个赋值</code></pre></div>
+        <div class="callout danger"><div class="ico">🚫</div><div class="body"><strong>常见错误</strong>① <code>int a[];</code> 不指定个数又不初始化 → 错；② 不能"先定义再整体赋值"：<code>int a[3]; a = {4,6,9};</code> 错；③ <code>[]</code> 里只能放<b>整型常量或常量表达式</b>（<code>['A']</code>、<code>[5+5]</code> 可以，老标准里放变量不行）；④ 不初始化的数组里是<b>随机垃圾值</b>。</div></div>
+
+        <h3 class="sub" id="s-arr-vis">4.2 数组的内存布局与遍历（可视化）</h3>
+        <div class="demo">
+          <div class="demo-head">🗃️ 演示：<code>int arr[5]</code> 在内存中连续排列 + 遍历 + 越界<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="arrcells" id="arrCells"></div>
+            <div class="controls">
+              <button class="btn primary" id="arrTraverse">▶ 遍历 for(i=0;i&lt;5;i++)</button>
+              <label style="font-size:13px;color:var(--muted)">访问 arr[</label><input type="number" id="arrIdx" value="2" style="width:64px"><span>]</span>
+              <button class="btn" id="arrAccess">访问</button>
+            </div>
+            <div class="hw-explain" id="arrOut"></div>
+            <div class="code" data-name="traverse.c"><pre><code>int arr[5] = {19, 22, 33, 13, 50};
+int len = sizeof(arr) / sizeof(int);   // 长度 = 总字节 / 单元字节 = 5
+for (int i = 0; i &lt; len; i++)
+    printf("arr[%d] = %d\n", i, arr[i]);</code></pre></div>
+          </div>
+        </div>
+        <div class="callout warn"><div class="ico">💥</div><div class="body"><strong>越界非常危险</strong>下标范围是 <code>0 ~ n-1</code>。访问 <code>arr[5]</code>（越界）会读/写到<b>别的变量甚至程序的内存</b>，轻则数据被悄悄改错、重则程序崩溃，而且编译器<b>不报错</b>——这是 C 最需要小心的地方之一。数组内存布局：寻址从大到小给整个数组开辟连续空间，数组名指向最小地址。</div></div>
+
+        <div class="quiz">
+          <div class="quiz-q">定义了 <code>int arr[5];</code>，下面哪个下标是<strong>合法</strong>的？</div>
+          <ul class="quiz-options">
+            <li><code>arr[5]</code></li>
+            <li data-correct><code>arr[4]</code>——最后一个合法下标是 n-1</li>
+            <li><code>arr[-1]</code></li>
+            <li>以上都合法，C 会自动检查</li>
+          </ul>
+          <div class="quiz-explain">长度为 5 的数组，合法下标是 <code>0、1、2、3、4</code>（共 5 个），最大就是 <code>n-1=4</code>。<code>arr[5]</code> 和 <code>arr[-1]</code> 都<strong>越界</strong>，而 C <strong>不做边界检查</strong>，越界时编译器不报错、运行时也可能"看起来正常"，但已经在读写别人的内存了。这是 C 程序最常见的崩溃与安全漏洞来源。</div>
+        </div>
+        <div class="aside history">
+          <span class="aside-tag">📜 为什么下标从 0 开始？</span>
+          <p>很多初学者别扭：为什么不是从 1 数？因为 <code>arr[i]</code> 的本质是"<strong>从数组首地址往后偏移 i 个元素</strong>"——首元素偏移量自然是 0。Dijkstra 1982 年专门写过短文《Why numbering should start at zero》论证 0 起点在区间表示上的优雅。第 8 讲学指针后，<code>arr[i]</code> 等价于 <code>*(arr+i)</code>，你会彻底想通这件事。</p>
+        </div>
+      </section>
+
+      <!-- 5 数组与函数 -->
+      <section class="block" id="s-arrfn">
+        <h2><span class="num">5</span>数组作函数参数</h2>
+        <div class="card"><p>两种用法，效果完全不同：</p>
+          <ul class="clean">
+            <li><strong>数组元素作参数</strong>（如 <code>change(ages[0])</code>）：和普通变量一样是<strong>值传递</strong>，改形参<strong>不影响</strong>实参。</li>
+            <li><strong>数组名作参数</strong>（如 <code>change(ages)</code>）：数组名代表数组<strong>起始地址</strong>，是<strong>地址传递</strong>！形参与实参<strong>共享同一段内存</strong>，改形参<strong>会改</strong>实参。</li>
+          </ul>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🔀 演示：值传递 vs 地址传递<span class="tag">交互</span></div>
+          <div class="demo-body">
+            <div class="grid-2">
+              <div class="card" style="margin:0">
+                <div class="code" data-name="v.c" data-dec="1"><pre><code class="c">void change(int val){ val = 55; }
+change(ages[0]);   // 传的是"值"</code></pre></div>
+                <p>结果：ages[0] = <strong id="vpElem">1</strong></p>
+                <button class="btn" id="vpElemBtn">调用 change(ages[0])</button>
+              </div>
+              <div class="card" style="margin:0">
+                <div class="code" data-name="a.c" data-dec="1"><pre><code class="c">void change2(int a[]){ a[0] = 88; }
+change2(ages);     // 传的是"地址"</code></pre></div>
+                <p>结果：ages[0] = <strong id="vpArr">1</strong></p>
+                <button class="btn primary" id="vpArrBtn">调用 change2(ages)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="callout tip"><div class="ico">📏</div><div class="body"><strong>坑：函数内算不出数组长度</strong>数组名作参数时<b>退化成指针</b>，<code>sizeof(array)</code> 得到的是指针大小（8）不是整个数组。所以要<b>额外传一个长度参数</b>：<code>int arrayMax(int a[], int count)</code>。形参里数组长度可省：<code>int a[]</code>。</div></div>
+        <div class="exercise"><div class="q">练习：写 <code>int arrayMax(int a[], int n)</code> 求数组最大值。</div>
+          <details class="answer"><summary>参考答案</summary>
+            <div class="code" data-name="max.c" data-run><pre><code>#include &lt;stdio.h&gt;
+int arrayMax(int a[], int n) {
+    int max = a[0];
+    for (int i = 1; i &lt; n; i++)
+        if (a[i] &gt; max) max = a[i];
+    return max;
+}
+int main() {
+    int arr[5] = {19, 22, 33, 13, 50};
+    printf("%d", arrayMax(arr, 5));   // 50
+}</code></pre></div>
+          </details>
+        </div>
+
+        <div class="quiz">
+          <div class="quiz-q">把数组传进函数后，在<strong>函数内部</strong>用 <code>sizeof(a)/sizeof(a[0])</code> 求长度，结果对吗？<br><code>void f(int a[]){ int n = sizeof(a)/sizeof(a[0]); /* n = ? */ }</code></div>
+          <ul class="quiz-options">
+            <li>对，能得到原数组的元素个数</li>
+            <li data-correct>不对——<code>a</code> 退化成指针，<code>sizeof(a)</code> 是指针大小（如 8）</li>
+            <li>会编译报错</li>
+            <li>结果一定是 1</li>
+          </ul>
+          <div class="quiz-explain">数组名作参数时会<strong>退化（decay）成指针</strong>，函数收到的只是首元素地址，丢失了"一共多少个"的信息。此时 <code>sizeof(a)</code> 算的是<strong>指针本身</strong>的大小（64 位下是 8），<code>sizeof(a)/sizeof(a[0])</code> 多半得到 8/4=2，并不是真实长度。所以约定俗成：<strong>传数组必须额外传一个长度参数</strong> <code>f(int a[], int n)</code>。</div>
+        </div>
+        <div class="aside eng">
+          <span class="aside-tag">🔧 工程 / 安全视角</span>
+          <p>数组越界 + 不传长度，是 C/C++ 历史上无数<strong>缓冲区溢出（buffer overflow）</strong>安全漏洞的根源——攻击者用超长输入覆盖相邻内存，劫持程序。现代防御手段有：编译器加 <code>-fstack-protector</code>、用 <code>snprintf</code> 等带长度的安全函数、地址随机化(ASLR)。"<strong>永远把缓冲区大小和数据一起传递</strong>"是 C 程序员的肌肉记忆。</p>
+        </div>
+      </section>
+
+      <section class="block" id="s-extend">
+        <h2><span class="num">+</span>实践与巩固</h2>
+
+        <div class="lesson-plan">
+          <div class="plan-item"><span class="time">第 1 步</span><strong>看见连续的内存格</strong><p>比较单个变量和数组在内存中的布局，理解下标为什么能定位元素。</p></div>
+          <div class="plan-item"><span class="time">第 2 步</span><strong>读懂字符与整数范围</strong><p>把 ASCII、<code>signed/unsigned</code>、<code>short/long</code> 和溢出联系起来。</p></div>
+          <div class="plan-item"><span class="time">第 3 步</span><strong>管理一批同类数据</strong><p>练习数组定义、初始化、下标访问、遍历和长度计算，并主动检查越界风险。</p></div>
+          <div class="plan-item"><span class="time">第 4 步</span><strong>把数组交给函数</strong><p>数组传参时同时传入长度；函数只拿到首元素地址，不能自动知道元素个数。</p></div>
+          <div class="plan-item"><span class="time">第 5 步</span><strong>完成成绩统计</strong><p>录入一组成绩，依次完成求和、最大值、分布统计和文本直方图。</p></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <strong>深入理解：数组作为函数参数</strong>
+            <p>数组传给函数时，函数拿到的是首元素地址的使用方式，而不是完整数组本身。因此长度必须由调用者额外传入。</p>
+            <div class="code" data-name="array_stats.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+
+double average(int scores[], int n)
+{
+    int sum = 0;
+    for (int i = 0; i &lt; n; i++) {
+        sum += scores[i];
+    }
+    return (double)sum / n;
+}
+
+int main(void)
+{
+    int scores[] = {88, 92, 75, 66, 100};
+    int n = sizeof(scores) / sizeof(scores[0]);
+    printf("平均分：%.2f\n", average(scores, n));
+    return 0;
+}</code></pre></div>
+          </div>
+          <div class="card">
+            <strong>实践项目：分数段直方图</strong>
+            <p>用数组保存每个分数段的人数，再用循环打印星号。这个例子能复习循环嵌套，也能体现数组下标的意义。</p>
+            <div class="code" data-name="histogram.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+
+int main(void)
+{
+    int scores[] = {95, 82, 77, 61, 59, 100, 88, 73};
+    int count[5] = {0}; // 0-59, 60-69, 70-79, 80-89, 90-100
+    int n = sizeof(scores) / sizeof(scores[0]);
+
+    for (int i = 0; i &lt; n; i++) {
+        int s = scores[i];
+        if (s &lt; 60) count[0]++;
+        else if (s &lt; 70) count[1]++;
+        else if (s &lt; 80) count[2]++;
+        else if (s &lt; 90) count[3]++;
+        else count[4]++;
+    }
+
+    for (int i = 0; i &lt; 5; i++) {
+        printf("%d: ", i);
+        for (int j = 0; j &lt; count[i]; j++) printf("*");
+        printf("\n");
+    }
+    return 0;
+}</code></pre></div>
+          </div>
+        </div>
+
+        <div class="diagnose-grid">
+          <div class="diagnose-card"><strong>下标从 0 开始</strong><p>长度为 <code>n</code> 的数组，合法下标是 <code>0</code> 到 <code>n-1</code>。</p></div>
+          <div class="diagnose-card"><strong>数组不能整体赋值</strong><p><code>a = b</code> 或 <code>a = {1,2,3}</code> 不能用于已定义数组，复制要用循环。</p></div>
+          <div class="diagnose-card"><strong>sizeof 位置不同</strong><p>在定义数组的函数内可算总长度；传入函数后通常算不到原数组长度。</p></div>
+          <div class="diagnose-card"><strong>越界不一定立刻报错</strong><p>C 不主动检查数组边界，越界可能暂时“能跑”，但结果已经不可靠。</p></div>
+        </div>
+
+        <div class="exercise">
+          <div class="q">巩固练习：班级成绩管理 v1。</div>
+          <details class="answer"><summary>展开要求</summary>
+            <ul class="clean">
+              <li>基础版：输入 10 个成绩，输出平均分和最高分。</li>
+              <li>进阶版：输出低于平均分的人数，并打印所有不及格成绩。</li>
+              <li>挑战版：按 5 个分数段统计人数，输出文本直方图。</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <!-- codex-course-projects:start -->
+      <section class="block" id="s-qt-projects">
+        <h2><span class="num">Qt</span>配套 Qt Creator 代码项目</h2>
+        <div class="callout key"><div class="ico">🧩</div><div class="body"><strong>使用方式</strong>本节配套代码已按章节放在 <code>lectures/code/lesson06</code>。每个目录都有 <code>.pro</code> 文件，Qt Creator 选择“打开文件或项目”后打开对应 <code>.pro</code> 即可运行。</div></div>
+        <div class="project-grid">
+          <article class="project-card warmup">
+            <div class="project-kicker">课前小问题</div>
+            <h3>数组遍历热身</h3>
+            <p>用于上课前 5 到 10 分钟快速唤醒上一讲知识。建议先让学生预测输出，再在 Qt Creator 中运行验证。</p>
+            <p class="project-open">Qt Creator：<a href="code/lesson06/warmup_array_sum/warmup_array_sum.pro">warmup_array_sum.pro</a></p>
+          </article>
+          
+          <article class="project-card">
+            <div class="project-kicker">课堂项目</div>
+            <h3>数组版班级成绩统计</h3>
+            <p><strong>提出问题：</strong>输入 5 个成绩，统计平均分、最高分和最低分。</p>
+            <p><strong>分析问题：</strong>数组保存同类数据 -> for 遍历 -> 下标记录最大/最小位置</p>
+            <p><strong>讲解方式：</strong>网页先讲题目和整体架构，代码讲解切到 Qt Creator，打开 <a href="code/lesson06/array_scorebook/array_scorebook.pro">array_scorebook.pro</a> 逐段运行。</p>
+          </article>
+        </div>
+        
+      </section>
+      <!-- codex-course-projects:end -->
+
+
+      <section class="block" id="s-resources">
+        <h2><span class="num">★</span>延伸学习与工具</h2>
+        <p class="note-foot">本讲"内存"很抽象——Python Tutor 能把数组在内存里连续排列、每个元素的地址直接画出来，是本讲最值得用的工具。</p>
+        <div class="resources">
+          <a class="res-item tool" href="https://pythontutor.com/c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🧠</span>
+            <span class="res-meta"><strong>Python Tutor · C 可视化（含字节视图）</strong><span>可视化数组的连续内存布局，开启"byte-level view"还能看每个字节。</span><span class="host">pythontutor.com</span></span>
+          </a>
+          <a class="res-item video" href="https://search.bilibili.com/all?keyword=%E7%BF%81%E6%81%BA%20C%E8%AF%AD%E8%A8%80%20%E6%95%B0%E7%BB%84" target="_blank" rel="noopener">
+            <span class="res-ico">▶</span>
+            <span class="res-meta"><strong>浙大翁恺《C语言程序设计》· 数组</strong><span>数组与内存的讲解清晰，配合本讲可视化食用更佳。</span><span class="host">bilibili.com</span></span>
+          </a>
+          <a class="res-item doc" href="https://wangdoc.com/clang/" target="_blank" rel="noopener">
+            <span class="res-ico">📖</span>
+            <span class="res-meta"><strong>阮一峰《C 语言入门教程》· 数组</strong><span>中文、含数组与类型专章，文字版补充随手查。</span><span class="host">wangdoc.com</span></span>
+          </a>
+          <a class="res-item doc" href="https://beej.us/guide/bgc/html/" target="_blank" rel="noopener">
+            <span class="res-ico">📘</span>
+            <span class="res-meta"><strong>Beej's Guide to C · Arrays</strong><span>英文经典，讲清数组、指针退化、sizeof 等细节。</span><span class="host">beej.us</span></span>
+          </a>
+          <a class="res-item tool" href="https://godbolt.org/" target="_blank" rel="noopener">
+            <span class="res-ico">⚙️</span>
+            <span class="res-meta"><strong>Compiler Explorer (Godbolt)</strong><span>看 <code>arr[i]</code> 如何编译成"基址 + i×元素大小"的寻址指令。</span><span class="host">godbolt.org</span></span>
+          </a>
+          <a class="res-item course" href="https://csguide.cn/roadmap/c/how_to_learn_c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🗺️</span>
+            <span class="res-meta"><strong>编程指北 · C 语言学习路线</strong><span>系统进阶路线与资源清单。</span><span class="host">csguide.cn</span></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="block" id="s-summary">
+        <h2><span class="num">6</span>本讲小结</h2>
+        <div class="card"><ul class="clean">
+          <li>内存线性有序、按字节寻址；变量按类型占不同字节，低位存低地址。</li>
+          <li>char 存 ASCII 码；整型超范围会<strong>溢出环绕</strong>；short/long 改长度、signed/unsigned 改符号。</li>
+          <li>数组 = 同类型有序集合，下标从 0 开始；长度 = <code>sizeof(arr)/sizeof(元素)</code>。</li>
+          <li>数组<strong>越界</strong>不报错但极危险；元素在内存中<strong>连续</strong>排列。</li>
+          <li>数组元素作参数是值传递；<strong>数组名作参数是地址传递</strong>，会改实参，且函数内算不出长度需另传。</li>
+        </ul></div>
+        <div class="callout key"><div class="ico">➡️</div><div class="body"><strong>下一讲预告</strong>第 7 讲《算法基础 · 排序查找 · 二维数组》：在数组之上，学习经典排序与查找算法，并把数组扩展到二维。</div></div>
+        <div class="lesson-nav">
+          <a href="05-函数与递归.html">‹ 第 5 讲 · 函数与递归</a>
+          <a href="07-算法基础排序查找与二维数组.html">第 7 讲 · 算法基础 · 排序查找 · 二维数组 ›</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/lecture.js"></script>
+  <script>
+    const { $, $$ } = window.LJ;
+
+    // --- 从单独变量到数组 ---
+    let storageMode = "array";
+    function renderStorageCompare(){
+      const n = +$("#arrayScale").value;
+      const preview = Math.min(n, 8);
+      const more = n > preview ? ` … 共 ${n} 个` : "";
+      $("#separateVars").innerHTML = `<div class="score-tags">${Array.from({length:preview}, (_, i) => `<span class="score-tag">score${i + 1}</span>`).join("")}</div><p style="margin:12px 0 0">${more}</p><p style="margin:8px 0 0">访问第 17 个成绩？要记住它叫 <code>score17</code>。</p>`;
+      $("#arrayVarsView").innerHTML = `<div class="score-tags">${Array.from({length:preview}, (_, i) => `<span class="score-tag array">scores[${i}]</span>`).join("")}</div><p style="margin:12px 0 0">${more}</p><p style="margin:8px 0 0">访问第 17 个成绩？统一写 <code>scores[16]</code>。</p>`;
+      $("#arrayWhy").innerHTML = storageMode === "array"
+        ? `<span class="t">数组的关键价值</span><br>数据用一个名字集中管理，再用下标定位。配合 <code>for</code> 循环，程序可以对 ${n} 个成绩做同一件事：录入、求和、找最大值、排序。`
+        : `<span class="t">单独变量的问题</span><br>${n} 个数据就要想 ${n} 个名字，代码无法用循环统一处理；数据一多，维护和统计都会失控。`;
+    }
+    $("#arrayScale").addEventListener("change", renderStorageCompare);
+    $("#arrayVars").addEventListener("click", () => { storageMode = "vars"; renderStorageCompare(); });
+    $("#arrayGroup").addEventListener("click", () => { storageMode = "array"; renderStorageCompare(); });
+    renderStorageCompare();
+
+    // --- ASCII 转换 ---
+    function ascUpdate(){
+      const ch = $("#ascCh").value;
+      $("#ascCode").textContent = ch ? `ASCII = ${ch.charCodeAt(0)}` : "";
+      const n = Math.max(0, Math.min(127, parseInt($("#ascNum").value)||0));
+      const c = n>=32 ? String.fromCharCode(n) : "(控制符)";
+      $("#ascChar").textContent = c;
+    }
+    ["ascCh","ascNum"].forEach((id)=>$("#"+id).addEventListener("input", ascUpdate));
+    ascUpdate();
+
+    // --- 溢出 ---
+    function ovUpdate(){
+      let v = parseInt($("#ovVal").value)||0;
+      const t = $("#ovType").value;
+      let stored, range;
+      if(t==="sc"){ stored = ((v % 256) + 256) % 256; if(stored>127) stored -= 256; range="-128 ~ 127"; }
+      else { stored = ((v % 256) + 256) % 256; range="0 ~ 255"; }
+      const overflow = (t==="sc" ? (v<-128||v>127) : (v<0||v>255));
+      $("#ovOut").innerHTML = `<span class="t">存入值 ${v} → 实际取出 <b style="color:${overflow?'var(--red)':'var(--primary-ink)'}">${stored}</b></span><br>该类型范围 ${range}。${overflow?'⚠️ 超出范围，发生了环绕（溢出）！':'✅ 在范围内，正常存取。'}`;
+    }
+    ["ovVal","ovType"].forEach((id)=>{ $("#"+id).addEventListener("input", ovUpdate); $("#"+id).addEventListener("change", ovUpdate); });
+    ovUpdate();
+
+    // --- 数组可视化 ---
+    const ARR = [19,22,33,13,50];
+    const BASE = 0x60FEA0;
+    function renderArr(hi){
+      $("#arrCells").innerHTML = ARR.map((v,i)=>`
+        <div class="acell ${hi===i?'hi':''}">
+          <span class="ai">arr[${i}]</span>${v}
+          <span class="aa">0x${(BASE+i*4).toString(16).toUpperCase()}</span>
+        </div>`).join("");
+    }
+    renderArr(-1);
+    let travTimer=null;
+    $("#arrTraverse").addEventListener("click", ()=>{
+      if(travTimer){clearInterval(travTimer);travTimer=null;}
+      let i=0; renderArr(0); $("#arrOut").innerHTML = `<span class="t">遍历中…</span>`;
+      travTimer = setInterval(()=>{
+        renderArr(i);
+        $("#arrOut").innerHTML = `<span class="t">i = ${i}</span>：访问 arr[${i}]，地址 0x${(BASE+i*4).toString(16).toUpperCase()}，值 = ${ARR[i]}`;
+        i++;
+        if(i>=ARR.length){ clearInterval(travTimer); travTimer=null; setTimeout(()=>{renderArr(-1); $("#arrOut").innerHTML=`<span class="t">遍历完成</span>，共 5 个元素。`;}, 700); }
+      }, 650);
+    });
+    $("#arrAccess").addEventListener("click", ()=>{
+      const idx = parseInt($("#arrIdx").value);
+      if(idx>=0 && idx<ARR.length){ renderArr(idx); $("#arrOut").innerHTML = `<span class="t">arr[${idx}] = ${ARR[idx]}</span>（地址 0x${(BASE+idx*4).toString(16).toUpperCase()}）合法访问 ✅`; }
+      else {
+        renderArr(-1);
+        $("#arrCells").innerHTML += `<div class="acell oob"><span class="ai">arr[${idx}]</span>?<span class="aa">越界</span></div>`;
+        $("#arrOut").innerHTML = `<span class="t" style="color:var(--red)">arr[${idx}] 越界！</span> 合法下标是 0~4。越界访问到的是别的内存，值不可预测，可能改坏数据或崩溃，而编译器不会报错。`;
+      }
+    });
+
+    // --- 值传递 vs 地址传递 ---
+    $("#vpElemBtn").addEventListener("click", ()=>{ $("#vpElem").textContent = "1"; $("#vpElem").style.color="var(--green)"; });
+    $("#vpArrBtn").addEventListener("click", ()=>{ $("#vpArr").textContent = "88"; $("#vpArr").style.color="var(--red)"; });
+  </script>
+</body>
+</html>

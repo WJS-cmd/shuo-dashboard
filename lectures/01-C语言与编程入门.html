@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>第 1 讲 · C 语言与编程入门</title>
+  <script>try{if(localStorage.getItem("lj-theme")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}</script>
+  <link rel="stylesheet" href="assets/lecture.css">
+  <style>
+    /* 本讲专用演示样式 */
+    .hw-code { font-family: var(--mono); font-size: 15px; line-height: 2.2; background: var(--code-bg); color: #cdd6e4; border-radius: 12px; padding: 16px 18px; }
+    .hw-part { cursor: pointer; padding: 2px 4px; border-radius: 5px; transition: background 0.12s ease; white-space: pre; }
+    .hw-part:hover { background: rgba(123,156,255,0.25); }
+    .hw-part.sel { background: var(--primary); color: #fff; }
+    .hw-explain { margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: var(--soft); border: 1px solid #c7d4ff; min-height: 60px; }
+    .hw-explain .t { font-weight: 700; color: var(--primary-ink); }
+
+    .timeline { display: flex; gap: 0; align-items: stretch; overflow-x: auto; padding: 6px 0 2px; }
+    .tl-node { flex: 1; min-width: 110px; text-align: center; position: relative; cursor: pointer; padding-top: 26px; }
+    .tl-node::before { content: ""; position: absolute; top: 8px; left: 0; right: 0; height: 3px; background: var(--line); }
+    .tl-node:first-child::before { left: 50%; }
+    .tl-node:last-child::before { right: 50%; }
+    .tl-dot { position: absolute; top: 1px; left: 50%; transform: translateX(-50%); width: 16px; height: 16px; border-radius: 50%; background: #fff; border: 3px solid var(--line); transition: all 0.15s ease; }
+    .tl-node.active .tl-dot { border-color: var(--primary); background: var(--primary); }
+    .tl-year { font-weight: 800; font-size: 14px; }
+    .tl-lang { font-size: 13px; color: var(--muted); }
+    .tl-node.active .tl-lang { color: var(--primary-ink); }
+
+    .flow-stage { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: center; margin-top: 10px; }
+    .flow-art { font-family: var(--mono); font-size: 13px; background: var(--code-bg); color: #cdd6e4; border-radius: 10px; padding: 12px 14px; white-space: pre-wrap; min-height: 120px; }
+    @media (max-width: 720px){ .flow-stage{ grid-template-columns:1fr; } }
+
+    /* 翻译链对照演示 */
+    .xlate { display: grid; gap: 8px; }
+    .xl-label { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; font-weight: 700; }
+    .xl-arrow { text-align: center; color: var(--primary-ink); font-weight: 700; font-size: 13.5px; padding: 4px 0; }
+    .xl-arrow small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; }
+    .xl-box { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: #fff; }
+    .xl-hi { font-family: var(--mono); font-size: 16px; cursor: pointer; padding: 6px 10px; border-radius: 8px; display: inline-block; background: var(--soft); }
+    .xl-hi:hover, .asm-line:hover { outline: 2px solid var(--primary); }
+    .asm-line { font-family: var(--mono); font-size: 15px; cursor: pointer; padding: 6px 10px; border-radius: 8px; margin: 4px 0; transition: background 0.12s ease; }
+    .mc-line { font-family: var(--mono); font-size: 14px; padding: 6px 10px; border-radius: 8px; margin: 4px 0; color: #9aa6ba; letter-spacing: 0.5px; background: var(--code-bg); }
+    .asm-line.sel { background: var(--primary); color: #fff; }
+    .mc-line.sel { color: #e6edf6; outline: 2px solid var(--primary); }
+    .mc-line .op { color: #ff9d76; font-weight: 700; }
+    .mc-line .arg { color: #9ee493; }
+    .xl-explain { margin-top: 6px; padding: 13px 15px; border-radius: 12px; background: var(--soft); border: 1px solid #c7d4ff; min-height: 54px; font-size: 14.5px; }
+    .xl-explain .t { font-weight: 700; color: var(--primary-ink); }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+    .legend span::before { content: ""; display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+    .legend .op-k::before { background: #ff9d76; }
+    .legend .arg-k::before { background: #9ee493; }
+
+    /* 时间线分期着色 */
+    .tl-phases { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; margin-bottom: 10px; }
+    .tl-phases span { font-weight: 700; }
+    .tl-phases .p0 { color: #8b5cf6; } .tl-phases .p1 { color: var(--primary-ink); } .tl-phases .p2 { color: var(--accent); }
+    .tl-node.ph0 .tl-dot { border-color: #8b5cf6; }
+    .tl-node.ph1 .tl-dot { border-color: var(--primary); }
+    .tl-node.ph2 .tl-dot { border-color: var(--accent); }
+    .tl-node.active.ph0 .tl-dot { background: #8b5cf6; }
+    .tl-node.active.ph1 .tl-dot { background: var(--primary); }
+    .tl-node.active.ph2 .tl-dot { background: var(--accent); }
+    .runtime-map { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:8px; margin:14px 0; }
+    .runtime-node { position:relative; min-height:112px; border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--panel); text-align:center; transition:all .18s ease; }
+    .runtime-node:not(:last-child)::after { content:"→"; position:absolute; right:-14px; top:40px; z-index:1; color:var(--primary); font-weight:800; font-size:20px; }
+    .runtime-node .icon { display:block; font-size:23px; line-height:1; margin-bottom:6px; }
+    .runtime-node strong { display:block; font-size:14px; }
+    .runtime-node span { display:block; color:var(--muted); font-size:12px; line-height:1.45; margin-top:3px; }
+    .runtime-node.active { border-color:var(--primary); background:var(--soft); transform:translateY(-3px); box-shadow:var(--shadow-sm); }
+    @media(max-width:720px){ .runtime-map{grid-template-columns:1fr;} .runtime-node:not(:last-child)::after{content:"↓";right:auto;left:50%;top:auto;bottom:-19px;transform:translateX(-50%);} }
+  </style>
+</head>
+<body>
+  <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+  <header class="topbar">
+    <button class="menu-btn" id="menuBtn" aria-label="目录">☰</button>
+    <div class="logo"><img src="assets/logo.png" alt="保研团 @思课教育"></div>
+    <div>
+      <div class="course">C 语言 · 十讲交互式课程</div>
+      <div class="title">第 1 讲 · C 语言与编程入门</div>
+    </div>
+    <div class="spacer"></div>
+    <span class="pill">⏱ 约 3 小时</span>
+    <a class="pill" href="index.html" style="text-decoration:none">课程总览</a>
+  </header>
+
+  <div class="toc-backdrop" id="tocBackdrop"></div>
+
+  <div class="layout">
+    <aside class="toc">
+      <h4>本讲目录</h4>
+      <nav id="tocNav"></nav>
+    </aside>
+
+    <main class="content">
+      <div class="hero">
+        <div class="eyebrow">LESSON 01 · 基础 1–21</div>
+        <h1>从「计算机是什么」到「写出第一个 C 程序」</h1>
+        <p>从“为什么使用 C、计算机怎样理解代码、一个程序由什么组成”这些基础问题出发，最终亲手写出、读懂并运行第一个 C 程序。</p>
+        <div class="meta">
+          <span>🎯 理解程序与计算机语言</span>
+          <span>🧩 看懂 Hello World 每一行</span>
+          <span>⚙️ 编译运行全流程</span>
+          <span>📝 注释规范</span>
+        </div>
+      </div>
+
+      <div class="callout key">
+        <div class="ico">🎯</div>
+        <div class="body">
+          <strong>本讲学习目标</strong>
+          学完本讲，你应当能够：① 用自己的话解释"程序"和"计算机语言"；② 说清机器语言/汇编/高级语言的区别；③ 完整写出标准的 Hello World 并解释每一部分；④ 描述源代码变成可执行程序的过程；⑤ 规范地书写单行与多行注释。
+        </div>
+      </div>
+
+      <section class="block" id="s-warmup">
+        <h2><span class="num">0</span>从身边的程序开始</h2>
+        <div class="review-board">
+          <div class="review-card">
+            <h3>程序到底在做什么？</h3>
+            <ul class="clean">
+              <li>手机闹钟会在指定时间响起，导航会根据位置重新规划路线，刷卡机能读取卡号并判断余额。它们表面上不同，背后都在执行程序。</li>
+              <li>一个程序要有三样东西：要处理的<strong>信息</strong>、清楚且有顺序的<strong>步骤</strong>、最后得到的<strong>结果</strong>。</li>
+              <li>本课程会沿着一条连续的路线前进：先让程序输出信息，再保存数据、完成计算、控制流程、封装功能，最后处理成批数据、文件和动态结构。</li>
+            </ul>
+          </div>
+          <div class="review-card">
+            <h3>马上想一想</h3>
+            <ol class="task-list">
+              <li>把“买一瓶水”写成计算机可以执行的步骤：先确定要买的商品，再选择付款方式，确认付款成功，最后返回购买结果。你的步骤中有没有模糊的词？</li>
+              <li>判断下面哪些东西包含“明确步骤”：一张菜谱、一段 C 代码、一个视频文件、手机里的闹钟 App。说明判断依据。</li>
+            </ol>
+            <p class="hint">结论：程序是一组明确、可执行、按顺序组织的指令。C 语言是把这些指令写给计算机看的工具。</p>
+          </div>
+        </div>
+
+        <div class="bridge">
+          <div class="bridge-title">写程序要经历的完整过程</div>
+          <div class="concept-flow">
+            <div class="node"><strong>先有问题</strong><span>我想让计算机帮我做什么？</span></div>
+            <div class="node"><strong>写成代码</strong><span>用 C 语言表达步骤。</span></div>
+            <div class="node"><strong>编译运行</strong><span>把人能读的代码变成机器能跑的程序。</span></div>
+            <div class="node"><strong>出错修正</strong><span>读报错、改代码、再运行。</span></div>
+          </div>
+          <p>完成这一讲后，你要能亲手走完“编辑、编译、运行、根据报错修正”的闭环。后面的变量、判断和循环，都会在这个闭环里发挥作用。</p>
+        </div>
+      </section>
+
+      <!-- ============ 1 计算机与程序 ============ -->
+      <section class="block" id="s-basic">
+        <h2><span class="num">1</span>计算机、程序与语言</h2>
+
+        <h3 class="sub" id="s-computer">1.1 计算机到底是什么</h3>
+        <div class="card">
+          <ul class="clean">
+            <li>顾名思义，计算机就是<strong>能够进行数据运算的机器</strong>：台式机、笔记本、平板、智能手机都是计算机。</li>
+            <li>世界公认的第一台现代电子计算机是 1946 年诞生于美国宾夕法尼亚大学的 <strong>ENIAC</strong>（Electronic Numerical Integrator And Calculator）。</li>
+            <li>计算机本质是一种<strong>电器</strong>，只能识别两种状态：<strong>通电</strong> 与 <strong>断电</strong>。</li>
+            <li>用数学语言表示这两种状态非常简单——用 <strong>0 和 1</strong> 即可。</li>
+          </ul>
+          <div class="callout tip">
+            <div class="ico">💡</div>
+            <div class="body">
+              <strong>一句话记住</strong>
+              计算机能识别的<b>所有指令</b>、存储和操作的<b>所有数据</b>，都是由 0 和 1 组成的（更准确地说是高/低电平）。这正是后面学"进制""补码"的根源。
+            </div>
+          </div>
+          <p class="note-foot">小故事：早期 ENIAC 改一次程序要靠人工重设大量开关与连线，效率极低。数学家<strong>冯·诺依曼</strong>提出"存储程序"思想——把程序和数据一起放进存储器，这就是沿用至今的"冯·诺依曼体系结构"。</p>
+        </div>
+
+        <h3 class="sub" id="s-program">1.2 什么是计算机程序</h3>
+        <div class="grid-2">
+          <div class="card">
+            <strong>定义</strong>
+            <p>计算机程序，是为了告诉计算机"做某件事 / 解决某个问题"，而用<strong>计算机语言</strong>编写的<strong>命令（语句）的集合</strong>。</p>
+            <p>计算机的一切操作都由程序控制，离开程序，计算机将一事无成。</p>
+          </div>
+          <div class="card">
+            <strong>生活类比</strong>
+            <p>你让张三"下楼买包烟、顺便取个快递"——其实就是在发送一条条<strong>指令</strong>。</p>
+            <p>对计算机也一样：每做一件事就是一条指令，<strong>一条或多条指令的集合</strong>就是一个程序。</p>
+          </div>
+        </div>
+
+        <h3 class="sub" id="s-language">1.3 什么是计算机语言</h3>
+        <div class="card">
+          <p>语言是交流的工具：中国人用中文、美国人用英文；人想和计算机交流，就要用<strong>计算机语言</strong>。</p>
+          <p>计算机就像一个"很牛的人"，同时掌握了几十甚至上百门语言；我们只要使用任意一种它已经掌握的语言，就能和它交流。<strong>C 语言就是其中经典的一门。</strong></p>
+        </div>
+      </section>
+
+      <!-- ============ 2 三类语言 ============ -->
+      <section class="block" id="s-langtypes">
+        <h2><span class="num">2</span>三类计算机语言</h2>
+        <div class="grid-3">
+          <div class="card">
+            <strong>机器语言</strong>
+            <p>代码里只有 0 和 1（纸带时代：1 有孔、0 没孔）。</p>
+            <p>✅ 直接作用硬件、执行效率极高<br>❌ 指令多又难记、可读性差、不可移植</p>
+          </div>
+          <div class="card">
+            <strong>汇编语言</strong>
+            <p>符号化的机器语言，用一个符号（英文/数字）代表一条机器指令。</p>
+            <p>✅ 效率高、可读性稍好<br>❌ 符号多难记、不可移植</p>
+          </div>
+          <div class="card">
+            <strong>高级语言</strong>
+            <p>非常接近自然语言，语法结构类似普通英文。</p>
+            <p>✅ 简单易用、远离硬件细节、可移植<br>❌ 部分高级语言执行效率不如底层语言</p>
+          </div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head">🧪 演示：用三类语言表达同一件事「1 + 1」<span class="tag">点击切换</span></div>
+          <div class="demo-body">
+            <div class="tabset">
+              <div class="tabs">
+                <button class="tab active" data-tab="m">机器语言</button>
+                <button class="tab" data-tab="a">汇编语言</button>
+                <button class="tab" data-tab="h">高级语言</button>
+              </div>
+              <div class="tab-panel active" data-tab="m">
+                <div class="code" data-name="machine.bin"><pre><code>10111000 00000001 00000000 00000101 00000001 00000000</code></pre></div>
+                <p class="note-foot">人类几乎无法直接阅读，但 CPU 直接执行，效率最高。</p>
+              </div>
+              <div class="tab-panel" data-tab="a">
+                <div class="code" data-name="add.asm"><pre><code>MOV AX, 1
+ADD AX, 1</code></pre></div>
+                <p class="note-foot">用 MOV / ADD 这样的助记符代替二进制，可读性稍好。</p>
+              </div>
+              <div class="tab-panel" data-tab="h">
+                <div class="code" data-name="add.c"><pre><code>1 + 1</code></pre></div>
+                <p class="note-foot">接近自然语言，一眼就懂——这就是高级语言（C 属于此类）的魅力。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="sub" id="s-translate">2.1 它们之间是怎么"翻译"的</h3>
+        <div class="card">
+          <p>CPU 最终只会执行<strong>机器码</strong>（0/1）。我们写的汇编和高级语言，都要先被"翻译"成机器码才能跑。三者的关系是一架<strong>抽象阶梯</strong>：越往上越接近人，越往下越接近硬件。</p>
+          <ul class="clean">
+            <li><strong>汇编 ↔ 机器码：几乎一一对应（1:1）</strong>。一条汇编指令基本对应一条机器指令，负责翻译的工具叫 <strong>汇编器（Assembler）</strong>。</li>
+            <li><strong>高级语言 → 机器码：一对多（1:N）</strong>。一条 C 语句往往要展开成多条机器指令，负责翻译的工具叫 <strong>编译器（Compiler）</strong>，它还会顺手做优化。</li>
+          </ul>
+          <div class="callout tip"><div class="ico">🧠</div><div class="body"><strong>先认识"寄存器"</strong><code>AX</code> 是 CPU 内部一个极小但极快的临时存储格子（寄存器）。下面汇编里的 <code>MOV AX, 1</code> 就是"把 1 放进 AX"，<code>ADD AX, 1</code> 是"把 1 加到 AX 上"。CPU 的运算几乎都在寄存器里进行。</div></div>
+        </div>
+
+        <div class="demo">
+          <div class="demo-head">🔬 演示：同一行运算，从高级语言层层翻译到机器码（点击汇编指令看对应的机器码）<span class="tag">可点击</span></div>
+          <div class="demo-body">
+            <div class="xlate">
+              <div>
+                <div class="xl-label">① 高级语言 —— 你写的代码</div>
+                <div class="xl-box"><span class="xl-hi" data-k="hi">result = 1 + 1;</span></div>
+              </div>
+              <div class="xl-arrow">⬇ 编译器 Compiler <small>一条高级语句 → 多条指令（1 : N），并做优化</small></div>
+              <div>
+                <div class="xl-label">② 汇编语言 —— 机器指令的"助记符"</div>
+                <div class="xl-box">
+                  <div class="asm-line" data-k="a0">MOV AX, 1</div>
+                  <div class="asm-line" data-k="a1">ADD AX, 1</div>
+                </div>
+              </div>
+              <div class="xl-arrow">⬇ 汇编器 Assembler <small>一条汇编 → 一条机器指令（1 : 1 对应）</small></div>
+              <div>
+                <div class="xl-label">③ 机器码 —— CPU 真正执行的 0/1（十六进制 / 二进制）</div>
+                <div class="xl-box">
+                  <div class="mc-line" data-k="a0"><span class="op">B8</span> <span class="arg">01</span> <span class="arg">00</span> &nbsp;=&nbsp; <span class="op">10111000</span> <span class="arg">00000001</span> <span class="arg">00000000</span></div>
+                  <div class="mc-line" data-k="a1"><span class="op">05</span> <span class="arg">01</span> <span class="arg">00</span> &nbsp;=&nbsp; <span class="op">00000101</span> <span class="arg">00000001</span> <span class="arg">00000000</span></div>
+                </div>
+                <div class="legend"><span class="op-k">操作码 opcode（做什么）</span><span class="arg-k">操作数 operand（对谁做）</span></div>
+              </div>
+              <div class="xl-explain" id="xlExplain"><span class="t">👆 点击上面的「高级语句」或任意一条「汇编指令」</span>，这里会显示它翻译成了什么、为什么。</div>
+            </div>
+          </div>
+        </div>
+        <div class="callout key"><div class="ico">🔑</div><div class="body"><strong>为什么要分这么多层</strong>直接写机器码（0/1）几乎不可能维护；汇编好一点但仍要逐条操作硬件、且换一种 CPU 就得重写。<strong>高级语言（C）让我们用接近自然的方式表达想法，再由编译器自动翻译成各平台的机器码</strong>——这就是"可移植"和"高效开发"的来源。</div></div>
+
+        <div class="quiz">
+          <div class="quiz-q">CPU 最终能<strong>直接执行</strong>的是哪一种语言？</div>
+          <ul class="quiz-options">
+            <li data-correct>机器语言（0/1 机器码）</li>
+            <li>汇编语言</li>
+            <li>高级语言（C）</li>
+            <li>三种都能直接执行</li>
+          </ul>
+          <div class="quiz-explain">CPU 硬件只认<strong>机器码（0/1）</strong>。汇编语言要经<strong>汇编器</strong>翻译成机器码，高级语言（C）要经<strong>编译器</strong>翻译成机器码，它们都不能被 CPU 直接执行。这也是为什么我们写完 C 代码必须先"编译"才能运行——本质就是把人能读的语言翻译成机器能跑的 0/1。</div>
+        </div>
+      </section>
+
+      <!-- ============ 3 C 语言其人其事 ============ -->
+      <section class="block" id="s-cstory">
+        <h2><span class="num">3</span>C 语言的前世今生</h2>
+
+        <h3 class="sub" id="s-whatc">3.1 什么是 C 语言</h3>
+        <div class="card">
+          <p>C 语言是一种用于和计算机交流的<strong>高级语言</strong>，它<strong>既有高级语言的特点（接近自然语言），又有汇编语言的特点（执行效率高）</strong>。</p>
+          <ul class="clean">
+            <li>C 是编程语言中的经典，很多语言从它衍生：<code>C++</code> / <code>C#</code> / <code>Objective-C</code> / <code>Java</code> / <code>Go</code> …</li>
+            <li>几乎所有<strong>操作系统</strong>、<strong>计算机底层软件</strong>、<strong>编辑器</strong>都用 C 编写。</li>
+          </ul>
+        </div>
+
+        <h3 class="sub" id="s-history">3.2 发展历史（交互时间线）</h3>
+        <div class="card">
+          <p style="font-style:italic;color:var(--ink-soft)">"初，世间无语言，仅电路与连线。及大牛出，天地开，始有 FORTRAN、LISP、ALGOL 随之，乃有万种语。"</p>
+          <p>最早的程序只能用机器码/汇编逐条编写，又难又不可移植。于是高级语言登场——而 C 语言并非凭空出现，它是站在 <strong>FORTRAN → ALGOL → CPL → BCPL → B</strong> 这一长串巨人的肩膀上诞生的。下面按三个时期梳理这段家谱。</p>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🕰️ 演示：从高级语言萌芽到 C 的标准化 <span class="tag">点击任意节点</span></div>
+          <div class="demo-body">
+            <div class="tl-phases">
+              <span class="p0">● 萌芽期：高级语言出现</span>
+              <span class="p1">● C 的家谱：直系祖先 → 诞生</span>
+              <span class="p2">● 标准化时代</span>
+            </div>
+            <div class="timeline" id="timeline">
+              <div class="tl-node ph0" data-i="0"><span class="tl-dot"></span><div class="tl-year">1957</div><div class="tl-lang">FORTRAN</div></div>
+              <div class="tl-node ph0" data-i="1"><span class="tl-dot"></span><div class="tl-year">1958</div><div class="tl-lang">LISP</div></div>
+              <div class="tl-node ph0" data-i="2"><span class="tl-dot"></span><div class="tl-year">1960</div><div class="tl-lang">ALGOL 60</div></div>
+              <div class="tl-node ph1" data-i="3"><span class="tl-dot"></span><div class="tl-year">1963</div><div class="tl-lang">CPL</div></div>
+              <div class="tl-node ph1" data-i="4"><span class="tl-dot"></span><div class="tl-year">1967</div><div class="tl-lang">BCPL</div></div>
+              <div class="tl-node ph1" data-i="5"><span class="tl-dot"></span><div class="tl-year">1969</div><div class="tl-lang">B 语言</div></div>
+              <div class="tl-node ph1 active" data-i="6"><span class="tl-dot"></span><div class="tl-year">1972</div><div class="tl-lang">C 语言 ★</div></div>
+              <div class="tl-node ph1" data-i="7"><span class="tl-dot"></span><div class="tl-year">1973</div><div class="tl-lang">UNIX 重写</div></div>
+              <div class="tl-node ph2" data-i="8"><span class="tl-dot"></span><div class="tl-year">1978</div><div class="tl-lang">K&amp;R C</div></div>
+              <div class="tl-node ph2" data-i="9"><span class="tl-dot"></span><div class="tl-year">1989</div><div class="tl-lang">ANSI C89</div></div>
+              <div class="tl-node ph2" data-i="10"><span class="tl-dot"></span><div class="tl-year">1999</div><div class="tl-lang">C99</div></div>
+              <div class="tl-node ph2" data-i="11"><span class="tl-dot"></span><div class="tl-year">2011+</div><div class="tl-lang">C11→C23</div></div>
+            </div>
+            <div class="hw-explain" id="tlExplain"></div>
+          </div>
+        </div>
+
+        <h3 class="sub" id="s-standard">3.3 C 语言标准</h3>
+        <table class="tbl">
+          <thead><tr><th>年份</th><th>标准</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>1989</td><td><strong>ANSI C / C89</strong></td><td>美国国家标准局 ANSI 批准的第一个 C 标准。</td></tr>
+            <tr><td>1999</td><td><strong>C99</strong></td><td>ISO 修订，保留原特征并按需增加新功能。</td></tr>
+            <tr><td>2011</td><td><strong>C11</strong></td><td>ANSI 采纳 ISO/IEC 9899:2011，是常被引用的现代标准。</td></tr>
+          </tbody>
+        </table>
+        <div class="callout tip"><div class="ico">📌</div><div class="body"><strong>为什么不同书写法不同</strong>标准由各大厂商实现（Turbo C / VC / GCC 等），实现细节有差异，所以你会看到 <code>int main</code>、<code>void main</code>、有无 <code>return 0</code> 等多种写法。记住<b>最标准</b>的一种即可。</div></div>
+
+        <h3 class="sub" id="s-why">3.4 现状 · 为什么学 · 如何学</h3>
+        <div class="grid-3">
+          <div class="card"><strong>现状</strong><p>常年位居编程语言排行榜（TIOBE）前列，40 多年经久不衰。</p></div>
+          <div class="card"><strong>为什么学</strong><p>它是学操作系统、编译原理、数据结构与算法的最佳语言；学会 C 再学其它语言事半功倍、知根知底。</p></div>
+          <div class="card"><strong>如何学</strong><p>编程是"做中学"的学科：多敲代码、多调 BUG。先理解再记忆，先写注释（思路）再写代码。</p></div>
+        </div>
+      </section>
+
+      <!-- ============ 4 开发环境 ============ -->
+      <section class="block" id="s-env">
+        <h2><span class="num">4</span>动手前：开发环境</h2>
+        <h3 class="sub" id="s-tools">4.1 用什么工具写 C</h3>
+        <div class="card">
+          <table class="tbl">
+            <thead><tr><th>工具</th><th>特点</th></tr></thead>
+            <tbody>
+              <tr><td>记事本</td><td>能写，但开发效率低</td></tr>
+              <tr><td>Vim</td><td>强大，初学者门槛高</td></tr>
+              <tr><td>VSCode / Eclipse</td><td>主流，但需配置</td></tr>
+              <tr><td>CLion / Xcode</td><td>体验好（CLion 收费 / Xcode 需苹果电脑）</td></tr>
+              <tr><td><strong>Qt Creator</strong></td><td><strong>开源免费、跨平台、简单易用——本课程推荐</strong></td></tr>
+            </tbody>
+          </table>
+          <div class="callout tip"><div class="ico">🛠️</div><div class="body"><strong>工欲善其事，必先利其器</strong>学习阶段选任意一款顺手的即可，不必纠结。本课程以 Qt Creator 为例。</div></div>
+        </div>
+
+        <h3 class="sub" id="s-ide">4.2 什么是 IDE / Qt Creator</h3>
+        <div class="card">
+          <p><strong>IDE（集成开发环境）</strong>把代码编辑器、编译器、调试器、图形界面等工具集成在一起。<strong>Qt Creator</strong> 就是一款轻量级、跨平台（Windows/Linux/macOS）的开源免费 IDE。</p>
+          <div class="callout warn"><div class="ico">⚠️</div><div class="body"><strong>安装小贴士</strong>安装路径<b>最好不要出现中文</b>；初学者"全选 / 一路下一步"安装成功就是成功，不必纠结每个选项含义。</div></div>
+        </div>
+
+        <h3 class="sub" id="s-path">4.3 什么是环境变量</h3>
+        <div class="card">
+          <p>编译器等工具的本质是一堆 <code>.exe</code> 可执行程序。如果不配置环境变量，每次用都得先进到它所在的文件夹。</p>
+          <p>把工具目录加入系统 <strong>Path</strong> 后，Windows 在任何位置执行命令时都会去 Path 指定的路径里查找——于是<strong>在任何地方都能直接使用这些工具</strong>。</p>
+          <table class="tbl">
+            <thead><tr><th></th><th>用户变量</th><th>系统变量</th></tr></thead>
+            <tbody>
+              <tr><td>作用范围</td><td>仅当前登录用户</td><td>本机所有用户</td></tr>
+              <tr><td>推荐</td><td>—</td><td>✅ 配置系统变量，换谁登录都能用</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 5 第一个程序 ============ -->
+      <section class="block" id="s-first">
+        <h2><span class="num">5</span>第一个 C 程序：Hello World</h2>
+
+        <h3 class="sub" id="s-compose">5.1 程序由什么组成</h3>
+        <div class="card">
+          <p>用手机类比：手机有"开机/关机/打电话/拍照"等很多功能，每个功能相当于程序里的一个<strong>函数</strong>。开机功能必须先执行——程序里那个"先被执行"的函数，就叫 <strong>主函数 main</strong>。</p>
+          <ul class="clean">
+            <li>一个 C 程序由多个<strong>函数</strong>构成，每个函数有自己的功能。</li>
+            <li>一个程序<strong>有且只有一个主函数 main</strong>；没有 main 就不具备运行能力。</li>
+            <li>程序运行时系统<strong>自动调用 main</strong>，其它函数需要开发者<strong>手动调用</strong>。</li>
+          </ul>
+        </div>
+
+        <h3 class="sub" id="s-funcfmt">5.2 函数定义格式 + Hello World 逐行拆解</h3>
+        <div class="demo">
+          <div class="demo-head">🧩 演示：点击代码每一部分，看它是什么意思<span class="tag">可点击</span></div>
+          <div class="demo-body">
+            <div class="hw-code" id="hwCode">
+<span class="hw-part" data-k="inc">#include &lt;stdio.h&gt;</span>
+<span class="hw-part" data-k="rt">int</span> <span class="hw-part" data-k="name">main</span><span class="hw-part" data-k="paren">()</span> <span class="hw-part" data-k="brace">{</span>
+    <span class="hw-part" data-k="printf">printf("hello world\n");</span>
+    <span class="hw-part" data-k="ret">return 0;</span>
+<span class="hw-part" data-k="brace2">}</span>
+            </div>
+            <div class="hw-explain" id="hwExplain"><span class="t">👆 点击上面代码的任意彩色部分</span>，这里会显示它的含义。</div>
+          </div>
+        </div>
+
+        <div class="callout key"><div class="ico">🔑</div><div class="body"><strong>函数定义五要素</strong><code>int</code>=返回值类型 · <code>main</code>=函数名 · <code>()</code>=这是一个函数（放参数）· <code>{}</code>=函数体范围 · <code>return 0;</code>=返回整数 0。其它函数（如 <code>call</code>）格式完全一样，只是名字不同，且需要在 main 里手动调用。</div></div>
+
+        <div class="grid-2">
+          <div>
+            <p class="note-foot">其它函数：定义后必须在 main 中手动调用</p>
+            <div class="code" data-name="call.c"><pre><code>int call() {
+    return 0;
+}
+
+int main() {
+    call();   // 手动调用 call
+    return 0;
+}</code></pre></div>
+          </div>
+          <div>
+            <p class="note-foot">为什么要 <code>#include &lt;stdio.h&gt;</code></p>
+            <div class="callout tip"><div class="ico">📥</div><div class="body"><code>printf</code> 是系统实现好的函数。使用前必须告诉系统去哪找它的声明与实现——<code>#include &lt;stdio.h&gt;</code> 就是"去 stdio 这个文件里找"。要输出的内容写在 <code>printf()</code> 的圆括号里，并用<b>双引号</b>引起来。</div></div>
+          </div>
+        </div>
+
+        <h3 class="sub" id="s-compile">5.3 源代码是怎么"跑"起来的</h3>
+        <div class="demo">
+          <div class="demo-head">⚙️ 演示：从 .c 源代码到运行输出<span class="tag">点击/上一步下一步</span></div>
+          <div class="demo-body">
+            <div class="stepper" id="flowSteps">
+              <div class="step active" data-i="0">① 源代码 .c</div>
+              <div class="step" data-i="1">② 预处理</div>
+              <div class="step" data-i="2">③ 编译</div>
+              <div class="step" data-i="3">④ 汇编</div>
+              <div class="step" data-i="4">⑤ 链接</div>
+              <div class="step" data-i="5">⑥ 运行</div>
+            </div>
+            <div class="flow-stage">
+              <div>
+                <div id="flowTitle" style="font-weight:700;font-size:16px;margin-bottom:6px"></div>
+                <div id="flowDesc" class="note-foot" style="font-size:14px;color:var(--ink-soft)"></div>
+              </div>
+              <div class="flow-art" id="flowArt"></div>
+            </div>
+            <div class="controls" style="margin-top:14px;margin-bottom:0">
+              <button class="btn" id="flowPrev">‹ 上一步</button>
+              <button class="btn primary" id="flowNext">下一步 ›</button>
+            </div>
+          </div>
+        </div>
+        <div class="demo">
+          <div class="demo-head">🖥️ 演示：程序运行时，哪些部件在协作？<span class="tag">点击探索</span></div>
+          <div class="demo-body">
+            <p class="note-foot">前面的流程解释“代码怎样变成可执行文件”；这张图解释“你按下运行按钮后，程序怎样借助计算机硬件产生输出”。</p>
+            <div class="runtime-map" id="runtimeMap">
+              <button class="runtime-node active" data-runtime="0"><span class="icon">⌨️</span><strong>编辑器</strong><span>保存 main.c</span></button>
+              <button class="runtime-node" data-runtime="1"><span class="icon">📦</span><strong>磁盘</strong><span>存放程序文件</span></button>
+              <button class="runtime-node" data-runtime="2"><span class="icon">🧠</span><strong>内存</strong><span>装入运行中的数据</span></button>
+              <button class="runtime-node" data-runtime="3"><span class="icon">⚙️</span><strong>CPU</strong><span>取指令、执行运算</span></button>
+              <button class="runtime-node" data-runtime="4"><span class="icon">🖥️</span><strong>屏幕</strong><span>显示 Hello World</span></button>
+            </div>
+            <div class="hw-explain" id="runtimeOut" aria-live="polite"></div>
+          </div>
+        </div>
+        <div class="callout tip"><div class="ico">🔨</div><div class="body"><strong>在 Qt Creator 里</strong>点"小榔头"把源代码编译成可执行文件；或直接点"运行"按钮一步到位。编译产物可在终端(CMD)里直接运行。</div></div>
+
+        <h3 class="sub" id="s-mainrules">5.4 main 函数的注意点与多种写法</h3>
+        <div class="callout danger"><div class="ico">🚫</div><div class="body"><strong>三条铁律</strong>① 每条完整语句后必须以<b>分号 ;</b> 结尾；② 除注释和双引号内，<b>不能出现中文</b>（包括中文分号 <code>；</code>）；③ 一个程序<b>有且仅有一个</b> main，且名字不能拼错（<code>mian</code> 等于没有 main）。</div></div>
+
+        <div class="tabset">
+          <div class="tabs">
+            <button class="tab active" data-tab="std">✅ 标准写法</button>
+            <button class="tab" data-tab="noint">省略 int</button>
+            <button class="tab" data-tab="void">void main</button>
+            <button class="tab" data-tab="noret">省略 return</button>
+          </div>
+          <div class="tab-panel active" data-tab="std">
+            <div class="code" data-name="main.c"><pre><code>#include &lt;stdio.h&gt;
+int main() {
+    printf("hello world\n");
+    return 0;
+}</code></pre></div>
+            <p class="note-foot">推荐！no zuo no die，记住这一种就够。</p>
+          </div>
+          <div class="tab-panel" data-tab="noint">
+            <div class="code" data-name="main.c"><pre><code>#include &lt;stdio.h&gt;
+main() {            // 不会报错
+    printf("hello world\n");
+    return 0;
+}</code></pre></div>
+          </div>
+          <div class="tab-panel" data-tab="void">
+            <div class="code" data-name="main.c"><pre><code>#include &lt;stdio.h&gt;
+void main() {       // 不会报错
+    printf("hello world\n");
+    return 0;
+}</code></pre></div>
+          </div>
+          <div class="tab-panel" data-tab="noret">
+            <div class="code" data-name="main.c"><pre><code>int main() {        // 不会报错
+    printf("hello world\n");
+}</code></pre></div>
+          </div>
+        </div>
+        <div class="callout warn"><div class="ico">🐞</div><div class="body"><strong>两类错误</strong><b>语法错误</b>：编译器直接报错（如漏分号、中文符号）。<b>逻辑错误</b>：没有语法错误，但运行结果不正确——更隐蔽，要靠调试。</div></div>
+
+        <div class="quiz">
+          <div class="quiz-q">C 源代码变成可执行程序，正确的处理顺序是？</div>
+          <ul class="quiz-options">
+            <li data-correct>预处理 → 编译 → 汇编 → 链接</li>
+            <li>编译 → 预处理 → 链接 → 汇编</li>
+            <li>链接 → 编译 → 汇编 → 预处理</li>
+            <li>写完直接运行，不需要任何中间步骤</li>
+          </ul>
+          <div class="quiz-explain"><strong>预处理</strong>（展开 <code>#include</code>、宏）→ <strong>编译</strong>（C 翻译成汇编）→ <strong>汇编</strong>（汇编翻译成机器码目标文件 .o）→ <strong>链接</strong>（把目标文件和库如 printf 合并成可执行文件）。Qt Creator 里点一下"运行"，背后就自动完成了这四步。可在上面的流程演示里逐步回看。</div>
+        </div>
+      </section>
+
+      <!-- ============ 6 多语言对比 ============ -->
+      <section class="block" id="s-multi">
+        <h2><span class="num">6</span>横向对比：各语言怎么打印一句话</h2>
+        <div class="demo">
+          <div class="demo-head">🌐 演示：同一句输出，5 种语言的写法<span class="tag">点击切换</span></div>
+          <div class="demo-body">
+            <div class="tabset">
+              <div class="tabs">
+                <button class="tab active" data-tab="c">C</button>
+                <button class="tab" data-tab="cpp">C++</button>
+                <button class="tab" data-tab="oc">Objective-C</button>
+                <button class="tab" data-tab="java">Java</button>
+                <button class="tab" data-tab="go">Go</button>
+              </div>
+              <div class="tab-panel active" data-tab="c"><div class="code" data-name="hello.c"><pre><code>#include &lt;stdio.h&gt;
+int main() {
+    printf("你好，C 语言");
+    return 0;
+}</code></pre></div></div>
+              <div class="tab-panel" data-tab="cpp"><div class="code" data-name="hello.cpp"><pre><code>#include &lt;iostream&gt;
+using namespace std;
+int main() {
+    cout &lt;&lt; "你好，C 语言" &lt;&lt; endl;
+    return 0;
+}</code></pre></div></div>
+              <div class="tab-panel" data-tab="oc"><div class="code" data-name="hello.m"><pre><code>#import &lt;Foundation/Foundation.h&gt;
+int main() {
+    NSLog(@"你好，C 语言");
+    return 0;
+}</code></pre></div></div>
+              <div class="tab-panel" data-tab="java"><div class="code" data-name="Test.java"><pre><code>class Test {
+    public static void main(String[] args) {
+        System.out.println("你好，C 语言");
+    }
+}</code></pre></div></div>
+              <div class="tab-panel" data-tab="go"><div class="code" data-name="hello.go"><pre><code>package main
+import "fmt"     // 引入 fmt 库
+func main() {
+    fmt.Println("你好，C 语言")
+}</code></pre></div></div>
+            </div>
+            <p class="note-foot">观察：结构都类似（导入库 → main 入口 → 打印），但语法各有差异。打好 C 的底子，迁移到它们会非常快。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 7 注释 ============ -->
+      <section class="block" id="s-comment">
+        <h2><span class="num">7</span>注释：写给人看的说明</h2>
+        <div class="card">
+          <p>注释就是<strong>注解、解释</strong>，用来说明某段/某行代码的含义，方便程序员之间交流。注释可以是任何文字（可以写中文），在 IDE 中通常有特殊颜色，且<strong>不参与编译、不影响运行</strong>。</p>
+        </div>
+
+        <h3 class="sub" id="s-comment-kinds">7.1 两种注释</h3>
+        <div class="grid-2">
+          <div class="card">
+            <strong>单行注释 <code>//</code></strong>
+            <p>作用范围：从 <code>//</code> 到本行末尾。快捷键 <kbd>Ctrl</kbd>+<kbd>/</kbd>。</p>
+            <div class="code" data-name="note.c"><pre><code>printf("hi\n"); // 这行后面都是注释</code></pre></div>
+          </div>
+          <div class="card">
+            <strong>多行注释 <code>/* */</code></strong>
+            <p>作用范围：从第一个 <code>/*</code> 到最近的一个 <code>*/</code>。</p>
+            <div class="code" data-name="note.c"><pre><code>/* 这是
+   多行
+   注释 */</code></pre></div>
+          </div>
+        </div>
+        <div class="callout danger"><div class="ico">⚠️</div><div class="body"><strong>嵌套规则</strong>单行注释里可嵌套单行/多行；多行注释里可嵌套单行；但<b>多行注释不能嵌套多行注释</b>（里层的 <code>*/</code> 会提前结束注释）。</div></div>
+
+        <h3 class="sub" id="s-comment-demo">7.2 注释让代码"会说话"（交互演示）</h3>
+        <div class="demo">
+          <div class="demo-head">🔀 演示：同一段"迷宫小游戏"代码，开/关注释对比<span class="tag">点击切换</span></div>
+          <div class="demo-body">
+            <div class="controls" style="margin-bottom:12px">
+              <button class="btn primary" id="cmtToggle">显示注释版 ✅</button>
+              <span class="note-foot" id="cmtHint">注释不影响运行，但极大提升可读性。</span>
+            </div>
+            <div class="code" data-name="maze.c"><pre><code id="cmtCode" class="c"></code></pre></div>
+          </div>
+        </div>
+
+        <h3 class="sub" id="s-comment-use">7.3 注释的应用场景与好处</h3>
+        <ul class="clean">
+          <li><strong>思路分析</strong>：先把解题步骤用注释列出来（如迷宫："保存地图 → 输出地图 → 控制行走 → 判断是否走出出口"）。</li>
+          <li><strong>说明变量 / 函数</strong>：用 <code>/** @brief @param */</code> 风格说明函数用途与参数。</li>
+          <li><strong>排列实现逻辑</strong>：用编号注释组织代码顺序。</li>
+        </ul>
+        <div class="callout key"><div class="ico">🌟</div><div class="body"><strong>给初学者的好习惯</strong>先写注释（理清思路），再写代码。代码只是思想的一种体现形式而已。</div></div>
+      </section>
+
+      <!-- ============ 8 练习 ============ -->
+      <section class="block" id="s-exercise">
+        <h2><span class="num">8</span>动手练习</h2>
+
+        <div class="exercise">
+          <div class="q">练习 1：用<strong>至少两种方式</strong>在屏幕上输出下面的图案。</div>
+          <div class="code" data-name="output.txt"><pre><code> *** ***
+*********
+ *******
+  ****
+   **</code></pre></div>
+          <details class="answer">
+            <summary>查看参考答案</summary>
+            <p class="note-foot">方式一（每行一个 printf，直观）：</p>
+            <div class="code" data-name="way1.c" data-run><pre><code>#include &lt;stdio.h&gt;
+int main() {
+    printf(" *** *** \n");
+    printf("*********\n");
+    printf(" *******\n");
+    printf("  ****\n");
+    printf("   **\n");
+    return 0;
+}</code></pre></div>
+            <p class="note-foot">方式二（一个 printf 用 \n 换行，紧凑）：</p>
+            <div class="code" data-name="way2.c"><pre><code>#include &lt;stdio.h&gt;
+int main() {
+    printf(" *** *** \n*********\n *******\n  ****\n   **\n");
+    return 0;
+}</code></pre></div>
+            <div class="callout tip"><div class="ico">🧠</div><div class="body"><code>\n</code> 是换行符。两种写法运行结果完全相同——体会"同一结果，多种实现"。</div></div>
+          </details>
+        </div>
+
+        <div class="exercise">
+          <div class="q">练习 2（思考）：下面四段代码哪些能编译通过？为什么？</div>
+          <div class="code" data-name="think.c"><pre><code>// A
+int main(){ printf("hi\n") return 0; }
+// B
+int main(){ printf("hi\n"); ｝   // 注意这个中文大括号
+// C
+void main(){ printf("hi\n"); }
+// D
+int mian(){ return 0; }</code></pre></div>
+          <details class="answer">
+            <summary>查看参考答案</summary>
+            <ul class="clean">
+              <li><strong>A ❌</strong>：<code>printf(...)</code> 后缺少分号，两条语句黏在一起，语法错误。</li>
+              <li><strong>B ❌</strong>：用了中文大括号 <code>｝</code>，除注释/双引号外不能出现中文。</li>
+              <li><strong>C ✅</strong>：<code>void main</code> 是历史遗留写法，多数编译器允许，能通过。</li>
+              <li><strong>D ❌</strong>：函数名拼成了 <code>mian</code>，相当于没有 main，程序无法运行。</li>
+            </ul>
+          </details>
+        </div>
+
+        <div class="exercise">
+          <div class="q">练习 3：给练习 1 的程序补上规范注释（文件说明 + 关键行说明），体会"先写注释再写代码"。</div>
+          <details class="answer">
+            <summary>查看参考思路</summary>
+            <div class="code" data-name="way1_doc.c"><pre><code>/*
+ * 项目：第一个 C 语言程序 —— 打印图案
+ * 思路：用 5 条 printf 逐行输出，行尾用 \n 换行
+ */
+#include &lt;stdio.h&gt;
+int main() {
+    printf(" *** *** \n");  // 第一行
+    printf("*********\n");   // 第二行
+    // ……其余行同理
+    return 0;               // 程序正常结束
+}</code></pre></div>
+          </details>
+        </div>
+      </section>
+
+      <!-- ============ 实践与巩固 ============ -->
+      <section class="block" id="s-extend">
+        <h2><span class="num">+</span>实践与巩固</h2>
+
+        <div class="lesson-plan">
+          <div class="plan-item"><span class="time">第 1 步</span><strong>建立全局图景</strong><p>沿着“人类语言 → C 源代码 → 机器码 → 程序运行”的路线，认识编程语言存在的原因。</p></div>
+          <div class="plan-item"><span class="time">第 2 步</span><strong>读懂 Hello World</strong><p>逐行认识头文件、<code>main</code>、语句、字符串和返回值分别做什么。</p></div>
+          <div class="plan-item"><span class="time">第 3 步</span><strong>编译并运行</strong><p>亲手把源文件变成可执行程序；出现报错时，先定位行号，再读懂错误类型。</p></div>
+          <div class="plan-item"><span class="time">第 4 步</span><strong>写一张程序名片</strong><p>完成个人信息输出、图案打印和注释三项小任务，让代码既能运行也便于阅读。</p></div>
+          <div class="plan-item"><span class="time">第 5 步</span><strong>修正常见错误</strong><p>逐一检查分号、英文符号、成对括号和保存状态，建立第一次调试习惯。</p></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <strong>动手走一遍：一次完整开发循环</strong>
+            <ol class="task-list">
+              <li>新建 <code>card.c</code>，先写注释说明程序用途、作者、日期。</li>
+              <li>写出 <code>#include &lt;stdio.h&gt;</code> 与 <code>int main(void)</code> 框架。</li>
+              <li>用多条 <code>printf</code> 输出姓名、课程、座右铭和一个简单图案。</li>
+              <li>故意删掉一个分号，观察编译器怎样提示错误行和错误类型。</li>
+              <li>修复错误，再改进缩进和注释，形成第一份可展示代码。</li>
+            </ol>
+          </div>
+          <div class="card">
+            <strong>参考代码：个人信息名片</strong>
+            <div class="code" data-name="card.c" data-run><pre><code class="c">#include &lt;stdio.h&gt;
+
+int main(void)
+{
+    printf("姓名：Li Hua\n");
+    printf("课程：C 语言程序设计\n");
+    printf("目标：写出清晰、可靠、能运行的程序\n");
+    printf("+----------------------+\n");
+    printf("|   Hello, C World!    |\n");
+    printf("+----------------------+\n");
+    return 0;
+}</code></pre></div>
+          </div>
+        </div>
+
+        <div class="diagnose-grid">
+          <div class="diagnose-card"><strong>错误 1：中文标点</strong><p><code>printf("hi")；</code> 中的中文分号不是 C 语法符号，必须改成英文 <code>;</code>。</p></div>
+          <div class="diagnose-card"><strong>错误 2：字符串没闭合</strong><p><code>printf("hello);</code> 会让编译器误以为后面内容都属于字符串。</p></div>
+          <div class="diagnose-card"><strong>错误 3：括号不配对</strong><p>先检查 <code>()</code>、<code>{}</code>、<code>""</code> 是否成双出现，再看具体报错。</p></div>
+          <div class="diagnose-card"><strong>错误 4：运行旧程序</strong><p>修改代码后要重新保存、重新编译，否则看到的仍可能是上一次的可执行文件。</p></div>
+        </div>
+
+        <div class="exercise">
+          <div class="q">巩固练习：把“个人信息名片”升级成 3 个版本。</div>
+          <details class="answer"><summary>展开要求</summary>
+            <ul class="clean">
+              <li>基础版：至少输出 5 行信息，并保证缩进、分号、括号完全正确。</li>
+              <li>进阶版：用多行注释写清程序功能，用单行注释解释关键语句。</li>
+              <li>挑战版：设计一个不少于 5 行的 ASCII 图案，要求代码可读且输出整齐。</li>
+            </ul>
+          </details>
+        </div>
+      </section>
+
+      <!-- codex-course-projects:start -->
+      <section class="block" id="s-qt-projects">
+        <h2><span class="num">Qt</span>配套 Qt Creator 代码项目</h2>
+        <div class="callout key"><div class="ico">🧩</div><div class="body"><strong>使用方式</strong>本节配套代码已按章节放在 <code>lectures/code/lesson01</code>。每个目录都有 <code>.pro</code> 文件，Qt Creator 选择“打开文件或项目”后打开对应 <code>.pro</code> 即可运行。</div></div>
+        <div class="project-grid">
+          <article class="project-card warmup">
+            <div class="project-kicker">课前小问题</div>
+            <h3>修好 Hello World</h3>
+            <p>用于上课前 5 到 10 分钟快速唤醒上一讲知识。建议先让学生预测输出，再在 Qt Creator 中运行验证。</p>
+            <p class="project-open">Qt Creator：<a href="code/lesson01/warmup_hello_fix/warmup_hello_fix.pro">warmup_hello_fix.pro</a></p>
+          </article>
+          <article class="project-card"><div class="project-kicker">说明</div><h3>本讲以环境和第一个程序为主</h3><p>从第 2 讲开始，每讲增加 1 个可运行课堂项目，用来支撑三小时课堂中的问题分析和代码讲解。</p></article>
+        </div>
+        
+      </section>
+      <!-- codex-course-projects:end -->
+
+
+      <section class="block" id="s-resources">
+        <h2><span class="num">★</span>延伸学习与工具</h2>
+        <p class="note-foot">入门阶段最重要的是亲手跑通一个程序。下面的在线编译器无需安装环境，复制代码即可运行，也可以逐行观察程序执行。</p>
+        <div class="resources">
+          <a class="res-item tool" href="https://pythontutor.com/c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🧠</span>
+            <span class="res-meta"><strong>Python Tutor · C 在线运行/可视化</strong><span>免安装，直接运行 Hello World，还能逐行看程序怎么执行。</span><span class="host">pythontutor.com</span></span>
+          </a>
+          <a class="res-item course" href="https://cs50.harvard.edu/x/" target="_blank" rel="noopener">
+            <span class="res-ico">🎓</span>
+            <span class="res-meta"><strong>哈佛 CS50x · 计算机科学导论</strong><span>用 C 讲编程思维，全球最受欢迎的入门课，B站有中文字幕。</span><span class="host">cs50.harvard.edu</span></span>
+          </a>
+          <a class="res-item video" href="https://search.bilibili.com/all?keyword=%E7%BF%81%E6%81%BA%20C%E8%AF%AD%E8%A8%80%E7%A8%8B%E5%BA%8F%E8%AE%BE%E8%AE%A1" target="_blank" rel="noopener">
+            <span class="res-ico">▶</span>
+            <span class="res-meta"><strong>浙大翁恺《C语言程序设计》</strong><span>国家级精品课，从零开始，配合本课程食用。</span><span class="host">bilibili.com</span></span>
+          </a>
+          <a class="res-item doc" href="https://wangdoc.com/clang/" target="_blank" rel="noopener">
+            <span class="res-ico">📖</span>
+            <span class="res-meta"><strong>阮一峰《C 语言入门教程》</strong><span>中文、简洁、可检索，可用于回看概念与语法细节。</span><span class="host">wangdoc.com</span></span>
+          </a>
+          <a class="res-item tool" href="https://godbolt.org/" target="_blank" rel="noopener">
+            <span class="res-ico">⚙️</span>
+            <span class="res-meta"><strong>Compiler Explorer (Godbolt)</strong><span>看你的 C 代码被编译成什么汇编/机器码，呼应本讲"翻译"演示。</span><span class="host">godbolt.org</span></span>
+          </a>
+          <a class="res-item course" href="https://csguide.cn/roadmap/c/how_to_learn_c.html" target="_blank" rel="noopener">
+            <span class="res-ico">🗺️</span>
+            <span class="res-meta"><strong>编程指北 · C 语言学习路线</strong><span>系统的学习路线与资源清单，帮你规划整条 C 之路。</span><span class="host">csguide.cn</span></span>
+          </a>
+        </div>
+        <div class="aside history">
+          <span class="aside-tag">📜 一点冷知识：C 与 UNIX</span>
+          <p>1972 年 <strong>Dennis Ritchie</strong> 在贝尔实验室发明 C，最初就是为了重写 <strong>UNIX</strong> 操作系统。1973 年 UNIX 用 C 重写后，第一次实现了操作系统的"<strong>跨硬件移植</strong>"——UNIX 传到哪，C 就火到哪。今天你的手机（Android/iOS 内核）、电脑、服务器，底层几乎都流淌着 C 的血液。学好 C，就是握住了现代计算的"地基"。</p>
+        </div>
+      </section>
+
+      <!-- ============ 小结 ============ -->
+      <section class="block" id="s-summary">
+        <h2><span class="num">9</span>本讲小结</h2>
+        <div class="card">
+          <ul class="clean">
+            <li>计算机只认 0/1；<strong>程序</strong>是用<strong>计算机语言</strong>写的指令集合。</li>
+            <li>语言分<strong>机器 / 汇编 / 高级</strong>三类；C 是兼具"高级语言易读 + 接近硬件高效"的经典高级语言。</li>
+            <li>C 由 CPL→BCPL→B→C 演进而来；标准有 C89 / C99 / <strong>C11</strong>。</li>
+            <li>一个程序<strong>有且仅有一个 main</strong>；<code>#include &lt;stdio.h&gt;</code> 引入 <code>printf</code>。</li>
+            <li>源代码经<strong>预处理 → 编译 → 汇编 → 链接</strong>成为可执行文件再运行。</li>
+            <li>语句以<strong>分号</strong>结尾、不写中文符号；用<strong>注释</strong>表达思路、提升可读性。</li>
+          </ul>
+        </div>
+        <div class="callout key"><div class="ico">➡️</div><div class="body"><strong>下一讲预告</strong>第 2 讲《数据 · 变量 · 输入输出》：关键字与标识符、数据类型、常量与变量，以及 <code>printf</code> / <code>scanf</code> 的格式化用法。</div></div>
+
+        <div class="lesson-nav">
+          <a class="disabled">‹ 已是第一讲</a>
+          <a href="02-数据变量与输入输出.html">第 2 讲 · 数据 · 变量 · 输入输出 ›</a>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="assets/lecture.js"></script>
+  <script>
+    // ====== 本讲交互逻辑 ======
+    const { $, $$ } = window.LJ;
+
+    // --- 运行时硬件协作 ---
+    const RUNTIME = [
+      "在编辑器中写下并保存 <code>main.c</code>。此时它只是人能读懂的源代码文本。",
+      "编译链接后得到的可执行文件也保存在磁盘里。双击运行或在 IDE 中点运行，就是请求操作系统加载它。",
+      "操作系统把程序指令、全局数据和运行时需要的空间装进内存。第 6 讲会进一步看变量和数组如何占用这些格子。",
+      "CPU 从内存取出一条条机器指令并执行：调用 printf、处理数据、跳转到下一条指令。",
+      "printf 把字符交给系统的输出设备，最终你在屏幕上看到 <code>Hello World</code>。"
+    ];
+    function showRuntime(i){
+      $$("#runtimeMap .runtime-node").forEach((node, n) => node.classList.toggle("active", n === i));
+      $("#runtimeOut").innerHTML = `<span class="t">第 ${i + 1} 步</span><br>${RUNTIME[i]}`;
+    }
+    $$("#runtimeMap .runtime-node").forEach(node => node.addEventListener("click", () => showRuntime(+node.dataset.runtime)));
+    showRuntime(0);
+
+    // --- D3: Hello World 拆解 ---
+    const HW = {
+      inc: ["#include &lt;stdio.h&gt;", "预处理指令：把 stdio.h 头文件的内容引入进来，这样才能使用里面声明的 printf 函数。注意它不是一条普通语句，结尾不加分号。"],
+      rt:  ["int", "返回值类型：表示 main 函数执行完会返回一个整数。"],
+      name:["main", "函数名：main 是主函数固定的名字，程序运行时由系统自动调用它。"],
+      paren:["()", "圆括号：表明这是一个函数；括号里可以放参数，这里为空表示不接收参数。"],
+      brace:["{", "左大括号：函数体的开始。{ } 之间就是这个函数要做的事情。"],
+      brace2:["}", "右大括号：函数体的结束。"],
+      printf:["printf(\"hello world\\n\");", "调用 printf 函数，把双引号里的内容输出到屏幕。\\n 表示换行。语句以分号结尾。"],
+      ret: ["return 0;", "返回整数 0 给系统，通常表示「程序正常结束」。"]
+    };
+    const hwExplain = $("#hwExplain");
+    $$(".hw-part").forEach((p) => p.addEventListener("click", () => {
+      $$(".hw-part").forEach((x) => x.classList.remove("sel"));
+      p.classList.add("sel");
+      const info = HW[p.dataset.k];
+      if (info) hwExplain.innerHTML = `<span class="t">${info[0]}</span><br>${info[1]}`;
+    }));
+
+    // --- D2: 时间线 ---
+    const TL = [
+      ["1957 · FORTRAN", "IBM 的 John Backus 团队发布 FORTRAN，是第一门被广泛使用的高级语言。它让科学家不必再手写汇编，证明了「高级语言 + 编译器」这条路走得通，是一切高级语言的开端。"],
+      ["1958 · LISP", "John McCarthy 设计 LISP，函数式编程与表处理的鼻祖。它和 FORTRAN 一起，奠定了高级语言的两大流派，影响延续至今。"],
+      ["1960 · ALGOL 60", "国际团队推出 ALGOL 60，首次系统性引入「块结构 { }、作用域、结构化控制流」等现代语言基石。它不是为某台机器设计，而是描述算法的通用语言——正是 C 的祖先 CPL 的直接源头。"],
+      ["1963 · CPL", "英国剑桥大学与伦敦大学基于 ALGOL 60 推出 CPL（Combined Programming Language）。它想兼顾「接近硬件」与「功能强大」，结果<strong>规模过大、难以实现</strong>，几乎没真正普及。"],
+      ["1967 · BCPL", "剑桥大学的 Martin Richards 把臃肿的 CPL 大刀阔斧简化，推出 BCPL（Basic CPL）。精练、接近硬件，可用来写编译器和系统软件——「做减法」的思路从此定调。"],
+      ["1969 · B 语言", "贝尔实验室的 Ken Thompson 在 BCPL 基础上进一步精简，设计出 B 语言，并用于初代 UNIX。但 B 太简单：<strong>没有数据类型</strong>（一切皆机器字），难以高效处理不同种类的数据。"],
+      ["1972 · C 语言诞生 ★", "贝尔实验室的 Dennis Ritchie 在 B 的基础上「做加法」——补上 <strong>数据类型（int/char/float…）、结构体</strong> 等关键能力，同时保留 B 精练、贴近硬件的优点。C 语言正式诞生，名字取自 BCPL 的第二个字母。"],
+      ["1973 · 用 C 重写 UNIX", "Thompson 与 Ritchie 用 C 重写了整个 UNIX 操作系统——这是历史性的一步：操作系统第一次可以<strong>跨硬件移植</strong>。UNIX 传播到哪里，C 就跟到哪里，C 由此一战成名、风靡全球。"],
+      ["1978 · K&R C", "Kernighan 与 Ritchie 合著《The C Programming Language》（人称「K&R」）。在没有官方标准的年代，这本书就是<strong>事实标准</strong>，也是无数程序员的 C 语言圣经。"],
+      ["1989 · ANSI C（C89）", "美国国家标准局 ANSI 发布第一个官方 C 标准 C89（次年 ISO 采纳为 C90）。语言终于有了统一规范，不同厂商的编译器开始「说同一种 C」，可移植性大增。"],
+      ["1999 · C99", "ISO 修订标准 C99：新增 <code>//</code> 单行注释、<code>bool</code> 布尔类型、变长数组、<code>long long</code>、可在任意位置声明变量等，更现代、更好用。"],
+      ["2011+ · C11 → C23", "C11 引入多线程、原子操作、<code>_Generic</code> 等；随后 C17/C18 做修订完善，C23 继续现代化。C 语言历经 50 余年仍在持续进化，稳居系统级编程的基石地位。"]
+    ];
+    const tlExplain = $("#tlExplain");
+    function showTL(i){
+      $$(".tl-node").forEach((n) => n.classList.toggle("active", +n.dataset.i === i));
+      tlExplain.innerHTML = `<span class="t">${TL[i][0]}</span><br>${TL[i][1]}`;
+    }
+    $$(".tl-node").forEach((n) => n.addEventListener("click", () => showTL(+n.dataset.i)));
+    showTL(6); // 默认高亮「C 语言诞生」
+
+    // --- D2b: 翻译链对照（高级语言 → 汇编 → 机器码） ---
+    const XL = {
+      hi: ["result = 1 + 1;（高级语言）",
+        "这一条 C 语句，编译器把它翻译成了下面<strong>两条</strong>汇编/机器指令：先把 1 放进寄存器 AX，再把 1 加上去。这就是「一条高级语句 → 多条机器指令（1:N）」。换一种 CPU，编译器会生成不同的机器码，但你写的 C 语句不用改——这正是可移植性。"],
+      a0: ["MOV AX, 1  →  机器码 B8 01 00",
+        "<strong>MOV AX, 1</strong> = 把数字 1 装入寄存器 AX。机器码 <span style='color:#c2410c'>B8</span>(=10111000) 是<strong>操作码 opcode</strong>，含义「把一个数装入 AX」；后面的 <span style='color:#15803d'>01 00</span> 是<strong>操作数</strong>，即数字 1（低字节在前，称为小端序）。"],
+      a1: ["ADD AX, 1  →  机器码 05 01 00",
+        "<strong>ADD AX, 1</strong> = 把数字 1 加到 AX 上。机器码 <span style='color:#c2410c'>05</span>(=00000101) 是操作码「AX 加上一个数」；<span style='color:#15803d'>01 00</span> 是被加数 1。执行完 AX 里就是 2。"]
+    };
+    const xlExplain = $("#xlExplain");
+    function selectXL(k){
+      $$(".asm-line").forEach((x) => x.classList.toggle("sel", x.dataset.k === k));
+      $$(".mc-line").forEach((x) => x.classList.toggle("sel", x.dataset.k === k));
+      const info = XL[k];
+      if (info) xlExplain.innerHTML = `<span class="t">${info[0]}</span><br>${info[1]}`;
+    }
+    $$(".asm-line").forEach((line) => line.addEventListener("click", () => selectXL(line.dataset.k)));
+    $(".xl-hi").addEventListener("click", () => {
+      $$(".asm-line, .mc-line").forEach((x) => x.classList.remove("sel"));
+      xlExplain.innerHTML = `<span class="t">${XL.hi[0]}</span><br>${XL.hi[1]}`;
+    });
+
+    // --- D4: 编译运行流程 ---
+    const FLOW = [
+      ["① 源代码 (.c)", "你用 C 语言写下的文本文件，人能读懂，计算机还不能直接执行。", "main.c\n--------\n#include <stdio.h>\nint main(){\n  printf(\"hi\\n\");\n}"],
+      ["② 预处理 (Preprocess)", "处理 # 开头的指令：展开 #include 头文件、替换宏等，得到一个「展开后」的源代码。", "main.i\n--------\n... stdio.h 的内容 ...\nint main(){\n  printf(\"hi\\n\");\n}"],
+      ["③ 编译 (Compile)", "把预处理后的 C 代码翻译成汇编语言。语法错误通常在这一步被报出。", "main.s\n--------\nmov ...\ncall printf\nret"],
+      ["④ 汇编 (Assemble)", "把汇编代码翻译成机器能识别的二进制目标文件（机器码）。", "main.o\n--------\n01001000 1000...\n(二进制目标文件)"],
+      ["⑤ 链接 (Link)", "把目标文件与用到的库（如 printf 所在的 C 标准库）合并，生成最终可执行文件。", "main.exe\n--------\n可执行程序\n(含 printf 的实现)"],
+      ["⑥ 运行 (Run)", "双击或在终端执行可执行文件，CPU 逐条执行机器指令，屏幕上出现结果。", "$ ./main\nhi\n$ _"]
+    ];
+    let fi = 0;
+    const flowTitle = $("#flowTitle"), flowDesc = $("#flowDesc"), flowArt = $("#flowArt");
+    function showFlow(i){
+      fi = Math.max(0, Math.min(FLOW.length - 1, i));
+      flowTitle.textContent = FLOW[fi][0];
+      flowDesc.textContent = FLOW[fi][1];
+      flowArt.textContent = FLOW[fi][2];
+      $$("#flowSteps .step").forEach((s) => {
+        const n = +s.dataset.i;
+        s.classList.toggle("active", n === fi);
+        s.classList.toggle("done", n < fi);
+      });
+      $("#flowPrev").disabled = fi === 0;
+      $("#flowNext").disabled = fi === FLOW.length - 1;
+    }
+    $$("#flowSteps .step").forEach((s) => s.addEventListener("click", () => showFlow(+s.dataset.i)));
+    $("#flowPrev").addEventListener("click", () => showFlow(fi - 1));
+    $("#flowNext").addEventListener("click", () => showFlow(fi + 1));
+    showFlow(0);
+
+    // --- D7: 注释开关 ---
+    const CODE_NO_COMMENT =
+`void printMap(char map[6][7], int row, int col);
+int main() {
+    char map[6][7] = {
+        {'#','#','#','#','#','#','#'},
+        {'#',' ',' ',' ','#',' ',' '},
+        {'#','R',' ','#','#',' ','#'},
+        {'#',' ',' ',' ','#',' ','#'},
+        {'#','#',' ',' ',' ',' ','#'},
+        {'#','#','#','#','#','#','#'}
+    };
+    int row = sizeof(map)/sizeof(map[0]);
+    int col = sizeof(map[0])/sizeof(map[0][0]);
+    printMap(map, row, col);
+    int pRow = 2, pCol = 1;
+    while ('R' != map[1][6]) {
+        char run = getchar();
+        switch (run) {
+            case 's': pRow++; break;
+            case 'w': pRow--; break;
+        }
+        printMap(map, row, col);
+    }
+    return 0;
+}`;
+    const CODE_WITH_COMMENT =
+`/*
+   R 代表人，# 代表墙
+   思路：
+   1. 用二维数组保存迷宫地图
+   2. 输出地图
+   3. 接收 w/s/a/d 控制小人行走
+   4. 判断是否走到出口
+*/
+// 声明：打印地图
+void printMap(char map[6][7], int row, int col);
+int main() {
+    // 1. 定义二维数组保存迷宫地图
+    char map[6][7] = {
+        {'#','#','#','#','#','#','#'},
+        {'#',' ',' ',' ','#',' ',' '},
+        {'#','R',' ','#','#',' ','#'},
+        {'#',' ',' ',' ','#',' ','#'},
+        {'#','#',' ',' ',' ',' ','#'},
+        {'#','#','#','#','#','#','#'}
+    };
+    // 2. 计算地图的行数和列数
+    int row = sizeof(map)/sizeof(map[0]);
+    int col = sizeof(map[0])/sizeof(map[0][0]);
+    // 3. 输出地图
+    printMap(map, row, col);
+    int pRow = 2, pCol = 1;     // 记录人物位置
+    // 4. 控制人物行走，直到走出出口
+    while ('R' != map[1][6]) {
+        char run = getchar();   // 接收用户输入
+        switch (run) {
+            case 's': pRow++; break;   // 向下
+            case 'w': pRow--; break;   // 向上
+        }
+        printMap(map, row, col);
+    }
+    return 0;
+}`;
+    let withCmt = true;
+    const cmtCode = $("#cmtCode"), cmtToggle = $("#cmtToggle"), cmtHint = $("#cmtHint");
+    function renderCmt(){
+      cmtCode.dataset.hl = "";
+      cmtCode.innerHTML = window.LJ.highlightC(withCmt ? CODE_WITH_COMMENT : CODE_NO_COMMENT);
+      cmtToggle.textContent = withCmt ? "切换到无注释版 🚫" : "切换到注释版 ✅";
+      cmtHint.textContent = withCmt
+        ? "有注释：思路、变量、步骤一目了然，团队协作更顺畅。"
+        : "无注释：能运行，但别人（甚至几周后的你）很难快速读懂。";
+    }
+    cmtToggle.addEventListener("click", () => { withCmt = !withCmt; renderCmt(); });
+    renderCmt();
+  </script>
+</body>
+</html>
