@@ -723,7 +723,18 @@ body.dark .btn.danger{color:#fff}
     <!-- ==== 功能：学习 START ==== -->
     <section class="page" id="page-study">
       <div class="page-title">学习</div>
-      <div class="page-sub">错题和知识点合成一套卡：先自己回忆，再翻面看答案，按遗忘曲线排下次</div>
+      <div class="page-sub">按科目分开学：每个科目有自己的卡片和导入入口，先自己回忆，再翻面看答案</div>
+
+      <div class="card wide">
+        <h2>📚 我的科目 <span class="tag" id="stSubjCount" style="margin-left:auto"></span></h2>
+        <div class="chips" id="stSubjChips"></div>
+        <div class="row" style="flex-wrap:wrap">
+          <input type="text" id="stNewSubj" placeholder="新科目名，比如 四级英语 / C 语言 / 高等数学" style="flex:1;min-width:180px" onkeydown="if(event.key==='Enter')Study.addSubject()">
+          <button class="btn sm" onclick="Study.addSubject()">+ 添加科目</button>
+        </div>
+        <div class="row" id="stSubjOps" style="margin-top:8px;flex-wrap:wrap;display:none"></div>
+        <p class="hint">点科目名切换；卡片只按当前科目显示和复习。每个科目都能单独加卡、导入文件、粘贴导入。</p>
+      </div>
 
       <div class="card wide">
         <h2>🔁 今天要复习 <span class="tag" id="stCount" style="margin-left:auto"></span></h2>
@@ -733,12 +744,13 @@ body.dark .btn.danger{color:#fff}
       </div>
 
       <div class="card">
-        <h2>➕ 加一张卡</h2>
+        <h2>➕ 加一张卡 <span class="hint" id="stAddTo" style="margin-left:auto"></span></h2>
         <div class="chips" id="stTabs">
           <button class="chip on" data-kind="mistake" onclick="Study.setTab('mistake')">错题</button>
           <button class="chip" data-kind="know" onclick="Study.setTab('know')">知识点</button>
         </div>
-        <div class="row"><input type="text" id="stSubj" placeholder="科目，比如 高等数学 / C 语言"></div>
+        <div class="row"><input type="text" id="stSubj" list="stSubjList" placeholder="科目（可写新科目名，留空则用当前科目）"></div>
+        <datalist id="stSubjList"></datalist>
         <div id="stFields">
           <div id="stF-mistake">
             <textarea id="stQuestion" placeholder="题目 / 题干（正面）" style="margin-top:8px"></textarea>
@@ -754,7 +766,7 @@ body.dark .btn.danger{color:#fff}
       </div>
 
       <div class="card">
-        <h2>📚 全部卡片 <span class="tag" id="stListCount" style="margin-left:auto"></span></h2>
+        <h2>📖 卡片列表 <span class="tag" id="stListCount" style="margin-left:auto"></span></h2>
         <div class="chips" id="stChips"></div>
         <div id="stLegacy" style="margin:-2px 0 4px"></div>
         <div id="stListOps" style="margin:-4px 0 4px"></div>
@@ -1181,7 +1193,8 @@ body.dark .btn.danger{color:#fff}
     <div class="rc-h"><span>📥 导入知识点</span>
       <span class="rc-act"><button class="pe-x" onclick="Study.closeImport()" aria-label="关闭">✕</button></span>
     </div>
-    <p class="hint" style="margin-top:0">每张卡片第一行写 <b>科目 | 标题</b>，下面几行写正文；多张卡片之间用一行 <b>---</b> 分开。也支持一行写完：<b>科目 | 标题 | 正文</b>（正文里的换行可写 <b>\n</b>）。导入后会进「学习」的复习队列，今天就能开始复习。</p>
+    <p class="hint" style="margin-top:0">每张卡片第一行写 <b>科目 | 标题</b>，下面几行写正文；多张卡片之间用一行 <b>---</b> 分开。也支持一行写完：<b>科目 | 标题 | 正文</b>（正文里的换行可写 <b>\n</b>）。</p>
+    <div class="row" style="margin-top:8px"><span class="hint" style="margin:0;white-space:nowrap">导入到科目</span><select id="impSubj" style="flex:1"></select></div>
     <textarea id="knowImpText" style="margin-top:8px;min-height:150px" spellcheck="false"></textarea>
     <div class="row" style="margin-top:8px;flex-wrap:wrap">
       <button class="btn sm" onclick="Study.doImport()">导入</button>
@@ -1198,6 +1211,7 @@ body.dark .btn.danger{color:#fff}
     </div>
     <p class="hint" style="margin-top:0">支持 <b>.txt / .md / .csv / .docx / .pptx / .xlsx / .pdf</b>。文件只在你的设备上解析，不会上传；扫描版 PDF、图片型 PPT 提不出文字。</p>
     <p class="hint" style="margin-top:4px">切卡规则：按标题 / 段落 / 编号条目切成卡，<b>正面是标题或中文提示，背面是原文知识点</b>（不挖空、不改写）；一行中文配一行英文时（作文模板、单词表），中文当正面、英文原文当背面；提示语和页码会被跳过。自动切的不一定合意，点每张的「编辑」可改正面 / 背面，不要的取消勾选。</p>
+    <div class="row" style="margin-top:8px"><span class="hint" style="margin:0;white-space:nowrap">导入到科目</span><select id="stFileSubj" style="flex:1"></select></div>
     <p class="hint" id="stFileMsg" style="margin:6px 0"></p>
     <div id="stFilePreview" style="max-height:46vh;overflow:auto;margin-top:6px"></div>
     <div class="row" style="margin-top:8px;flex-wrap:wrap">
@@ -2462,6 +2476,8 @@ const Study = {
   filter: '',
   chips: [],
   sess: null,
+  current: '',          // '' = 全部科目；否则只显示/复习这一个科目
+  _subjNames: [],
   PACK: [
     { subject: '高等数学', title: '泰勒展开（必背 8 个）', body:
 'e^x = 1 + x + x²/2! + x³/3! + o(x³)\nsin x = x − x³/3! + x⁵/5! + o(x⁵)\ncos x = 1 − x²/2! + x⁴/4! + o(x⁴)\nln(1+x) = x − x²/2 + x³/3 + o(x³)\n(1+x)^α = 1 + αx + α(α−1)x²/2! + o(x²)\n1/(1−x) = 1 + x + x² + x³ + o(x³)\ntan x = x + x³/3 + o(x³)\narctan x = x − x³/3 + o(x³)\n考点：求极限时展开到与分母同阶；加减法里慎用等价无穷小替换。' },
@@ -2492,6 +2508,129 @@ const Study = {
     }));
     return one('mistakes', 'mistake').concat(one('know_cards', 'know'));
   },
+
+  /* ── 科目栏：可自己添加 / 重命名 / 删除，卡片按 subject 字段归属 ── */
+  subjects(){
+    const stored = Store.list('study_subjects').slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    const names = stored.map(x => x.name).filter(Boolean);
+    this.all().forEach(c => { if (c.subject && names.indexOf(c.subject) < 0) names.push(c.subject); });
+    return names;
+  },
+  ensureSubjects(){
+    if (Store.list('study_subjects').length) return;
+    const hasBlank = ['mistakes', 'know_cards'].some(k => Store.list(k).some(x => !x.subject));
+    if (hasBlank) {
+      ['mistakes', 'know_cards'].forEach(k => Store.list(k).filter(x => !x.subject)
+        .forEach(x => Store.upsert(k, { id: x.id, subject: '未分类' })));
+    }
+    const names = [...new Set(this.all().map(c => c.subject).filter(Boolean))];
+    names.forEach((n, i) => Store.upsert('study_subjects', { name: n, order: i }));
+  },
+  registerSubject(name){
+    name = String(name || '').trim().slice(0, 20);
+    if (!name) return;
+    const list = Store.list('study_subjects');
+    if (list.some(x => x.name === name)) return;
+    Store.upsert('study_subjects', { name, order: list.length });
+  },
+  renderSubjects(){
+    const names = this.subjects();
+    this._subjNames = names;
+    const all = this.all();
+    const cnt = n => n ? all.filter(c => c.subject === n).length : all.length;
+    const box = document.getElementById('stSubjChips');
+    if (box) {
+      const items = [{ v: '', label: '全部科目', n: all.length }].concat(names.map(n => ({ v: n, label: n, n: cnt(n) })));
+      box.innerHTML = items.map((x, i) =>
+        '<button class="chip ' + (this.current === x.v ? 'on' : '') + '" onclick="Study.setSubjectIdx(' + i + ')">' +
+        Util.esc(x.label) + ' <span style="opacity:.72;font-size:12px">' + x.n + '</span></button>').join('');
+    }
+    const cEl = document.getElementById('stSubjCount');
+    if (cEl) cEl.textContent = names.length + ' 个科目';
+    const dl = document.getElementById('stSubjList');
+    if (dl) dl.innerHTML = names.map(n => '<option value="' + Util.esc(n) + '"></option>').join('');
+    const ops = document.getElementById('stSubjOps');
+    if (ops) {
+      ops.style.display = this.current ? '' : 'none';
+      ops.innerHTML = this.current
+        ? '<span class="hint" style="margin:0;align-self:center">当前科目：<b>' + Util.esc(this.current) + '</b>（' + cnt(this.current) + ' 张卡）</span>' +
+          '<button class="btn ghost sm" onclick="Study.renameSubject()">重命名科目</button>' +
+          '<button class="btn ghost sm" style="color:#c8553d;border-color:rgba(200,85,61,.4)" onclick="Study.delSubject()">删除科目</button>'
+        : '';
+    }
+    const addTo = document.getElementById('stAddTo');
+    if (addTo) addTo.textContent = this.current ? ('将加到「' + this.current + '」') : '将按下面写的科目保存';
+    // 两个导入弹窗的科目下拉：当前科目优先，另有「按文件名 / 内容自动」
+    [['impSubj', 'impSubj'], ['stFileSubj', 'stFileSubj']].forEach(pair => {
+      const sel = document.getElementById(pair[0]);
+      if (!sel) return;
+      const auto = '__auto__';
+      sel.innerHTML = '<option value="' + auto + '">按文件名 / 内容自动</option>' +
+        names.map(n => '<option value="' + Util.esc(n) + '">' + Util.esc(n) + '</option>').join('');
+      sel.value = this.current || auto;
+    });
+  },
+  setSubjectIdx(i){ this.setSubject(this._subjNames[i - 1] || ''); },
+  setSubject(name){
+    this.current = name || '';
+    this.filter = '';
+    if (this.sess) { this.sess = null; UI.toast('已切换科目，退出了刚才的复习'); }
+    this.render();
+  },
+  addSubject(){
+    const inp = document.getElementById('stNewSubj');
+    const name = String(inp && inp.value || '').trim().replace(/[|｜]/g, '').slice(0, 20);
+    if (!name) return UI.toast('先写科目名');
+    if (this.subjects().indexOf(name) >= 0) return UI.toast('这个科目已经有了');
+    this.registerSubject(name);
+    if (inp) inp.value = '';
+    this.setSubject(name);
+    UI.toast('已添加科目「' + name + '」');
+  },
+  renameSubject(){
+    const old = this.current;
+    if (!old) return UI.toast('先选一个科目');
+    const raw = prompt('把科目「' + old + '」改名为：', old);
+    if (!raw) return;
+    const name = String(raw).trim().replace(/[|｜]/g, '').slice(0, 20);
+    if (!name || name === old) return;
+    if (this.subjects().indexOf(name) >= 0) return UI.toast('这个科目已经有了');
+    const rec = Store.list('study_subjects').find(x => x.name === old);
+    if (rec) Store.upsert('study_subjects', { id: rec.id, name: name });
+    else { this.registerSubject(name); this.ensureSubjects(); }
+    ['mistakes', 'know_cards'].forEach(k => Store.list(k).filter(x => x.subject === old)
+      .forEach(x => Store.upsert(k, { id: x.id, subject: name })));
+    this.current = name;
+    this.render();
+    UI.toast('已改名为「' + name + '」，卡片也跟着改了');
+  },
+  delSubject(){
+    const name = this.current;
+    if (!name) return UI.toast('先选一个科目');
+    const n = this.all().filter(c => c.subject === name).length;
+    const to = name === '未分类' ? '其他' : '未分类';
+    if (!confirm('删除科目「' + name + '」？它下面的 ' + n + ' 张卡会移到「' + to + '」，不会删除。')) return;
+    const rec = Store.list('study_subjects').find(x => x.name === name);
+    if (rec) Store.softDelete('study_subjects', rec.id);
+    ['mistakes', 'know_cards'].forEach(k => Store.list(k).filter(x => x.subject === name)
+      .forEach(x => Store.upsert(k, { id: x.id, subject: to })));
+    this.registerSubject(to);
+    this.current = '';
+    this.render();
+    UI.toast('科目已删除，卡片移到了「' + to + '」');
+  },
+  writeSubject(){
+    if (this.current) return this.current;
+    const inp = document.getElementById('stSubj');
+    const v = inp && String(inp.value || '').trim();
+    return v || '未分类';
+  },
+  subjectFromSelect(id){
+    const sel = document.getElementById(id);
+    const v = sel && sel.value;
+    return v && v !== '__auto__' ? v : '';
+  },
+
   /* 旧规则（挖空 / 标题+整段分段）导入的卡：cv < 3。现在导入的规则是「正面标题、背面整块原文」 */
   legacyCards(){
     return this.all().filter(c => c.kind === 'know' && c.raw && c.raw.fromFile && !(c.raw.cv >= 3));
@@ -2500,14 +2639,21 @@ const Study = {
     if (!c.next) return true;   // 还没排期的新卡（含旧版导入的知识点）：今天就能复习
     return c.next <= Util.today();
   },
-  due(){ return this.all().filter(c => this.isDue(c)); },
+  due(scope){
+    const all = this.all();
+    const pool = scope ? all.filter(c => c.subject === scope) : all;
+    return pool.filter(c => this.isDue(c));
+  },
   dueCount(){ return this.due().length; },
 
   render(){
+    this.ensureSubjects();
     const all = this.all();
-    const due = all.filter(c => this.isDue(c));
+    const scoped = this.current ? all.filter(c => c.subject === this.current) : all;
+    const due = scoped.filter(c => this.isDue(c));
     const cnt = document.getElementById('stCount');
-    if (cnt) cnt.textContent = all.length ? all.length + ' 张卡' : '';
+    if (cnt) cnt.textContent = scoped.length ? scoped.length + ' 张卡' : '';
+    this.renderSubjects();
     const heroEl = document.getElementById('stHero');
     const sessEl = document.getElementById('stSession');
     if (!heroEl || !sessEl) return;
@@ -2521,21 +2667,27 @@ const Study = {
       this.renderSession();
     } else {
       sessEl.innerHTML = '';
-      if (!all.length) {
+      const scopeTip = this.current ? '当前科目：<b>' + Util.esc(this.current) + '</b>' : '全部科目';
+      if (!scoped.length) {
         heroEl.innerHTML = '<div class="hero num">0<span class="unit">张卡</span></div>' +
-          '<p class="hint">还没有自己的卡。先在下面记一道错题或一个知识点；也可以把示例卡收进来，马上试一遍复习。</p>';
-        sessEl.innerHTML = this.samplesHtml();
+          '<p class="hint">' + scopeTip + ' 下还没有卡。先在下面记一张，或用「从文件导入」把资料放进来。</p>' +
+          (this.current ? '' : '<p class="hint">先到上面添加一个科目，再给它加内容。</p>');
+        if (!this.current) sessEl.innerHTML = this.samplesHtml();
       } else if (due.length) {
         const nm = due.filter(c => c.kind === 'mistake').length;
         heroEl.innerHTML = '<div class="hero num">' + due.length + '<span class="unit">张待复习 · 今天</span></div>' +
-          '<p class="hint">错题 ' + nm + ' 张 · 知识点 ' + (due.length - nm) + ' 张。先自己回忆，再翻面看答案。</p>' +
-          '<div class="row" style="margin-top:10px"><button class="btn" onclick="Study.start()">开始复习</button></div>';
+          '<p class="hint">' + scopeTip + ' · 错题 ' + nm + ' 张 · 知识点 ' + (due.length - nm) + ' 张。先自己回忆，再翻面看答案。</p>' +
+          '<div class="row" style="margin-top:10px;flex-wrap:wrap">' +
+            '<button class="btn" onclick="Study.start()">' + (this.current ? '复习「' + Util.esc(this.current) + '」' : '开始复习') + '</button>' +
+            (this.current ? '<button class="btn ghost sm" onclick="Study.startAll()">复习全部科目</button>' : '') +
+          '</div>';
       } else {
-        const nexts = all.map(c => c.next).filter(Boolean).sort();
+        const nexts = scoped.map(c => c.next).filter(Boolean).sort();
         const d = nexts.length ? Util.daysUntil(nexts[0]) : null;
         const when = d === null ? '' : d <= 1 ? '明天' : d + ' 天后';
         heroEl.innerHTML = '<div class="hero num">0<span class="unit">张待复习</span></div>' +
-          '<p class="hint">今天没有到期的卡' + (when ? '，下一张' + when + '到期' : '') + '。想多学就再记一张，或者去下面提前看。</p>';
+          '<p class="hint">' + scopeTip + ' 今天没有到期的卡' + (when ? '，下一张' + when + '到期' : '') + '。想多学就再记一张，或者去下面提前看。</p>' +
+          (this.current ? '<div class="row" style="margin-top:10px"><button class="btn ghost sm" onclick="Study.startAll()">复习全部科目</button></div>' : '');
       }
     }
     this.renderTabs();
@@ -2550,14 +2702,16 @@ const Study = {
   setTab(k){ this.tab = k === 'know' ? 'know' : 'mistake'; this.renderTabs(); },
 
   /* ── 复习会话：一张一张过，先回忆再看答案 ── */
-  start(){
-    const due = this.due().sort((a, b) => String(a.next || '').localeCompare(String(b.next || '')));
-    if (!due.length) return UI.toast('今天没有要复习的卡');
-    this.sess = { queue: due.map(c => c.key), idx: 0, revealed: false, done: false, ok: 0, again: 0 };
+  start(scope){
+    const sc = scope === undefined ? this.current : scope;
+    const due = this.due(sc).sort((a, b) => String(a.next || '').localeCompare(String(b.next || '')));
+    if (!due.length) return UI.toast(sc ? '「' + sc + '」今天没有到期的卡' : '今天没有要复习的卡');
+    this.sess = { queue: due.map(c => c.key), idx: 0, revealed: false, done: false, ok: 0, again: 0, scope: sc };
     this.render();
     const pg = document.getElementById('page-study');
     if (pg && pg.scrollIntoView) pg.scrollIntoView({ block: 'start', behavior: 'smooth' });
   },
+  startAll(){ this.start(''); },
   stop(){ this.sess = null; this.render(); },
   reveal(){ if (this.sess && !this.sess.done) { this.sess.revealed = true; this.render(); } },
   renderSession(){
@@ -2577,6 +2731,7 @@ const Study = {
     box.innerHTML = '<div class="rev" style="border:none;padding-top:0">' +
       '<div class="meta">' +
         '<span class="tag">' + kindName + '</span>' +
+        '<span class="tag">' + (s.scope ? Util.esc(s.scope) : '全部科目') + '</span>' +
         (c.subject ? '<span class="tag">' + Util.esc(c.subject) + '</span>' : '') +
         '<span>第 ' + (s.idx + 1) + ' / ' + s.queue.length + ' 张</span>' +
         '<span>第 ' + round + ' 轮</span>' +
@@ -2629,7 +2784,7 @@ const Study = {
   addSamples(){
     const now = Date.now();
     this.PACK.forEach(c => Store.upsert('know_cards', {
-      subject: c.subject, title: c.title, body: c.body,
+      subject: this.current || c.subject, title: c.title, body: c.body,
       fromPack: true, stage: 0, next: Util.today(), created: now
     }));
     UI.toast('已加入，点「开始复习」试一遍');
@@ -2637,7 +2792,7 @@ const Study = {
   },
 
   add(){
-    const subject = (document.getElementById('stSubj').value || '').trim();
+    const subject = this.writeSubject();
     if (this.tab === 'mistake') {
       const question = (document.getElementById('stQuestion').value || '').trim();
       const reason = (document.getElementById('stReason').value || '').trim();
@@ -2653,8 +2808,8 @@ const Study = {
       document.getElementById('stTitle').value = '';
       document.getElementById('stBody').value = '';
     }
-    document.getElementById('stSubj').value = '';
-    UI.toast('存好了，今天就能复习一遍');
+    this.registerSubject(subject);
+    UI.toast('存到「' + subject + '」了，今天就能复习一遍');
     this.render();
   },
   del(store, id){
@@ -2667,21 +2822,19 @@ const Study = {
     const listEl = document.getElementById('stList');
     const chipsEl = document.getElementById('stChips');
     if (!listEl || !chipsEl) return;
-    const subjects = [...new Set(all.map(c => c.subject).filter(Boolean))];
-    this.chips = [{ v: '', label: '全部' }, { v: '#mistake', label: '错题' }, { v: '#know', label: '知识点' }]
-      .concat(subjects.map(s => ({ v: s, label: s })));
+    const scoped = this.current ? all.filter(c => c.subject === this.current) : all;
+    this.chips = [{ v: '', label: '全部' }, { v: '#mistake', label: '错题' }, { v: '#know', label: '知识点' }];
     if (this.filter && !this.chips.some(c => c.v === this.filter)) this.filter = '';
-    document.getElementById('stListCount').textContent = all.length + ' 张';
-    chipsEl.innerHTML = all.length ? this.chips.map((c, i) =>
+    document.getElementById('stListCount').textContent = scoped.length + ' 张';
+    chipsEl.innerHTML = scoped.length ? this.chips.map((c, i) =>
       '<button class="chip ' + (this.filter === c.v ? 'on' : '') + '" onclick="Study.setFilter(' + i + ')">' + Util.esc(c.label) + '</button>').join('') : '';
-    let list = all;
-    if (this.filter === '#mistake') list = all.filter(c => c.kind === 'mistake');
-    else if (this.filter === '#know') list = all.filter(c => c.kind === 'know');
-    else if (this.filter) list = all.filter(c => c.subject === this.filter);
+    let list = scoped;
+    if (this.filter === '#mistake') list = scoped.filter(c => c.kind === 'mistake');
+    else if (this.filter === '#know') list = scoped.filter(c => c.kind === 'know');
     list = list.slice().sort((a, b) => String(a.next || '0000').localeCompare(String(b.next || '0000')));
     const opsEl = document.getElementById('stListOps');
     if (opsEl) opsEl.innerHTML = (this.filter && list.length)
-      ? '<button class="btn ghost sm" onclick="Study.clearFiltered()" style="color:#c8553d;border-color:rgba(200,85,61,.4)">删除「' + Util.esc(this.filter === '#mistake' ? '错题' : this.filter === '#know' ? '知识点' : this.filter) + '」下的 ' + list.length + ' 张卡</button>'
+      ? '<button class="btn ghost sm" onclick="Study.clearFiltered()" style="color:#c8553d;border-color:rgba(200,85,61,.4)">删除「' + (this.current ? Util.esc(this.current) + ' / ' : '') + Util.esc(this.filter === '#mistake' ? '错题' : '知识点') + '」下的 ' + list.length + ' 张卡</button>'
       : '';
     const legacyEl = document.getElementById('stLegacy');
     if (legacyEl) {
@@ -2714,18 +2867,16 @@ const Study = {
           : '') +
       '</div>' +
       '<button class="del" onclick="Study.del(\'' + c.store + '\',\'' + c.id + '\')" aria-label="删除">✕</button></div>';
-    }).join('') : '<div class="empty">' + (all.length ? '这个筛选下没有卡片' : '还没有卡片，在上面加一张') + '</div>';
+    }).join('') : '<div class="empty">' + (scoped.length ? '这个筛选下没有卡片' : '这个科目还没有卡片，在上面加一张或导入文件') + '</div>';
   },
   setFilter(i){ this.filter = (this.chips[i] || {}).v || ''; this.render(); },
   clearFiltered(){
     const f = this.filter;
-    if (!f) return;
-    const all = this.all();
-    const list = f === '#mistake' ? all.filter(c => c.kind === 'mistake')
-      : f === '#know' ? all.filter(c => c.kind === 'know')
-      : all.filter(c => c.subject === f);
+    if (!f || (f !== '#mistake' && f !== '#know')) return;
+    const all = this.current ? this.all().filter(c => c.subject === this.current) : this.all();
+    const list = f === '#mistake' ? all.filter(c => c.kind === 'mistake') : all.filter(c => c.kind === 'know');
     if (!list.length) return;
-    const name = f === '#mistake' ? '错题' : f === '#know' ? '知识点' : f;
+    const name = (this.current ? this.current + ' / ' : '') + (f === '#mistake' ? '错题' : '知识点');
     if (!confirm('删除「' + name + '」下的 ' + list.length + ' 张卡片？删掉后不能恢复。')) return;
     list.forEach(c => Store.softDelete(c.store, c.id));
     this.filter = '';
@@ -2790,7 +2941,9 @@ const Study = {
         title = lines[1].slice(0, 40);
         body = lines.slice(2).join('\n');
       }
+      if (this.current) subject = this.current;
       Store.upsert('know_cards', { subject, title, body, fromAI: true, stage: 0, next: Util.today(), created: Date.now() });
+      this.registerSubject(subject);
       out.textContent = '已生成并收进复习队列 ✓\n\n' + title + '\n' + body;
       el.value = '';
       this.render();
@@ -2803,6 +2956,7 @@ const Study = {
   openImport(){
     const m = document.getElementById('knowImpModal');
     if (!m) return;
+    this.renderSubjects();
     document.getElementById('knowImpText').value = '';
     document.getElementById('knowImpMsg').textContent = '';
     m.classList.add('on');
@@ -2828,6 +2982,7 @@ const Study = {
     const msg = document.getElementById('knowImpMsg');
     const raw = String(ta.value || '').replace(/\r/g, '');
     if (!raw.trim()) return UI.toast('先贴点内容进来');
+    const forceSubject = this.subjectFromSelect('impSubj');
     let blocks = raw.split(/\n\s*-{3,}\s*\n/).map(x => x.trim()).filter(Boolean);
     const firstLines = blocks[0] ? blocks[0].split('\n').map(x => x.trim()).filter(Boolean) : [];
     // 没有 --- 且每一行都是「科目 | 标题 | 正文」的单行格式 → 按行拆成多张
@@ -2850,10 +3005,12 @@ const Study = {
         else { subject = '自选'; title = p[0]; body = lines.slice(1).join('\n'); }
       }
       if (!title || !body) { bad++; return; }
+      if (forceSubject) subject = forceSubject;
       const key = (subject + '|' + title).toLowerCase();
       if (seen.has(key)) { dup++; return; }
       seen.add(key);
       Store.upsert('know_cards', { subject, title, body, imported: true, stage: 0, next: Util.today(), created: Date.now() });
+      this.registerSubject(subject);
       ok++;
     });
     if (ok) { ta.value = ''; this.render(); }
@@ -2866,6 +3023,7 @@ const Study = {
   _fileErrs: [],
   _pdfjs: null,
   pickFile(){
+    this.renderSubjects();
     const inp = document.getElementById('stFileInput');
     if (inp) { inp.value = ''; inp.click(); }
   },
@@ -2886,6 +3044,7 @@ const Study = {
     if (box) box.innerHTML = '';
     [okBtn, allBtn, noneBtn].forEach(b => { if (b) b.style.display = 'none'; });
     const errs = [];
+    const forceSubject = this.subjectFromSelect('stFileSubj');
     const subjOf = name => name.replace(/\.[^.]+$/, '').replace(/[_\-\s]+/g, ' ').trim()
       .replace(/^\d{1,3}(?!\d)[\s._\-、)）]*(?=[\u3400-\u9fffA-Za-z])/, '').slice(0, 20) || '导入文件';
     const MAX = 15 * 1024 * 1024;
@@ -2896,7 +3055,7 @@ const Study = {
       try {
         const raw = await this.extractFile(file, ext);
         const cards = this.chunkText(raw);
-        const subject = subjOf(file.name);
+        const subject = forceSubject || subjOf(file.name);
         if (!cards.length) { errs.push(file.name + ' 里没有提取到文字'); continue; }
         cards.forEach(c => this.fileCards.push({ subject, title: c.title, body: c.body, from: file.name }));
       } catch (e) {
@@ -2991,6 +3150,7 @@ const Study = {
       if (seen.has(key)) { dup++; return; }
       seen.add(key);
       Store.upsert('know_cards', { subject: c.subject, title, body, imported: true, fromFile: c.from, cv: 3, stage: 0, next: Util.today(), created: Date.now() });
+      this.registerSubject(c.subject);
       ok++;
     });
     this.closeFile();
