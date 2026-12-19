@@ -736,7 +736,7 @@ body.dark .btn.danger{color:#fff}
         <p class="hint">点科目名切换；卡片只按当前科目显示和复习。每个科目都能单独加卡、导入文件、粘贴导入。</p>
       </div>
 
-      <div class="card wide">
+      <div class="card wide" id="stLessonCard">
         <h2>📖 课件讲义 <span class="tag" id="stLessonCount" style="margin-left:auto"></span></h2>
         <div class="row" style="flex-wrap:wrap;align-items:center">
           <span class="hint" style="margin:0">归属科目</span>
@@ -2580,9 +2580,11 @@ const Study = {
     const ops = document.getElementById('stSubjOps');
     if (ops) {
       ops.style.display = this.current ? '' : 'none';
+      const hasLesson = this.lessons().some(l => l.subject === this.current);
       ops.innerHTML = this.current
         ? '<span class="hint" style="margin:0;align-self:center">当前科目：<b>' + Util.esc(this.current) + '</b>（' + cnt(this.current) + ' 张卡）</span>' +
           '<button class="btn ghost sm" onclick="Study.renameSubject()">重命名科目</button>' +
+          (hasLesson ? '' : '<button class="btn ghost sm" onclick="Study.toggleLessonCard()">' + (this._lessonPinned ? '收起课件' : '📖 本科目课件') + '</button>') +
           '<button class="btn ghost sm" style="color:#c8553d;border-color:rgba(200,85,61,.4)" onclick="Study.delSubject()">删除科目</button>'
         : '';
     }
@@ -2602,6 +2604,7 @@ const Study = {
   setSubject(name){
     this.current = name || '';
     this.filter = '';
+    this._lessonPinned = false;
     if (this.sess) { this.sess = null; UI.toast('已切换科目，退出了刚才的复习'); }
     this.render();
   },
@@ -2689,10 +2692,15 @@ const Study = {
   renderLessons(){
     const box = document.getElementById('stLessons');
     const cntEl = document.getElementById('stLessonCount');
+    const card = document.getElementById('stLessonCard');
     if (!box) return;
     this.ensureLessons();
     const all = this.lessons();
     const scoped = this.current ? all.filter(l => l.subject === this.current) : all;
+    // 当前科目没有课件时整块隐藏，避免在其他科目里显得累赘；用「我的科目」里的按钮可临时展开管理
+    const show = scoped.length > 0 || !!this._lessonPinned;
+    if (card) card.style.display = show ? '' : 'none';
+    if (!show) return;
     if (cntEl) cntEl.textContent = scoped.length + ' 讲' + (this.current ? '' : '（全部科目）');
     const sel = document.getElementById('stLessonSubj');
     if (sel) {
@@ -2703,7 +2711,7 @@ const Study = {
       else if (names.indexOf('计导') >= 0) sel.value = '计导';
     }
     if (!scoped.length) {
-      box.innerHTML = '<p class="hint" style="margin:0">' + (this.current ? '「' + Util.esc(this.current) + '」还没有课件。可在上面把课件改到这个科目，或自己添加。' : '还没有课件。点「+ 添加课件」放一个进来。') + '</p>';
+      box.innerHTML = '<p class="hint" style="margin:0">「' + Util.esc(this.current) + '」还没有课件。可在上面「归属科目」把课件改到本科目，或点「+ 添加课件」。</p>';
       return;
     }
     box.innerHTML = scoped.map(l =>
@@ -2740,6 +2748,14 @@ const Study = {
   toggleLessonForm(){
     const el = document.getElementById('stLessonForm');
     if (el) el.style.display = el.style.display === 'none' ? '' : 'none';
+  },
+  toggleLessonCard(){
+    this._lessonPinned = !this._lessonPinned;
+    this.render();
+    if (this._lessonPinned) {
+      const card = document.getElementById('stLessonCard');
+      if (card && card.scrollIntoView) card.scrollIntoView({ behavior:'smooth', block:'center' });
+    }
   },
   addLesson(){
     const t = document.getElementById('lsTitle'), f = document.getElementById('lsFile'), s = document.getElementById('lsSubj');
@@ -2779,6 +2795,7 @@ const Study = {
 
   render(){
     this.ensureSubjects();
+    this.ensureLessons();
     const all = this.all();
     const scoped = this.current ? all.filter(c => c.subject === this.current) : all;
     const due = scoped.filter(c => this.isDue(c));
